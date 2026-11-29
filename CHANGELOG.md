@@ -2,6 +2,10 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.174.0 (2026-11-29)
+- Dashboard, Feature: none (a fix, no switch): a refused tap on a Fitness Map metric's "Show on my Scorecard" switch now shows the red Not saved chip (the kit maker, Nov 29, 2026: "Fix it", Improvements log F26). Root cause: the chip finds its card again after a redraw by the card's id, and the Map branch card had none, so the redraw dropped it. Fix for the whole class: store.js hands a tap on a card with no id to the nearest card that has one, and each Map branch gets an id (mx-br-<category>).
+- Tools: safe_push.py now runs the page checks (savesweep, lvdismiss, lvseen, livedata) when a push changes a page file, so a red page check stops the push; savesweep had been red on main since at least Nov 23 with nothing running it. savesweep and lvdismiss no longer fail on a week with no level up (no screen, so no seen write). Harness README: install d3 only; Playwright comes from the machine.
+
 ## 6.173.0 (2026-11-25)
 - Engine, Feature: none (a rule check, no switch): a lighter week names its reason. RCA (the kit maker, Nov 25, 2026: "Why is next week a recovery week? I havent really been pushed in capacity yet", then "I want to rca and capa"): the Oct 17 weight plan (P5) put recovery weeks on fixed dates; P5 was replaced Nov 11, its recovery weeks stayed in plan.json, and the Sunday plan pencilled Nov 30 to Dec 6 as one against RULES 3 (deloads by signals, not the calendar). New `coach/tools/drift_check.py`, run by `key_check.py`: a recovery, deload or lighter week in plan.json or week.json carries `(reason: taper | after <event> | <RULES 3 signal>)` or `deload_reason`; a CURRENT-STATE History line that replaces a decision ends with `Swept: ...` (the supersession sweep, written into the CURRENT-STATE header). Tests: coach/tests/test_drift_check.py.
 

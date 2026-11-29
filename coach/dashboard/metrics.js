@@ -476,7 +476,7 @@
     for (const c of cats().sort((a, b) => rank(a) - rank(b))) {
       const ms = M.filter((m) => m.category === c.key); if (!ms.length) continue;
       const on = ms.filter(isOn).length; const open = on ? !ui.shut.has(c.key) : ui.cats.has(c.key); const cw = 'kind=cat_cat&key=' + c.key;
-      const sec = el('section', 'mx-br'); sec.dataset.sport = CX.sportTok(c.sport);
+      const sec = el('section', 'mx-br'); sec.id = 'mx-br-' + c.key; sec.dataset.sport = CX.sportTok(c.sport);
       const h = el('button', 'ck-disc mx-cath'); h.type = 'button'; h.id = 'mx-cat-' + c.key; h.setAttribute('aria-expanded', String(open)); h.setAttribute('aria-controls', 'mx-catb-' + c.key);
       const nm = el('span', 'mx-catn'); const sw = el('i', 'ft-sw'); sw.dataset.sport = CX.sportTok(c.sport); sw.setAttribute('aria-hidden', 'true'); nm.append(sw, mark(el('span', null, c.label), 'coach', 'label', cw));
       const cnt = el('span', 'ck-sub'); cnt.append(mark(el('span', null, String(on)), 'coach', null, 'kind=cat_metric&category=' + c.key, 'on-count'), ' of ', mark(el('span', null, String(ms.length)), 'coach', null, 'kind=cat_metric&category=' + c.key, 'count'), ' on');

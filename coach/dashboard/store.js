@@ -3,7 +3,8 @@
   const CX = (window.CX = window.CX || {}), K = 'cx-unsent', log = (CX.saveLog = []), now = Date.now;
   let raw = null, p = null, tile = null, at = 0;
   const keep = (f) => { try { const m = JSON.parse(localStorage.getItem(K) || '{}'); f(m); localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} };
-  const near = (e) => { const t = e.target.closest && e.target.closest('.ck-tile,article,section'); if (t) { tile = t; at = now(); } };
+  // 6.174.0: the chip finds its card again after a redraw by id, so a card with no id hands the tap to the nearest card that has one
+  const near = (e) => { const C = '.ck-tile,article,section', t = e.target.closest && e.target.closest(C); if (t) { tile = t.id ? t : (t.parentElement && t.parentElement.closest(C.replace(/,/g, '[id],') + '[id]')) || t; at = now(); } };
   addEventListener('pointerdown', near, true); addEventListener('keydown', near, true);
   // 6.149.1: a card with a refused tap keeps its chip through redraws until a save lands
   const pend = new Set(); let mo, mt;

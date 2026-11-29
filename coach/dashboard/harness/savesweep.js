@@ -13,7 +13,7 @@ const TABS = ['today', 'checkins', 'week', 'lifts', 'trends', 'goals', 'races'];
 const SKIP = /^(Open Garmin|Refresh|Reload)/i; // links out and the fresh-data pull do not save to the store
 
 async function sweep(b, page, fail) {
-  const kinds = new Set(), errs = [], saveLog = [];
+  const kinds = new Set(), errs = [], saveLog = []; let win = false;
   for (const tab of TABS) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     p.on('pageerror', (e) => errs.push(tab + ': ' + e.message.slice(0, 140)));
@@ -21,6 +21,7 @@ async function sweep(b, page, fail) {
     await p.goto('file://' + page); await p.waitForTimeout(1500);
     // count the buttons with the tab open, and again as taps add more (Nov 17, 2026: counted on the first tab, the sweep ran out
     // before the Lifts set Done buttons once the day picker added 8 buttons above them, so lift_log looked missing)
+    if (tab === 'today') win = await p.evaluate(() => !!document.querySelector('.td-lvx-card')); // a level up to show in this data
     await p.evaluate((t) => { const b = document.getElementById('tab-' + t); if (b) b.click(); }, tab); await p.waitForTimeout(300);
     let tapSeen = await p.evaluate(() => ((window.CX && window.CX.saveLog) || []).length);
     for (let i = 0; i < 400; i++) {
@@ -49,7 +50,7 @@ async function sweep(b, page, fail) {
     if (fail) { const taps = r.log.filter((x) => /^tap /.test(x)); if (taps.length && !r.line) errs.push(`${tab}: refused ${taps.join('; ') || 'probe only'}, Not saved lines ${r.line}`); }
     await p.close();
   }
-  return { kinds: [...kinds].sort(), errs, saveLog };
+  return { kinds: [...kinds].sort(), errs, saveLog, win };
 }
 
 (async () => {
@@ -58,10 +59,11 @@ async function sweep(b, page, fail) {
   const ok = await sweep(b, page, false);
   if (learn) { console.log(JSON.stringify(ok.kinds)); await b.close(); return; }
   const expect = JSON.parse(fs.readFileSync(path.join(__dirname, 'savesweep-expect.json'), 'utf8')).kinds;
-  const missing = expect.filter((k) => !ok.kinds.includes(k));
+  // 6.174.0: seen/levelups is written by the level up screen's Thanks, coach; a week with no win has no screen, so no seen write
+  const missing = expect.filter((k) => !ok.kinds.includes(k) && (ok.win || k !== 'seen'));
   const bad = await sweep(b, page, true);
   await b.close();
-  const out = { written: ok.kinds, missing, errors: ok.errs, failed_saves: ok.saveLog, refused_run: bad.errs };
+  const out = { written: ok.kinds, win: ok.win, missing, errors: ok.errs, failed_saves: ok.saveLog, refused_run: bad.errs };
   console.log(JSON.stringify(out, null, 1));
   if (missing.length || ok.errs.length || out.failed_saves.length || bad.errs.length) process.exitCode = 1;
 })();

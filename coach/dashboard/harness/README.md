@@ -8,9 +8,9 @@ Nothing here is a page file: `pack_dashboard.py` reads only `coach/dashboard` it
 
 From this folder:
 
-    npm install --no-save d3@7 playwright
+    npm install --no-save d3@7
 
-If Chromium is missing afterwards: `npx playwright install chromium`. When a Chromium is already installed for a given Playwright version, install that version instead (`playwright@1.63.0` for example). `build.py` and every script say this line when what they need is missing.
+Playwright comes from the machine (a cloud session has it with its Chromium); installing another copy here pins a browser that is not there (Nov 23, 2026). If Chromium is missing: `npx playwright install chromium`. When a Chromium is already installed for a given Playwright version, install that version instead (`playwright@1.63.0` for example). `build.py` and every script say this line when what they need is missing.
 
 ## Build a page
 

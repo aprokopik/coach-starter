@@ -7,7 +7,12 @@ before testing (6 failed runs in a week). Each failure emailed the athlete. This
   1. fetch and rebase onto the target branch;
   2. when the commits change any system file or add a new file, run the suite once (coach/tests/live_guard.py,
      about 40 s); data-only changes to existing files skip it, as CI does;
-  3. green: push (3 tries, rebasing between them). Red: push to a hold/<UTC time> branch instead, print HELD and exit 2.
+  3. when the commits change a page file (coach/dashboard *.js, *.css, *.html), run the page checks too (6.174.0):
+     a page built with --lvx gets savesweep.js (every tap saves; a refused tap shows the red Not saved chip),
+     lvdismiss.js and lvseen.js; the plain build gets livedata.js. About 3 minutes. Red stops the push like the suite.
+     Why: savesweep sat red on main from at least Nov 23, 2026 (the trail switch showed no chip) and nothing ran it.
+     No node or no harness packages here: it prints SKIPPED with the reason and does not block;
+  4. green: push (3 tries, rebasing between them). Red: push to a hold/<UTC time> branch instead, print HELD and exit 2.
      A held push never reaches main and is never a message to the athlete: the nightly fixer (TASK-PROMPT-loop.md step 2)
      finds hold/ branches, fixes the cause and merges it, the same as any red test.
 
@@ -21,6 +26,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 
@@ -54,6 +60,46 @@ def run_tests():
                        capture_output=True, text=True)
     tail = (r.stdout + r.stderr).strip().splitlines()[-15:]
     return r.returncode == 0, "\n".join(tail)
+
+
+HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"))
+
+
+def page_files(rows):
+    """True when a change touches a page file (the harness itself is not a page file)."""
+    return any(p.startswith("coach/dashboard/") and not p.startswith("coach/dashboard/harness/")
+               and p.endswith((".js", ".css", ".html")) and st != "D" for st, p in rows)
+
+
+def run_page_checks():
+    """(ok, text). ok is None when the checks cannot run here (no node or no harness packages)."""
+    def sh(*cmd, cwd=HARNESS, timeout=600):
+        try:
+            return subprocess.run(list(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return subprocess.CompletedProcess(cmd, 1, "", str(e))
+    if sh("node", "--version").returncode != 0:
+        return None, "no node here"
+    if not os.path.isdir(os.path.join(HARNESS, "node_modules", "d3")) and sh("npm", "install", "--no-save", "d3@7").returncode != 0:
+        return None, "the harness packages (d3) could not be installed"
+    tmp = tempfile.mkdtemp(prefix="pagecheck-")
+    pages = {}
+    for kind, extra in (("lvx", ["--lvx"]), ("plain", [])):
+        out = os.path.join(tmp, kind + ".html")
+        r = sh(sys.executable, "build.py", "--host", "live", "--packed", *extra, "--out", out)
+        if r.returncode != 0:
+            return False, f"build.py {kind} failed:\n" + (r.stdout + r.stderr)[-800:]
+        pages[kind] = out
+    bad = []
+    for kind, script in PAGE_CHECKS:
+        r = sh("node", script, pages[kind])
+        if r.returncode != 0:
+            text = r.stdout + r.stderr
+            if "Cannot find module 'playwright'" in text or "Executable doesn't exist" in text:
+                return None, "Playwright or its browser is missing (" + script + ")"
+            bad.append(f"{script}:\n" + text.strip()[-800:])
+    return (not bad), "\n".join(bad) or "page checks ok"
 
 
 def push(ref_to, tries=3, base_branch=None):
@@ -99,6 +145,22 @@ def main(argv=None):
             print(f"HELD: tests red, pushed to {hold} for the nightly fixer, main untouched" if pushed
                   else f"FAILED: tests red and the hold push failed too ({err})")
             return 2 if pushed else 1
+    if page_files(rows):
+        ok, text = run_page_checks()
+        if ok is None:
+            print(f"page checks SKIPPED: {text}")
+        elif not ok:
+            print(text)
+            if a.check or not to_main:
+                print("FAILED: page checks red; fix before pushing")
+                return 1
+            hold = "hold/" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
+            pushed, err = push(hold)
+            print(f"HELD: page checks red, pushed to {hold} for the nightly fixer, main untouched" if pushed
+                  else f"FAILED: page checks red and the hold push failed too ({err})")
+            return 2 if pushed else 1
+        else:
+            print(text)
     if a.check:
         print("tests ok" if needs_tests(rows) else "data only: no tests needed")
         return 0

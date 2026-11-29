@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
     await p.goto('file://' + process.argv[2]); await p.waitForTimeout(1500);
     if (mode === 'throwing') await p.evaluate(() => { window.__throwStore = true; }); // 6.105.0: the store is frozen, as live; the stand-in throws on request
     const H = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({ width: 390, height: H }); await p.waitForTimeout(1500);
+    if (!(await p.evaluate(() => !!document.querySelector('.td-lvx-card')))) { console.log(mode, 'no level up in this data: nothing to dismiss'); await p.close(); continue; } // 6.174.0
     const top = await p.evaluate(() => Math.round(document.querySelector('.td-lvx-card').getBoundingClientRect().top));
     // 6.161.0: one screen per win, so press Thanks, coach on each (Nov 20 data has 5 wins at once; one press opened the next)
     for (let i = 0; i < 12; i++) { if (await p.evaluate(() => document.getElementById('t-lvup').hidden)) break; await p.locator('.td-lvx-ok').tap({ timeout: 4000 }); await p.waitForTimeout(400); }
