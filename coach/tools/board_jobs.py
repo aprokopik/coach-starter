@@ -6,6 +6,17 @@
    ahead whose details changed since the last notice (a fingerprint of the public fields is the ref, so an unchanged
    race is never sent twice). races.json rows may carry `packet_pickup` and `travel` as plain text.
 
+1b. Race dates for Finance (6.177.0; Finance's reply on 20261111-coach-contract-finance, approved by the athlete
+   Nov 15, built on his "Build both, one PR", Nov 30, 2026): `finance-notices` lists one notice per race still ahead that is
+   registered or planned, or carries a `fee_due` date, with name, race date, fee due date and travel dates. Names and
+   dates only: never a price or any money amount (FIGURE refuses one). races.json rows may carry `fee_due`
+   (YYYY-MM-DD, when the entry must be paid or a price step ends) and `fee_due_note` (words, like "registration opens").
+
+1c. Dated plans for Admin (Admin's ask 20261113-coach-dated-events, the athlete approved Nov 13, built Nov 30, 2026): every
+   dated plan the athlete mentions to the coach (a group ride he organizes or joins, a group workout, a race, a training trip)
+   goes to Admin the same day as a notice: name; date; start time; meeting place; who organizes; unknown fields say
+   unknown. `event-notice` prints the board doc, or nothing when the same plan was already posted.
+
 2. The monthly seat report. The life board (charter (link not included in the kit), config/board on
    the Project Board) gives this coach the Chief performance officer seat and a report `reports/YYYY-MM-Coach`, due by
    the 6th. `report-due` says whether it is due today (the 1st to the 6th, not yet filed); `report-draft` writes the
@@ -16,6 +27,8 @@
 Colors and words only: never a weight, heart rate, sleep, HRV, blood pressure, lab value, pain detail or money amount.
 
     python3 coach/tools/board_jobs.py race-notices [--date YYYY-MM-DD]
+    python3 coach/tools/board_jobs.py finance-notices [--date YYYY-MM-DD]
+    python3 coach/tools/board_jobs.py event-notice --name N --date YYYY-MM-DD [--start HH:MM] [--place P] [--organizer O]
     python3 coach/tools/board_jobs.py report-due [--date YYYY-MM-DD]          exit 0 due, 1 not due, 3 no board
     python3 coach/tools/board_jobs.py report-draft [--date YYYY-MM-DD] > /tmp/report.json
     python3 coach/tools/board_jobs.py report-check /tmp/report.json           exit 0 clean, 1 with the problems
@@ -101,6 +114,81 @@ def race_notices(today, root=".", name="Coach", now=None):
             "item": race_item(r), "link": SEASON, "due": r["date"], "status": "new",
             "created": stamp, "updated": stamp}})
     return out
+
+
+# ---------- 1b. race dates for Finance ----------
+
+FIN_PUBLIC = ("name", "date", "fee_due", "fee_due_note", "travel", "status")
+
+
+def _no_money(text):
+    """Words only for Finance: a phrase with a money figure is dropped, never sent."""
+    return "" if not text or FIGURE.search(str(text)) else str(text)
+
+
+def finance_item(r):
+    parts = [f"Race: {r.get('name')}", str(r.get("date"))]
+    if r.get("fee_due"):
+        note = _no_money(r.get("fee_due_note"))
+        parts.append(f"fee due {r['fee_due']}" + (f" ({note})" if note else ""))
+    elif r.get("status") == "registered":
+        parts.append("entry paid")
+    else:
+        parts.append("fee due date not known")
+    travel = _no_money(r.get("travel"))
+    if travel:
+        parts.append(f"travel {travel}")
+    parts.append(r.get("status") or "")
+    return "; ".join(p for p in parts if p)
+
+
+def finance_notices(today, root=".", name="Coach", now=None):
+    b = board.load(root)
+    if b is None:
+        return []
+    stamp = board.now_iso(now)
+    out = []
+    for r in _json(os.path.join(root, "coach/races.json"), {"rows": []}).get("rows", []):
+        d = _d(r.get("date"))
+        if r.get("kind") != "race" or not d or d < today or r.get("status") == "done":
+            continue
+        if r.get("status") not in ("registered", "planned") and not _d(r.get("fee_due")):
+            continue
+        rid = r.get("race_id") or re.sub(r"[^a-z0-9]+", "-", (r.get("name") or "race").lower()).strip("-")
+        fp = hashlib.sha1("|".join(str(r.get(k) or "") for k in FIN_PUBLIC).encode()).hexdigest()[:8]
+        ref = f"fin-race-{rid}-{fp}"
+        if board.was_posted(b, ref):
+            continue
+        due = r.get("fee_due") if _d(r.get("fee_due")) and _d(r.get("fee_due")) >= today else r["date"]
+        out.append({"ref": ref, "doc": {
+            "id": f"{today.strftime('%Y%m%d')}-fin-race-{rid}"[:120],
+            "from": name, "to": "Finance", "type": "notice",
+            "item": finance_item(r), "link": SEASON, "due": due, "status": "new",
+            "created": stamp, "updated": stamp}})
+    return out
+
+
+# ---------- 1c. dated plans for Admin ----------
+
+def event_notice(ev, today, root=".", name="Coach", now=None):
+    """One Admin notice for a dated plan the athlete mentioned, or None when it has no board or was already posted."""
+    b = board.load(root)
+    if b is None or not ev.get("name") or not _d(ev.get("date")):
+        return None
+    slug = re.sub(r"[^a-z0-9]+", "-", ev["name"].lower()).strip("-")[:40]
+    fields = [ev.get(k) or "unknown" for k in ("start", "place", "organizer")]
+    fp = hashlib.sha1("|".join([ev["name"], ev["date"]] + fields).encode()).hexdigest()[:8]
+    ref = f"event-{slug}-{ev['date']}-{fp}"
+    if board.was_posted(b, ref):
+        return None
+    stamp = board.now_iso(now)
+    item = f"Plan: {ev['name']}; {ev['date']}; start {fields[0]}; meet {fields[1]}; organizer {fields[2]}"
+    if FIGURE.search(item):
+        return None
+    return {"ref": ref, "doc": {
+        "id": f"{today.strftime('%Y%m%d')}-event-{slug}"[:120],
+        "from": name, "to": "Admin", "type": "notice", "item": item, "link": SEASON,
+        "due": ev["date"], "status": "new", "created": stamp, "updated": stamp}}
 
 
 # ---------- 2. monthly seat report ----------
@@ -225,9 +313,14 @@ def report_filed(root, month):
 def main(argv, root=board.ROOT):
     ap = argparse.ArgumentParser(prog="board_jobs.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("race-notices", "report-due", "report-draft"):
+    for c in ("race-notices", "finance-notices", "report-due", "report-draft"):
         p = sub.add_parser(c)
         p.add_argument("--date")
+    e = sub.add_parser("event-notice")
+    e.add_argument("--name", required=True)
+    e.add_argument("--date", required=True)
+    for k in ("start", "place", "organizer"):
+        e.add_argument(f"--{k}")
     sub.add_parser("report-check").add_argument("file")
     sub.add_parser("report-filed").add_argument("month")
     a = ap.parse_args(argv)
@@ -235,9 +328,18 @@ def main(argv, root=board.ROOT):
         print("no board: skip")
         return board.NO_BOARD
     from zoneinfo import ZoneInfo
+    if a.cmd == "event-notice":
+        today = datetime.now(ZoneInfo("America/New_York")).date()
+        n = event_notice({"name": a.name, "date": a.date, "start": a.start, "place": a.place, "organizer": a.organizer},
+                         today, root, board.load(root).get("name", "Coach"))
+        print(json.dumps(n, indent=1) if n else "already posted or not a dated plan: nothing to send")
+        return 0
     today = _d(getattr(a, "date", None)) if getattr(a, "date", None) else datetime.now(ZoneInfo("America/New_York")).date()
     if a.cmd == "race-notices":
         print(json.dumps(race_notices(today, root, board.load(root).get("name", "Coach")), indent=1))
+        return 0
+    if a.cmd == "finance-notices":
+        print(json.dumps(finance_notices(today, root, board.load(root).get("name", "Coach")), indent=1))
         return 0
     if a.cmd == "report-due":
         due = report_due(today, root)

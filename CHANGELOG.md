@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.177.0 (2026-11-30)
+- Changes to the original athlete's own coaching only; nothing in the shared engine.
+
 ## 6.175.1 (2026-11-30)
 - Tools, Feature: none (a fix, no switch): seven row producers are back in the dashboard build. RCA (found Nov 30, 2026 while closing the Coach board items): PR 291 (6.149.0, Nov 17) replaced the alpha rows block in build_dashboard.py and deleted the seven producers after it in the same edit, so since Nov 17 coach.json carried no `bp_week`, `summary` (the Sunday mentor review), `day_change`, `plan_check`, `week_review` (Next week card), `checkin_task` (Check-ins card) or `meal_guide` (Chef's meal planner) rows. Each tool kept passing its own tests, so nothing failed. Fix for the whole class: new coach/tests/test_build_rows.py reads the build script and fails when any producer, or any tool coach/ops/contract.json names as `built_by`, is no longer imported and called. coach.json grows about 36 KB, back under the existing budget (92%, no raise). The next build writes the rows again.
 
