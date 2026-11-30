@@ -258,6 +258,7 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .ck .td-sess-tx:has(.td-kind) .ck-session-title{line-height:24px}
 #dash-root .ck .td-size-kv .wk-kv-k{color:var(--o-gold,#B8860B);font-weight:700}
 #dash-root .ck .td-size-kv .wk-kv-v{font-weight:600}
+#dash-root .ck .td-size-kv .wk-kv-v,#dash-root .ck .td-how-kv .wk-kv-v{white-space:pre-line}
 
 /* @change lifts-page: the Lifts tab (the athlete, review Nov 29, rounds 17 to 23). A whole superset fits one phone screen: each lift
    is one name line (the tip and How to do it open from an i button, + adds a set, Skip is an icon) and one row of sets, weight
@@ -420,3 +421,72 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .ck #b-card .bk-goal{font-size:11px}
 #dash-root .ck #b-card .bk-kpi{padding-inline:12px}
 }
+
+/* @change race-track: the original Next race track in tier colours (the athlete, Nov 30, 2026: "I liked how simple the original
+   version was. Too many words", "the only text I want to see is the next one and the next A tier race"; theme.js raceTrack): tests
+   are small grey squares, a race not booked yet a hollow ring; the Today label and the Next key session line give way. */
+#dash-root .ck #t-race .ck-rt-lab > span:first-child, #dash-root .ck #t-race-key{display:none}
+#dash-root .ck #t-race .ck-rt-lab{justify-content:flex-end}
+#dash-root .ck .ck-rt-line{margin-block:12px}
+#dash-root .ck .ck-rt-stop.is-test{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:2px;background:var(--o-grey);box-shadow:0 0 0 2px var(--ck-surface)}
+#dash-root .ck .ck-rt-stop.is-open:not(.is-next):not(.is-end){background:var(--ck-surface)}
+#dash-root .ck #t-race .ck-race-track{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dash-root .ck #t-race .ck-rt-lab .o-rt-pick{display:none;font-weight:650}
+#dash-root .ck #t-race .ck-rt-lab.is-picked > span:not(.o-rt-pick){display:none}
+#dash-root .ck #t-race .ck-rt-lab.is-picked{justify-content:flex-start}
+#dash-root .ck #t-race .ck-rt-lab.is-picked .o-rt-pick{display:inline}
+#dash-root .ck #t-race .o-rt-pick[data-pri=A]{color:var(--o-dia-text)} #dash-root .ck #t-race .o-rt-pick[data-pri=B]{color:var(--o-gold-mark)}
+#dash-root .ck #t-race .ck-rt-stop.is-picked{transform:scale(1.15);outline:2px solid currentColor;outline-offset:2px}
+#dash-root .ck #t-race .ck-rt-stop.is-end.is-picked{transform:rotate(45deg)}
+/* bigger stops and a today marker that is not a stop (the athlete, Nov 30, 2026: "needs a different shape or something for today ... make
+   all the symbols a little bigger"): today is a tall upright bar, races 12 px circles (next 16), tests 11 px squares, the A race a 20 px diamond */
+#dash-root .ck #t-race .ck-rt-line{margin:16px 20px 16px 12px}
+#dash-root .ck #t-race .ck-rt-line::before{left:-2px;width:4px;height:22px;margin-top:-11px;border-radius:2px;background:var(--o-grey)}
+#dash-root .ck #t-race .ck-rt-stop{width:12px;height:12px;margin:-6px 0 0 -6px}
+#dash-root .ck #t-race .ck-rt-stop.is-next{width:16px;height:16px;margin:-8px 0 0 -8px}
+#dash-root .ck #t-race .ck-rt-stop.is-test{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:2.5px}
+#dash-root .ck #t-race .ck-rt-stop.is-end{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:4px}
+
+/* @change focus-cards: Full brief focuses as separate cards, the goal showing and the rest one tap away (the athlete, Nov 29, 2026:
+   "Needs a clear break between focuses. Looks like run on"; block.js bk-more) */
+#dash-root .ck .bk-full .bk-sec{margin-top:12px;padding:12px 14px 6px 16px;border-radius:14px;background:var(--o-panel,var(--ck-surface-2));box-shadow:inset 3px 0 0 var(--sp,var(--ck-line)),0 0 0 1px var(--o-line)}
+#dash-root .ck .bk-full .bk-sec .ck-h3{margin:0}
+#dash-root .ck .bk-more{margin:0}
+#dash-root .ck .bk-more-s{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;list-style:none;cursor:pointer;color:var(--o-grey);font-size:14px;font-weight:600}
+#dash-root .ck .bk-more-s::-webkit-details-marker{display:none}
+#dash-root .ck .bk-more[open] > .bk-more-s .ck-chev{transform:rotate(180deg)}
+#dash-root .ck .bk-more > dl{padding-bottom:6px}
+#dash-root .ck .bk-full > .ck-note{margin-top:14px}
+
+/* @change fitness-top: the tiles lead (the athlete, Nov 29, 2026: "This area need to look better", "the toggles move to the bottom with
+   add or remove", "The next closes could stay but needs to look cooler"; option 1 of five). No subtitle; a gold level up bar on
+   top; Scorecard or Map, Grid or List, the colour key and Add or remove in one tray under the tiles (metrics.js mx-tray). */
+#dash-root .ck #f-card .ck-sect-head .ck-sub{display:none}
+#dash-root .ck .mx-next{grid-column:1/-1;display:block;width:100%;padding:14px 16px;border:0;border-radius:16px;text-align:left;color:inherit;font:inherit;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--o-gold-mark) 16%,var(--ck-surface)),var(--ck-surface) 70%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--o-gold-mark) 45%,transparent),0 0 24px -8px color-mix(in srgb,var(--o-gold-mark) 60%,transparent)}
+#dash-root .ck .mx-nextt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:end}
+#dash-root .ck .mx-nextt .ck-eyebrow{grid-column:1/-1;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--o-gold-mark);font-weight:700}
+#dash-root .ck .mx-nextt > b{font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;min-width:0}
+#dash-root .ck .mx-pct{font-size:30px;font-weight:800;color:var(--o-gold-mark);line-height:1}
+#dash-root .ck .mx-xp{grid-column:1/-1;position:relative;height:10px;border-radius:6px;background:var(--o-line);overflow:hidden;margin-top:8px}
+#dash-root .ck .mx-xp i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:linear-gradient(90deg,var(--o-silver),var(--o-gold-mark));box-shadow:0 0 12px var(--o-gold-mark)}
+#dash-root .ck .mx-xps{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--o-grey);margin-top:4px}
+#dash-root .ck .mx-tray{grid-column:1/-1;display:grid;gap:10px;margin-top:14px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--o-silver) 6%,transparent);box-shadow:inset 0 0 0 1px var(--o-line)}
+#dash-root .ck .mx-sw{display:flex;gap:8px;align-items:center}
+#dash-root .ck .mx-sw > *{flex:1 1 0;margin:0!important;min-width:0}
+#dash-root .ck .mx-tray .ft-key{margin:0;justify-content:flex-start;flex-wrap:wrap;gap:4px 10px;font-size:12px}
+#dash-root .ck .mx-tray .mx-add{display:flex;gap:8px;margin:0}
+#dash-root .ck .mx-tray .ft-key{display:flex!important;grid-template-columns:none}#dash-root .ck .mx-tray .ft-keyi{display:inline-flex;align-items:center;gap:5px;width:auto}#dash-root .ck .mx-tray .ft-sw{display:inline-block;width:10px;height:10px;border:0;border-radius:50%;background:var(--sp,var(--o-grey))}
+#dash-root .ck .mx-sw .ck-seg{min-height:44px;align-self:stretch}#dash-root .ck .mx-sw .ck-seg-opt{min-height:38px;display:flex;align-items:center;justify-content:center}
+/* thinner level up bar (the athlete, Nov 29, 11:51 PM: "I like one but it should be thinner") */
+#dash-root .ck .mx-next{padding:9px 14px 8px;border-radius:14px}
+#dash-root .ck .mx-nextt{grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;align-items:baseline}
+#dash-root .ck .mx-nextt .ck-eyebrow{grid-column:auto;font-size:10px;letter-spacing:.1em}
+#dash-root .ck .mx-nextt > b{font-size:16px}
+#dash-root .ck .mx-pct{font-size:18px;font-weight:800}
+#dash-root .ck .mx-xp{height:6px;margin-top:6px}
+#dash-root .ck .mx-xps{display:none}
+/* the label on its own small line so a long name keeps the full row (no cut) */
+#dash-root .ck .mx-nextt{grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+#dash-root .ck .mx-nextt .ck-eyebrow{grid-column:1/-1}

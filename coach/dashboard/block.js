@@ -156,9 +156,13 @@
       const kw = `kind=brief_kpi&block_key=${b.block_key}&key=${k.key}`;
       const sec = el('div', 'bk-sec'); sec.dataset.sport = CX.sportTok ? CX.sportTok(k.sport) : 'fg-3';
       const h3 = el('h3', 'ck-h3'); h3.append('Focus ', f(String(k.rank), 'rank', kw), ' · ', f(k.label, 'label', kw)); sec.append(h3);
-      const dl = el('dl');
-      for (const [lab, fl] of [['Goal', 'goal'], ['How', 'how'], ['Why', 'why'], ['Success', 'success'], ['It takes', 'needs'], ['Outcome', 'outcome']]) { if (!k[fl]) continue; const dd = el('dd'); dd.append(f(k[fl], fl, kw)); dl.append(el('dt', null, lab), dd); }
-      sec.append(dl); det.append(sec);
+      // each focus its own card, the goal showing and the rest one tap away (the athlete, Nov 29, 2026: "Needs a clear break between
+      // focuses. Looks like run on", and "Less text visible default")
+      const dl = el('dl'), more = el('details', 'bk-more'), dl2 = el('dl'), ms = el('summary', 'bk-more-s');
+      for (const [lab, fl] of [['Goal', 'goal'], ['How', 'how'], ['Why', 'why'], ['Success', 'success'], ['It takes', 'needs'], ['Outcome', 'outcome']]) { if (!k[fl]) continue; const dd = el('dd'); dd.append(f(k[fl], fl, kw)); (fl === 'goal' ? dl : dl2).append(el('dt', null, lab), dd); }
+      sec.append(dl);
+      if (dl2.children.length) { ms.append(el('span', null, [...dl2.querySelectorAll('dt')].map((d) => d.textContent).join(', '))); if (ck.icon) ms.append(ck.icon('chevron', 'ck-chev')); more.append(ms, dl2); sec.append(more); }
+      det.append(sec);
     }
     if (b.measured) { const m = el('p', 'ck-note'); m.append(el('b', null, 'Measured, not focus. '), f(b.measured, 'measured', bw)); det.append(m); }
     pane.append(det);

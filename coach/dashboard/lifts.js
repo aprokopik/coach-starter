@@ -15,6 +15,8 @@
   const fWD = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
   const mk = (tag, cls, txt, src, field, where, derived) => mark(el(tag, cls, txt), src, field, where, derived);
+  // a lift name splits into what shows on the row and its qualifier: "Push-up (feet raised when easy)" -> Push-up, feet raised when easy
+  const nameParts = (n) => { const x = /^(.+?)(?: \((.+)\)|, (.+))$/.exec(String(n || '')); return x ? [x[1], x[2] || x[3]] : [String(n || ''), '']; };
   // Status lines (Cockpit): the same words as before; ok = check glyph and the Good ink, retry = Watch glyph and ink (a save
   // that failed and is retrying on its own: pending, nothing to do), err = Act glyph and ink (a save that cannot run here), kept = the stale glyph and Watch ink (sets restored from this phone, not yet
   // in the store); no class = plain words (Saving…, Sets save as you type.).
@@ -327,7 +329,10 @@
         const gt = gate(e); const ew = exWhere(e);
         const row = el('li', 'ck-row lx-row' + (gt && gt.off ? ' off' : ''));
         const ok = el('span', 'lx-ok'); ok.dataset.ok = e.ex;
-        const main = el('span', 'ck-row-main'); main.append(mk('span', 'ck-row-t', e.name, 'coach', 'name', ew), mk('span', 'ck-row-s lx-dose', doseTxt(e), 'coach', null, ew, 'dose'));
+        // one row name (the athlete, Nov 29, 2026: "Push-up (feet raised ..." cut off): the name shows up to its qualifier, " (...)" or
+        // ", ...", and the qualifier leads the i tip; coach/tests/live/test_lift_names.py holds every short name to LIFT_NAME_MAX
+        const [nm, qual] = nameParts(e.name);
+        const main = el('span', 'ck-row-main'); main.append(mk('span', 'ck-row-t', nm, 'coach', qual ? null : 'name', ew, qual ? 'name, qualifier moved to the i tip' : null), mk('span', 'ck-row-s lx-dose', doseTxt(e), 'coach', null, ew, 'dose'));
         if (gt && gt.off) main.append(el('span', 'ck-chip lx-offchip', 'Not this phase')); // a dimmed leg lift says so in a word, read with the row (the dimming is ink, not opacity)
         const end = el('span', 'ck-row-end'); end.append(ok);
         row.append(mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
@@ -342,8 +347,9 @@
           // How to do it (approved on the Lifts Tab Cleanup page, Nov 16, 2026): first-time lifts fold out the coach's cues
           // the i button (Lifts page, Nov 29, 2026) folds out the hint and the cues for any lift, so they no longer wait for a first time
           const how = !gt && (e.how || (m.xlib.get(e.id || e.ex) || {}).how);
-          if (how) { const dt = el('details', 'lx-how'), sm = el('summary', null, 'How to do it'), ol = el('ol');
-            for (const c of String(how).split(';').map((t) => t.trim()).filter(Boolean)) ol.append(mk('li', null, c.charAt(0).toUpperCase() + c.slice(1), 'coach', 'how', 'kind=lift_xlib&id=' + (e.id || e.ex)));
+          if (how || (!gt && qual)) { const dt = el('details', 'lx-how'), sm = el('summary', null, 'How to do it'), ol = el('ol');
+            if (qual) ol.append(mk('li', 'lx-qual', qual.charAt(0).toUpperCase() + qual.slice(1), 'coach', null, ew, 'name, the qualifier'));
+            if (how) for (const c of String(how).split(';').map((t) => t.trim()).filter(Boolean)) ol.append(mk('li', null, c.charAt(0).toUpperCase() + c.slice(1), 'coach', 'how', 'kind=lift_xlib&id=' + (e.id || e.ex)));
             dt.append(sm, ol); row.append(dt); }
           const cols = el('div', 'lx-cols2' + (hasLoad(e) ? '' : ' one')); cols.setAttribute('aria-hidden', 'true');
           cols.append(el('span', null, 'Set')); if (hasLoad(e)) cols.append(el('span', null, e.load === 'lb_added' ? '+' + wU() : wU())); cols.append(el('span', null, colHead(e))); row.append(cols);

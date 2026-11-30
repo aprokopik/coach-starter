@@ -81,22 +81,39 @@
     const L = String(r[z[3]] || '').split(/[;,\s]+/).filter(Boolean).map((c) => (a.kind('lift_ex').find((x) => x.ex === c) || {}).name).filter(Boolean);
     return L.length ? { t: hm(v) + ': ' + L.join(', '), f: z[3] } : null;
   };
-  const sizes = () => document.querySelectorAll('#t-workout .td-sizes:not(#t-bounds)').forEach((f) => {
-    const a = app(); if (!a || !a.kind || f.dataset.sz) return;
-    let n = f.previousElementSibling; while (n && !n.classList.contains('td-sess-row')) n = n.previousElementSibling;
-    const h = n && n.querySelector('.ck-session-title'), wh = h && h.getAttribute('data-where'); if (!wh) return;
-    const q = new URLSearchParams(wh), r = a.kind('day').find((x) => x.date === q.get('date') && String(x.order) === q.get('order')); if (!r) return;
-    let p = f.nextElementSibling; while (p && !p.classList.contains('td-more-panel')) p = p.nextElementSibling;
-    const nl = p && p.querySelector('.td-notes'); f.dataset.sz = '1'; if (!nl || !Object.keys(SZ).some((k) => say(a, r, k))) return;
-    for (const k of nl.querySelectorAll('.wk-kv-k')) if (k.textContent === 'Plan') k.textContent = 'When'; // Plan is a size here
-    const kv = document.createElement('span'), kk = document.createElement('span'), vv = document.createElement('span');
-    kv.className = 'wk-kv td-size-kv'; kk.className = 'wk-kv-k'; vv.className = 'wk-kv-v'; kv.append(kk, vv); nl.prepend(kv);
-    vv.setAttribute('data-source', 'coach'); vv.setAttribute('data-where', wh);
-    const upd = () => { const ins = [...f.querySelectorAll('input')], j = ins.findIndex((x) => x.checked), k = Object.keys(SZ)[j < 0 ? 1 : j], s = say(a, r, k); // Min, Plan, Max in sizeBar's order
-      kv.hidden = !s; kk.textContent = SZ[k][1]; vv.textContent = s ? s.t : ''; vv.setAttribute('data-field', s ? s.f : '');
-      if (s && !r[SZ[k][2]]) vv.setAttribute('data-derived', 'lift names from the day row and coach/strength.json'); else vv.removeAttribute('data-derived'); };
+  // More info follows the size (the athlete, Nov 30, 2026: "should be different based off of what is selected ... it's a different
+  // workout"): when the day row has min_say, plan_say, max_say, More info is the picked size's steps (one line each, split on
+  // " · ") and the row's how line, and the coach's detail notes stay out. Without them it is the detail as before, minus
+  // planning notes in brackets that name the athlete. Covers the lead session (#t-bounds, #t-pdet) and later sessions.
+  const kvEl = (k, cls) => { const kv = document.createElement('span'), kk = document.createElement('span'), vv = document.createElement('span');
+    kv.className = 'wk-kv ' + cls; kk.className = 'wk-kv-k'; vv.className = 'wk-kv-v'; kk.textContent = k; kv.append(kk, vv); return [kv, kk, vv]; };
+  const tidy = (nl) => nl.querySelectorAll(':scope > .wk-kv').forEach((kv) => { const v = kv.querySelector('.wk-kv-v'); if (!v || kv.classList.contains('td-size-kv')) return;
+    const t = v.textContent, u = t.replace(/\s*\((?:the athlete|replanned)\b[^)]*\)?/gi, '').trim();
+    if (!u || (/\)$/.test(u) && !/\(/.test(u))) kv.remove(); else if (u !== t) v.textContent = u; });
+  const sayIn = (a, r, nl, f, wh) => {
+    if (nl.dataset.sz) return; nl.dataset.sz = '1'; tidy(nl); if (!Object.keys(SZ).some((k) => say(a, r, k))) return;
+    const own = [...nl.children], own2 = Object.keys(SZ).some((k) => r[SZ[k][2]]); // the coach wrote the sizes: its notes step aside
+    const [kv, kk, vv] = kvEl('', 'td-size-kv'), [hv, , hvv] = kvEl('How', 'td-how-kv'); nl.prepend(kv); if (r.how) { hvv.textContent = String(r.how).split(' · ').join('\n'); kv.after(hv); }
+    for (const x of [vv, hvv]) { x.setAttribute('data-source', 'coach'); x.setAttribute('data-where', wh); } hvv.setAttribute('data-field', 'how'); hv.hidden = !r.how;
+    const upd = () => { const ins = [...f.querySelectorAll('input[type=radio]')], j = ins.findIndex((x) => x.checked), k = Object.keys(SZ)[j < 0 ? 1 : j], s = say(a, r, k); // Min, Plan, Max in sizeBar's order
+      kv.hidden = !s; kk.textContent = SZ[k][1]; vv.textContent = s ? s.t.split(' · ').join('\n') : ''; vv.setAttribute('data-field', s ? s.f : '');
+      if (s && !r[SZ[k][2]]) vv.setAttribute('data-derived', 'lift names from the day row and coach/strength.json'); else vv.removeAttribute('data-derived');
+      own.forEach((x) => { x.hidden = own2 && !!s; }); if (!own2) for (const x of own) { const y = x.querySelector('.wk-kv-k'); if (y && y.textContent === 'Plan') y.textContent = 'When'; } };
     upd(); f.addEventListener('change', upd);
-  });
+  };
+  const rowOf = (a, h) => { const wh = h && h.getAttribute('data-where'); if (!wh || !/^kind=day/.test(wh)) return [null, wh]; const q = new URLSearchParams(wh);
+    return [a.kind('day').find((x) => x.date === q.get('date') && String(x.order) === q.get('order')), wh]; };
+  const sizes = () => {
+    const a = app(); if (!a || !a.kind) return;
+    document.querySelectorAll('#t-workout .td-sizes:not(#t-bounds)').forEach((f) => {
+      let n = f.previousElementSibling; while (n && !n.classList.contains('td-sess-row')) n = n.previousElementSibling;
+      const [r, wh] = rowOf(a, n && n.querySelector('.ck-session-title')); if (!r) return;
+      let p = f.nextElementSibling; while (p && !p.classList.contains('td-more-panel')) p = p.nextElementSibling;
+      const nl = p && p.querySelector('.td-notes'); if (nl) sayIn(a, r, nl, f, wh);
+    });
+    const det = document.getElementById('t-pdet'), bd = document.getElementById('t-bounds'), nl = det && !det.hidden && det.querySelector('.td-notes');
+    if (nl && bd) { const [r, wh] = rowOf(a, document.querySelector('#t-workout .ck-session-title[data-where^="kind=day"]')); if (r) sayIn(a, r, nl, bd, wh); }
+  };
   // Short on time? sits under the lead's sizes and effort (Obsidian review, Nov 29, 2026), not between the two session titles
   const less = () => document.querySelectorAll('#t-planned .td-less').forEach((l) => { const s = document.getElementById('t-presc-s'); if (s && s.parentElement === l.parentElement && l.previousElementSibling !== s) s.after(l); });
   // Watch card, Obsidian (the athlete, review Nov 29, 2026, rounds 15 and 16): a slim amber outlined bar under the check-in, folded to
@@ -125,7 +142,49 @@
   const ribbon = () => { const a = document.getElementById('cx-asof'), f = document.querySelector('#cx-top .cx-fresh-s'); if (!a || !f) return;
     f.hidden = false; if (a.scrollWidth > a.clientWidth + 1 || f.scrollWidth > f.clientWidth + 1) f.hidden = true; };
   window.addEventListener('resize', ribbon);
-  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); sizes(); less(); watch(); badges(); ribbon(); }, 50); };
+  // Next race track in tier colours (the athlete, Nov 30, 2026: "show all races and tests. Using the heirarchy colors", then of a list
+  // "I liked how simple the original version was. Too many words"): the original track keeps its dots, coloured by tier (tag()
+  // sets data-pri), a race not booked yet is a hollow ring, and the tests (milestone rows named a test or a check) join as small
+  // grey squares. No new words.
+  const raceTrack = () => {
+    const a = app(); if (!a || !a.kind) return;
+    document.querySelectorAll('#t-race .ck-race-track').forEach((trk) => {
+      const line = trk.querySelector('.ck-rt-line'), w = line && line.getAttribute('data-where'), endId = w && w.split('race_id=')[1];
+      const races = a.kind('race'), end = races.find((r) => r.race_id === endId); if (!end || line.dataset.oTr) return;
+      line.dataset.oTr = '1'; const endN = Math.max(1, a.dayN(end.date) - a.TN), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const fd = (d) => M[+d.slice(5, 7) - 1] + ' ' + +d.slice(8), short = (n) => String(n).replace('IRONMAN 70.3 ', '').split(/ \(|: /)[0];
+      const on = races.filter((x) => x.status !== 'done' && a.dayN(x.date) >= a.TN && a.dayN(x.date) <= a.dayN(end.date)).sort((x, y) => (x.date < y.date ? -1 : 1));
+      const dl = (d) => { const n = a.dayN(d) - a.TN; return n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days'; };
+      line.querySelectorAll('.ck-rt-stop').forEach((st, i) => { const r = on[i]; if (!r) return; st.dataset.name = short(r.name) + ' · ' + fd(r.date) + ' · ' + dl(r.date); if (!/registered/i.test(r.status || '')) st.classList.add('is-open'); });
+      for (const m of a.kind('milestone')) {
+        if (!m.date || a.dayN(m.date) < a.TN || a.dayN(m.date) > a.dayN(end.date) || !/\b(test|check)\b/i.test(m.name || '')) continue;
+        const st = document.createElement('i'); st.className = 'ck-rt-stop is-test'; st.dataset.pri = 'T'; st.dataset.name = short(m.name) + ' · ' + fd(m.date) + ' · ' + dl(m.date);
+        st.style.left = Math.max(0, Math.min(100, ((a.dayN(m.date) - a.TN) / endN) * 100)).toFixed(1) + '%'; line.append(st);
+      }
+      // the only words are the next race (the card head) and the next A race (the athlete, Nov 30, 2026: "the only text I want to see is
+      // the next one and the next A tier race"): the label row keeps just "a 70.3 in 28 wk" under the diamond
+      const lab = trk.querySelector('.ck-rt-lab'), right = lab && lab.lastElementChild;
+      if (right && right.firstChild && right.firstChild.nodeType === 3 && /^Main race: /.test(right.firstChild.textContent)) right.firstChild.remove();
+      // the A race's date beside its name (the athlete, Nov 30, 2026: "add the date for a 70.3"): "a 70.3 · Jun 13 · 28 wk"
+      if (right) for (const n of right.childNodes) if (n.nodeType === 3 && n.textContent === ' in ') { n.textContent = ' · ' + fd(end.date) + ' · '; break; }
+      // tap a stop: its name, date and days left take the label row for 5 s, nothing shows until then (the athlete, Nov 30, 2026)
+      if (lab && !trk.dataset.oTap) {
+        trk.dataset.oTap = '1'; const pick = document.createElement('span'); pick.className = 'o-rt-pick'; lab.append(pick); let tm;
+        // the A race at the end is the one the label names, so it looks selected until a tap picks another (the athlete, Nov 30, 2026)
+        const endSt = line.querySelector('.ck-rt-stop.is-end');
+        const clear = () => { lab.classList.remove('is-picked'); trk.querySelectorAll('.ck-rt-stop.is-picked').forEach((x) => x.classList.remove('is-picked')); if (endSt) endSt.classList.add('is-picked'); };
+        clear();
+        trk.addEventListener('click', (e) => {
+          const st = [...line.querySelectorAll('.ck-rt-stop')].filter((x) => x.dataset.name); if (!st.length) return;
+          const near = st.reduce((b, x) => { const r = x.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - e.clientX); return d < b[0] ? [d, x] : b; }, [1e9, null])[1];
+          if (lab.classList.contains('is-picked') && near.classList.contains('is-picked')) { clear(); return; }
+          clear(); if (endSt && near !== endSt) endSt.classList.remove('is-picked'); near.classList.add('is-picked'); pick.textContent = near.dataset.name; pick.dataset.pri = near.dataset.pri || ''; lab.classList.add('is-picked');
+          clearTimeout(tm); tm = setTimeout(clear, 5000);
+        });
+      }
+    });
+  };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); sizes(); less(); watch(); badges(); ribbon(); raceTrack(); }, 50); };
   if (window.MutationObserver) new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
   later();
 })();

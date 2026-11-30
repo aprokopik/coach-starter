@@ -405,8 +405,13 @@
     for (const m of M) { if (!isOn(m) || m.state === 'locked') continue; const lv = levelOf(m, tiles); if (lv && lv.pct !== null && !Number.isNaN(lv.pct) && (!best || lv.pct > best.lv.pct)) best = { m, lv }; }
     if (!best) return null;
     const b = el('button', 'mx-next'); b.type = 'button'; b.id = 'mx-next';
-    const tx = el('span', 'mx-nextt'); tx.append(el('span', 'ck-eyebrow', 'Closest to a new level'), el('b', null, best.m.name), el('span', 'ck-sub', `${best.lv.label} · ${Math.round(best.lv.pct * 100)}% of the way to the next level` + (best.lv.next ? ` · ${best.lv.next}` : '')));
-    b.append(tx, CX.ck.icon('chevron', 'ck-chev'));
+    // a level up bar (the athlete, Nov 29, 2026: "could stay but needs to look cooler", option 1): the name, the percent big, a gold bar,
+    // the level now under it; the sentence stays for screen readers
+    const pc = Math.round(best.lv.pct * 100), tx = el('span', 'mx-nextt'), bar = el('span', 'mx-xp'), fill = el('i'); fill.style.width = Math.max(0, Math.min(100, pc)) + '%'; bar.append(fill); bar.setAttribute('aria-hidden', 'true');
+    const lvl = el('span', 'mx-xps'); lvl.setAttribute('aria-hidden', 'true'); lvl.append(el('span', null, best.lv.label), el('span', null, best.lv.next || 'Next level'));
+    const pct = el('span', 'mx-pct', pc + '%'); pct.setAttribute('aria-hidden', 'true');
+    tx.append(el('span', 'ck-eyebrow', 'Closest to level up'), el('b', null, best.m.name), pct, bar, lvl, el('span', 'ck-vh', `${best.lv.label} · ${pc}% of the way to the next level` + (best.lv.next ? ` · ${best.lv.next}` : '')));
+    b.append(tx);
     b.addEventListener('click', () => { const k = best.m.key; if (ui.view === 'map') { ui.node = k; focusNext = '#mx-n-' + k; } else if (tiles.has(k) && !best.m.rungs) { CX.state.fit = k; ui.open = null; focusNext = '#f-' + k; } else { ui.open = k; CX.state.fit = null; focusNext = '#f-' + k; } scrollNext = true; rerender(); });
     return b;
   }
@@ -575,13 +580,16 @@
     const om = ui.open && byKey.get(ui.open); const ot = om && inBox(om.key);
     if (om && ot && ot.classList.contains('mx-lock')) afterRow(box, ot, unlockPanel(om, I)); else if (om && ot && ot.classList.contains('mx-fig') && ot.tagName === 'BUTTON') afterRow(box, ot, ladderPanel(om)); else ui.open = null;
     const nb = nextBox(M, tiles); const key = box.querySelector(':scope > .ft-key');
-    box.prepend(viewBar(), layBar(box), ...(nb ? [nb] : [])); if (key) box.querySelector(':scope > .mx-lay').after(key);
+    // the tiles lead (the athlete, Nov 29, 2026: "the toggles move to the bottom with add or remove", option 1): the level up bar on top,
+    // then the tiles, then one tray with Scorecard or Map, Grid or List, the colour key, and Add or remove
+    if (nb) box.prepend(nb);
+    const tray = el('div', 'mx-tray'); tray.id = 'mx-tray'; const sw = el('div', 'mx-sw'); sw.append(viewBar(), layBar(box)); tray.append(sw); if (key) tray.append(key);
     const foot = el('div', 'mx-add'); foot.id = 'mx-add';
     const mb = el('button', 'ck-btn ck-btn--secondary mx-addbtn', 'Add or remove metrics'); mb.type = 'button'; mb.id = 'mx-addbtn'; mb.addEventListener('click', () => setView('map'));
     const rb = el('button', 'ck-btn ck-btn--quiet mx-reorder', ui.reorder ? 'Done reordering' : 'Reorder'); rb.type = 'button'; rb.id = 'mx-reorder'; rb.setAttribute('aria-pressed', String(ui.reorder)); rb.addEventListener('click', () => { ui.reorder = !ui.reorder; focusNext = '#mx-reorder'; rerender(); });
     foot.append(mb, rb);
     if (ui.reorder && Object.keys(cards).some((g) => cards[g] && cards[g].length)) { const cb = el('button', 'ck-btn ck-btn--quiet mx-reorder', "Back to the coach's card order"); cb.type = 'button'; cb.id = 'mx-cards-reset'; cb.addEventListener('click', () => { focusNext = '#mx-reorder'; saveCards({}); }); foot.append(cb); }
-    box.append(foot);
+    tray.append(foot); box.append(tray);
     finish();
   };
   // the layout rank in front of the name, as app.js gives the marker tiles (one look for every tile in a group)
