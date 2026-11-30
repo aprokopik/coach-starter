@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.179.2 (2026-11-30)
+- Changes to the original athlete's own coaching only; nothing in the shared engine.
+
 ## 6.179.1 (2026-11-30)
 - Dashboard, Feature: none (a fix, no switch): a level regained counts as a level up. RCA (the kit maker asked in the dashboard chat, Nov 29, 2026, whether the athlete got kudos for VO2max reaching Top third on Nov 28; the progress row said level_up but no kudos row was written and the morning message said nothing): markers.py kudos and the page's levelUps took the FIRST reading ever past a level's edge, and VO2max read 47.7 in April 2024, so Top third counted as reached in 2024 and the Nov 28 return was never news. Not one of the feeds PR 291 dropped. Fix for the whole class: both twins (markers.py `_entered`, calc.js `levelEntered`) count from the reading that began the current stay in the level; a stay that began within 90 days of the last reading in it is the same stay (the kit maker picked 90 on the card, Nov 29), so a value sitting on an edge does not flicker; a first reading is still a start. A level held before comes back as `back` (the kit maker: "treat them more like back to"): the gold screen reads "Back to Top third!" instead of "Level up!", and the morning message says "Back to". The Nov 28 run now earns VO2max Back to Top third and Half marathon time Bottom 20% (Time on feet was Ultra-ready within 90 days, so not new). Tests: four new cases in test_levelups.py.
 
