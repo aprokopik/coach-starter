@@ -37,7 +37,17 @@
   })();
   // a night is in once its sleep syncs; before that the day's row holds only the evening before (the athlete, Nov 20, 2026)
   const lastNight = (rows) => (rows.filter((r) => r.sleep_h !== '' && r.sleep_h != null).pop() || rows[rows.length - 1]).date;
-  window.CX = Object.assign(window.CX || {}, { N, dayN, isoN, monday, round, fixed, fmt, U });
+  // 6.179.1 (the athlete, Nov 29, 2026: VO2max reached Top third Nov 28, no level up): a level counts from the reading that began the
+  // current stay in it; a stay that began within 90 days of the last reading in it is the same stay (the athlete's card, Nov 29);
+  // a level held before that comes back as `back` ("Back to Top third", the athlete: "treat them more like back to"); a first
+  // reading is a start. app.js levelUps uses it; markers.py _entered is the twin. Here because app.js is at its cap.
+  const levelEntered = (rows, e, beyond) => {
+    if (!rows.length || !beyond(rows[rows.length - 1].value, e)) return null;
+    let j = rows.length - 1; while (j >= 0 && beyond(rows[j].value, e)) j -= 1; if (j < 0) return null;
+    const first = rows[j + 1]; const since = dayN(first.date) - 90; const held = rows.slice(0, j + 1).filter((r) => beyond(r.value, e));
+    return held.some((r) => dayN(r.date) >= since) ? null : { ...first, back: held.length > 0 };
+  };
+  window.CX = Object.assign(window.CX || {}, { N, dayN, isoN, monday, round, fixed, fmt, U, levelEntered });
   // the fitness tiles' line words (6.171.0): Run pace at the anchor is the median of 42 days, bike power the 28-day mean
   window.CX.AV = { run: 'Middle of 6 weeks', bike: '28-day average', win: '6 weeks', rule: 'calc.js fitness: run avg28, median of 42 days, 3+ runs' };
 

@@ -2370,6 +2370,9 @@ def build(today, rows_so_far):
             out.append({"kind": "progress", "key": m["key"], "label": m["label"], "date": ld, "prev_date": pd, "prev_value": round(pv, 2), "value": round(lv, 2), "unit": m.get("unit", ""),
                         "band_prev": b0, "band": b1, "pct_prev": None if p0 is None else round(p0 * 100), "pct": None if p1 is None else round(p1 * 100), "improved": improved,
                         "level_up": bool(b0 and b1 and b0 != b1 and improved), "section": m["section"]})
+        # 6.179.1 (the athlete, Nov 29, 2026: VO2max reached Top third on Nov 28 and got no kudos): a level counts from the reading that
+        # started the current stay in it, so a level held long ago and lost (VO2max was 47.7 in April 2024) comes back as `back`
+        # ("Back to Top third"); a stay that began within 90 days of the last one is the same stay (the athlete's card, Nov 29).
         # Level ups (6.47.0): the same rule as the page's ribbon (app.js levelUps), so the morning message and Today name one
         # event: a level is a band of the ladder counted up from its worst end; it is reached the first time a reading crosses
         # into it, in the last 7 days, still held by the latest reading, with an earlier reading before it (a first reading is
@@ -2382,10 +2385,10 @@ def build(today, rows_so_far):
             e = lo if better == 1 else hi
             if i == 0 or e is None:
                 continue
-            first = next((x for x in series if beyond(x[1], e)), None)
-            if not first or _d(first[0]) <= T - timedelta(days=7) or not beyond(series[-1][1], e) or not any(x[0] < first[0] for x in series):
+            first, back = _entered(series, e, beyond)
+            if not first or _d(first[0]) <= T - timedelta(days=7):
                 continue
-            best = {"kind": "kudos", "key": m["key"], "label": m["label"], "level": l, "lv": i + 1, "of": len(lad), "date": first[0], "value": round(first[1], 2), "section": m["section"]}
+            best = {"kind": "kudos", "key": m["key"], "label": m["label"], "level": l, "lv": i + 1, "of": len(lad), "date": first[0], "value": round(first[1], 2), "section": m["section"], "back": back}
         if best:
             best.update(_earned(m["key"], best["date"]))
             out.append(best)
@@ -2394,6 +2397,29 @@ def build(today, rows_so_far):
         _race_wait(out, UNLOCKED, NG)
     hr_anchor._CUR = _anc_before
     return relabel(out, ANC)
+
+
+
+LEVEL_GRACE_DAYS = 90  # the athlete picked 90 on the card, Nov 29, 2026; a level held again within this many days of the last reading in it is the same stay, not a new level up
+
+
+def _entered(series, e, beyond):
+    """The reading that began the current stay at or beyond edge e (same rule as calc.js levelEntered) and whether the level
+    was held before (`back`: "Back to Top third"), or (None, False): the latest reading is not beyond e, every reading is
+    (a first reading is a start), or the level was held within the grace days before."""
+    if not series or not beyond(series[-1][1], e):
+        return None, False
+    j = len(series) - 1
+    while j >= 0 and beyond(series[j][1], e):
+        j -= 1
+    if j < 0:
+        return None, False
+    first = series[j + 1]
+    since = _d(first[0]) - timedelta(days=LEVEL_GRACE_DAYS)
+    held = [d for d, v, *_ in series[:j + 1] if beyond(v, e)]
+    if any(since <= _d(d) for d in held):
+        return None, False
+    return first, bool(held)
 
 
 def relabel(rows, anc):

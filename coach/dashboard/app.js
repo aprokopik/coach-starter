@@ -340,10 +340,9 @@
       const lad = ladderOf(m); const now = levelOf(m, latest);
       for (const [i, t] of lad.entries()) {
         if (i === 0) continue; const e = better === 1 ? t.lo : t.hi; if (e === null || e === undefined) continue;
-        const first = rows.find((r) => beyond(r.value, e)); if (!first || dayN(first.date) <= TN - 7 || !beyond(latest, e)) continue;
-        const before = rows.filter((r) => r.date < first.date); if (!before.length) continue; // a first reading is a start, not a level up
+        const first = window.CX.levelEntered(rows, e, beyond); if (!first || dayN(first.date) <= TN - 7) continue; // 6.179.1 (calc.js)
         const sg = stageOf(m); const lt = (n) => (sg ? `level ${sg.cur}-${n}` : `level ${n}`);
-        out.push({ id: `${m.key}|${t.label}|${first.date}`, key: m.key, label: m.label, lv: i + 1, lvTxt: lt(i + 1), rank: t.label, nextName: now && now.next && now.n === i + 1 ? now.next.label : '', date: first.date, top: now && now.n === i + 1, next: now && now.next && now.n === i + 1 ? `${deltaFmt(m)(Math.max(now.toNext, 0))} to ${lt(now.n + 1)}` : '' });
+        out.push({ id: `${m.key}|${t.label}|${first.date}`, key: m.key, label: m.label, back: first.back, lv: i + 1, lvTxt: lt(i + 1), rank: t.label, nextName: now && now.next && now.n === i + 1 ? now.next.label : '', date: first.date, top: now && now.n === i + 1, next: now && now.next && now.n === i + 1 ? `${deltaFmt(m)(Math.max(now.toNext, 0))} to ${lt(now.n + 1)}` : '' });
       }
       if (bc && bc.goal && bc.goal.target !== null) { // block goal: first day inside the block at or past Target / Strong, still held
         for (const [lab, e] of [['Target', bc.goal.target], ['Strong', bc.goal.strong]]) { if (e === null) continue; const first = bc.series.find((r) => beyond(r.value, e)); if (first && dayN(first.date) > TN - 7 && beyond(bc.goal.latest, e)) out.push({ id: `${m.key}|goal-${lab}|${first.date}`, key: m.key, label: m.label, goal: `${lab} ${valFmt(m)(e)}`, block: bc.goal.block, date: first.date, top: true }); }
@@ -425,7 +424,7 @@
     mark(card, 'coach', null, null, 'level-up');
     const rings = el('div', 'td-lvx-rings' + (num.length > 2 ? ' is-long' : '') + (u.goal && !u.stage ? '' : ' no-cap')); rings.setAttribute('aria-hidden', 'true');
     rings.append(el('span', 'td-lvx-r r3'), el('span', 'td-lvx-r r2'), el('span', 'td-lvx-r r1'), el('span', 'td-lvx-wave'), el('span', 'td-lvx-wave w2'), el('b', 'td-lvx-num', num), ...(u.goal && !u.stage ? [el('small', 'td-lvx-cap', 'Goal')] : [])); // a level up: the number alone (the athlete, Nov 15: "level" said once, in the heading)
-    const h = el('h2', 'td-lvx-h', u.stage ? `Stage ${u.stage} unlocked!` : u.goal ? 'Block goal reached!' : 'Level up!'); h.id = 't-lvx-h';
+    const h = el('h2', 'td-lvx-h', u.stage ? `Stage ${u.stage} unlocked!` : u.goal ? 'Block goal reached!' : u.back ? `Back to ${u.rank}!` : 'Level up!'); h.id = 't-lvx-h';
     const sk = el('div', 'td-lvx-sk'); const ic = el('span', 'td-lvx-ic'); ic.append(icon(SKILL_ICON(u.key))); sk.append(ic, el('b', null, u.label));
     const area = SKILL_AREA[SKILL_ICON(u.key)]; const mean = SKILL_MEAN[u.key]; const stW = !u.stage && !u.goal && lvSt ? `Stage ${lvSt}` : ''; const sm = (mean || area || stW) ? el('p', 'td-lvx-mean', [mean, area, stW].filter(Boolean).join(' · ')) : null;
     const why = lvWhy(u); why.id = 't-lvx-d'; const path = lvPath(u);
