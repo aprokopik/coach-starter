@@ -162,8 +162,28 @@
   // The next step as a key and a short value (the athlete, Nov 5, point 4): the log row shows them as a chip ("Next · same load,
   // aim for 8"); the Progress tile keeps the whole sentence (t), which adds what the chip leaves out (" on every set").
   const H = (up, k, v, more) => ({ up, k, v, t: (k ? k + ': ' : '') + v + (more || '') });
+  // Form reset (the athlete, Nov 29, 2026: "reset every now and then and go back in weight and slow down and focus on form and full
+  // range of motion"; he picked option B): per lift, after 3 load steps, or after two sessions in a row with a set below the
+  // rep range, the next session is a reset: about 15% lighter (rounded down to the lift's step), top of the range, 3 s
+  // lowering, full range. The counts start again after the reset session, and the move up rule climbs from there.
+  const RESET_STEPS = 3, RESET_FADES = 2;
+  const topOf = (x) => Math.max(0, ...x.sets.map((st) => N(st.lb) ?? 0));
+  function resetDue(e, d) {
+    const h = history(e.id || e.ex).filter((x) => x.date < d); let steps = 0, fades = 0, prev = null, due = false;
+    for (const x of h) {
+      const top = topOf(x);
+      if (due) { due = false; steps = 0; fades = 0; prev = top; continue; } // this session was the reset
+      if (hasLoad(e) && prev !== null && top > prev) steps++;
+      fades = x.sets.some((st) => N(st.reps) !== null && N(st.reps) < N(e.lo)) ? fades + 1 : 0;
+      prev = top; if (steps >= RESET_STEPS || fades >= RESET_FADES) due = true;
+    }
+    return due;
+  }
+  const resetLoad = (e, top) => { const st = N(e.step) || 5; return Math.max(0, Math.floor((top * 0.85) / st) * st); };
+  const resetTxt = (e, last) => `${hasLoad(e) ? loadTxt(e, resetLoad(e, topOf(last))) + (e.load === 'lb_added' ? '' : ' ' + wU()) + ' × ' : ''}${e.hi}${e.unit === 's' ? ' s' : ''}, 3 s down, full range`;
   function hint(e, last, mode) {
     if (!last) return null;
+    if (last.form && mode !== 'light') return H(false, 'Form reset', resetTxt(e, last));
     if (mode === 'light') return H(false, 'Light phase', 'same or lighter, stop with 3+ reps left');
     if (mode === 'upper' && e.legs) return H(false, null, 'Not in this phase yet');
     const full = last.sets.length >= N(e.sets) && last.sets.every((st) => N(st.reps) !== null && N(st.reps) >= N(e.hi));
@@ -185,6 +205,7 @@
     const t = `Last time ${ld}${S.length}×${rng(S.map((st) => N(st.reps)))}${u}${ps}`;
     if (mode === 'light') return { t, aim: 'same or lighter' };
     if (e.day_key && last.day !== e.day_key && e.day_hint) return { t, aim: '', say: e.day_hint };
+    if (last.form) return { t, aim: '', say: 'Form reset: ' + resetTxt(e, last) };
     const best = Math.max(0, ...S.map((st) => N(st.reps) ?? 0)), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
     let aim;
     if (full && last.rpe >= 6) aim = `${hasLoad(e) ? loadTxt(e, top) + '×' : ''}${e.hi}${u}${ps} again (felt Hard)`;
@@ -311,7 +332,8 @@
         const end = el('span', 'ck-row-end'); end.append(ok);
         row.append(mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
         if (gt) { const tg = mk('div', 'lx-gate' + (gt.off ? '' : ' ok'), gt.t, 'coach', null, 'kind=lift_phase&routine=' + e.routine + '&mode=upper', 'phase-gate'); row.append(tg); }
-        const last = lastBefore(e.id || e.ex, date, e.day_key); const h = gt ? null : hint(e, last, mode);
+        const last0 = lastBefore(e.id || e.ex, date, e.day_key), last = last0 && resetDue(e, date) ? { ...last0, form: true } : last0; const h = gt ? null : hint(e, last, mode);
+        if (last && last.form && !gt) row.append(el('div', 'lx-resetline', 'Form reset · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
         if (cl) {
           const ch = gt ? null : cleanHint(e, last, mode), hl = mk('div', 'lx-hint', null, 'coach', null, ew, last ? 'store:lift_log/' + last.date + ' sets, next-step' : 'first-time');
           if (ch) { hl.append(el('span', 'lx-nw', ch.t)); if (ch.aim) hl.append(' · ', el('span', 'lx-nw', 'aim ' + ch.aim)); else if (ch.say) hl.append(' · ', el('span', null, ch.say)); }
@@ -341,7 +363,9 @@
         // One input row per set; the routine's set count is the minimum, saved sets or the + set button add more (the athlete, Oct 23)
         const setRow = (i) => {
           const g = el('div', 'lx-set' + (hasLoad(e) ? '' : ' one')); g.append(mk('span', 'lx-setn', `S${i + 1}`, null, null, null, 'set-number'));
-          const prev = last && last.sets[i] && !(e.day_key && last.day !== e.day_key) ? last.sets[i] : null; const mine = cur[i] || {}; // grey boxes come only from the same day type
+          const prev0 = last && last.sets[i] && !(e.day_key && last.day !== e.day_key) ? last.sets[i] : null;
+          // on a reset day the grey boxes hold the reset (lighter load, top of the range), so an untouched Done logs the reset
+          const prev = prev0 && last.form ? { lb: hasLoad(e) ? resetLoad(e, topOf(last)) : prev0.lb, reps: N(e.hi) } : prev0; const mine = cur[i] || {}; // grey boxes come only from the same day type
           if (hasLoad(e)) {
             const w = el('input', 'ck-input lx-in'); w.type = 'number'; w.inputMode = 'decimal'; w.step = 'any'; w.min = '0'; w.dataset.ex = e.ex; w.dataset.i = i; w.dataset.f = 'lb';
             w.placeholder = prev && N(prev.lb) !== null ? String(toU(N(prev.lb))) : (e.load === 'lb_added' ? '+' + wU() : wU()); w.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.load === 'lb_added' ? 'added ' + wU() : wU()}`);
