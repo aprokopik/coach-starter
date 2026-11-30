@@ -161,3 +161,33 @@ class TestTitleNotes(unittest.TestCase):
         rows = WEEK + [dict(day("2026-11-24", typ="strength"), title="Long Life Lifts, upper body and core"),
                        dict(day("2026-11-21", typ="strength"), title="Lift (any day that fits)")]
         self.assertFalse([x for x in key_check.problems([BLOCK], rows) if "scheduling note" in x])
+
+
+class TestLegsEveryWeek(unittest.TestCase):
+    """RULES 4 legs near key sessions (the athlete, Nov 29, 2026, option A): legs move, never drop."""
+    LEGS = {"W", "1a", "2a", "3a"}
+
+    def lift(self, date, lifts=None):
+        r = {"kind": "day", "date": date, "type": "strength", "title": "Long Life Lifts"}
+        if lifts:
+            r["lifts"] = lifts
+        return r
+
+    def test_upper_only_week_fails(self):
+        rows = [{"kind": "week", "week_start": "2026-12-07"}, self.lift("2026-12-09", "1b;2b"), self.lift("2026-12-11", "1b;3b")]
+        self.assertEqual(len(key_check.legs_problems(rows, self.LEGS)), 1)
+
+    def test_full_routine_or_leg_slot_passes(self):
+        for lifts in (None, "1a;1b"):
+            rows = [{"kind": "week", "week_start": "2026-12-07"}, self.lift("2026-12-09", lifts)]
+            self.assertEqual(key_check.legs_problems(rows, self.LEGS), [])
+
+    def test_exception_needs_an_end_date(self):
+        rows = [{"kind": "week", "week_start": "2026-12-07", "legs_exception": "knee pain"}, self.lift("2026-12-09", "1b")]
+        self.assertIn("end date", key_check.legs_problems(rows, self.LEGS)[0])
+        rows[0]["legs_exception"] = "knee pain until 2026-12-20"
+        self.assertEqual(key_check.legs_problems(rows, self.LEGS), [])
+
+    def test_weeks_before_the_rule_are_kept(self):
+        rows = [{"kind": "week", "week_start": "2026-11-23"}, self.lift("2026-11-26", "1b")]
+        self.assertEqual(key_check.legs_problems(rows, self.LEGS), [])

@@ -93,7 +93,7 @@ Ground rules for every lens:
 * Lens: strength_log.csv, lift_history.json, facts.json `response.strength`, the Base block goal of 12 strength sessions.
 * Checklist:
   1. How many Long Life Lifts this week so far, and where does the next one fit?
-  2. Is any heavy or novel leg work within 48 h before a key endurance session?
+  2. Does the week hold a lift with legs, and is any new or heavy leg work within 48 h (familiar legs within 24 h) of a hard key session? Easy keys never limit legs. Legs move, never drop.
   3. Is a push displacing a lift? It never may.
 * Referral: lift pain that persists goes to the physiotherapist lens.
 * Evidence: TR-05, TR-06, TR-17, IR-07, LO-05.

@@ -294,6 +294,16 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: strength gains did not change with how close to failure sets went. Muscle growth rose as sets ended closer to failure.
 - Certainty moderate · Fit high · New
 
+### TR-54 Devantier-Thomas et al. 2024: repeated bout effect of leg resistance training on cycling
+- Eur J Appl Physiol 124:2005-2017. https://doi.org/10.1007/s00421-024-05422-5 · repeated measures (n = 10 male cyclists, untrained in lifting, 38 ± 13 y, VO2max 51 mL/kg/min) · ABS (https://researchonline.jcu.edu.au/85877/)
+- Finding: two 6RM leg sessions; jump height, submaximal cycling ventilation and RPE were worse at 24 h and 48 h, but time trial performance did not change. Soreness was lower after the second session than the first (p = 0.027).
+- Certainty low · Fit high · New
+
+### TR-55 Vikmoen et al. 2017: heavy strength training and late-race performance in duathletes
+- Physiol Rep 5(5):e13149. https://doi.org/10.14814/phy2.13149 · randomised controlled training study, 11 weeks (n = 19 well-trained female duathletes) · FT
+- Finding: endurance plus twice-weekly heavy leg strength improved a 5 min all-out effort after 3 h cycling by 7.0% and after 1.5 h running by 4.7%; endurance alone did not change.
+- Certainty moderate · Fit high · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

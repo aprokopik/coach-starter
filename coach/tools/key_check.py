@@ -1,5 +1,5 @@
 """Key sessions: exactly three every week (the athlete, Nov 3, 2026; rules in coach/engine/KEY-SESSIONS.md), and every week holds its
-lift rows (the athlete, Nov 16, 2026).
+lift rows (the athlete, Nov 16, 2026), with legs in at least one of them (the athlete, Nov 29, 2026).
 
 The three key sessions are the three things that must happen that week for progress or the right discipline (80/20); a rest
 day can be one of them. In coach/week.json a day row is a key session exactly when key is true and pillar is 1, 2 or 3, with
@@ -35,6 +35,13 @@ EITHER_OR = re.compile(r"\bor\b", re.I)
 # coach/plan.json carrying lift_rank "key" (every deficit period must carry it, so muscle is held while weight comes off) makes
 # lifts rank with the three key sessions: a week inside it may only fall short for a reason that also stops key work.
 # Block layer: the block brief's lift goal is per_week times the block's weeks.
+# Legs every week (the athlete, Nov 29, 2026, option A; RULES 4 "Legs near key sessions"): from Nov 23 to Nov 29 every lift row
+# was upper body only, because the 48 h rule dropped legs instead of moving them and nothing counted leg slots. From the
+# week of LEGS_FROM, each week needs one strength row whose slots include a leg slot (a lift_ex with legs true in
+# coach/strength.json; a row with no `lifts` runs the full routine). A week without one carries `legs_exception` naming
+# its reason and an end date ("until YYYY-MM-DD"), so legs never stay off by default.
+LEGS_FROM = date(2026, 11, 30)
+UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 HARD_STOP = re.compile(r"\b(ill|illness|sick|injur\w*|pain|recover\w*|taper|race)\b", re.I)
 
 
@@ -77,6 +84,52 @@ def lift_target(root=ROOT):
             except (TypeError, ValueError):
                 pass
     return 0
+
+
+def leg_slots(root=ROOT):
+    """Slots of the current routine that load the legs (coach/strength.json lift_ex legs true)."""
+    f = os.path.join(root, "coach/strength.json")
+    if not os.path.exists(f):
+        return set()
+    with open(f) as fh:
+        return {r["ex"] for r in json.load(fh).get("rows", []) if r.get("kind") == "lift_ex" and r.get("legs") and r.get("ex")}
+
+
+def has_legs(r, legs):
+    if r.get("type") != "strength":
+        return False
+    lifts = r.get("lifts")
+    if not lifts:
+        return True  # the full routine
+    return bool({x.strip() for x in str(lifts).split(";")} & legs)
+
+
+def legs_problems(week_rows, legs):
+    """A week from LEGS_FROM with lift rows and no leg slots needs legs_exception with an end date."""
+    if not legs:
+        return []
+    days = [r for r in week_rows if r.get("kind") == "day" and r.get("date")]
+    wrow = {r["week_start"]: r for r in week_rows if r.get("kind") == "week" and r.get("week_start")}
+    weeks = sorted(set(wrow) | {monday(d(r["date"])).isoformat() for r in days})
+    out = []
+    for wk in weeks:
+        mon = d(wk)
+        if mon < LEGS_FROM:
+            continue
+        w = wrow.get(wk, {})
+        exc = str(w.get("legs_exception") or "").strip()
+        if exc:
+            m = UNTIL.search(exc)
+            if not m:
+                out.append(f"week of {wk}: legs_exception needs an end date (\"until YYYY-MM-DD\"), not {exc!r}")
+            continue
+        if str(w.get("lifts_exception") or "").strip():
+            continue
+        rows = [r for r in days if mon <= d(r["date"]) <= mon + timedelta(days=6) and r.get("type") == "strength"]
+        if rows and not any(has_legs(r, legs) for r in rows):
+            out.append(f"week of {wk}: no lift with legs (RULES 4: legs move to the lift farthest from the hard keys, never drop; "
+                       "or give the week row a legs_exception with the reason and \"until YYYY-MM-DD\")")
+    return out
 
 
 def problems(plan_rows, week_rows, target=0):
@@ -158,6 +211,7 @@ def brief_problems(brief_rows, target):
 def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
+    probs += legs_problems(_load("coach/week.json"), leg_slots())
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     import drift_check  # 6.173.0: lighter weeks name a reason (RULES 3); replaced decisions name their sweep
