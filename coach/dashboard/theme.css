@@ -204,12 +204,17 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .cx #cx-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #dash-root .ck #t-day{margin-top:-6px}
 
-#dash-root .ck #t-day{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px 16px 4px;background:color-mix(in srgb,var(--ck-good) 12%,var(--ck-surface));box-shadow:inset 1.5px 1.5px 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent)}
+/* the card takes the level's colour (the athlete, Nov 29, 10:52 PM: "Ease off rendered green"): Ready and Primed green, Ease off
+   amber, Stressed red, from the level icon's data-s that ready.js sets */
+#dash-root .ck #today{--o-lv:var(--ck-good)}
+#dash-root .ck #today:has(#t-ready-g[data-s=watch]){--o-lv:var(--ck-watch)}
+#dash-root .ck #today:has(#t-ready-g[data-s=act]){--o-lv:var(--ck-act)}
+#dash-root .ck #t-day{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px 16px 4px;background:color-mix(in srgb,var(--o-lv) 12%,var(--ck-surface));box-shadow:inset 1.5px 1.5px 0 0 color-mix(in srgb,var(--o-lv) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--o-lv) 35%,transparent)}
 #dash-root .ck #t-day-d{font-size:15px;font-weight:650}
 #dash-root .ck #t-wx{font-size:13px;color:var(--o-grey)}
-#dash-root .ck #t-hero{background-image:linear-gradient(180deg,color-mix(in srgb,var(--ck-good) 12%,transparent),transparent 75%);box-shadow:inset 1.5px -1.5px 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),var(--o-shadow)}
+#dash-root .ck #t-hero{background-image:linear-gradient(180deg,color-mix(in srgb,var(--o-lv) 12%,transparent),transparent 75%);box-shadow:inset 1.5px -1.5px 0 0 color-mix(in srgb,var(--o-lv) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--o-lv) 35%,transparent),var(--o-shadow)}
 #dash-root .ck #t-hero .ck-ready{display:block;font-size:40px;line-height:1.05;letter-spacing:-.02em;border:0;padding:0;background:none}
-#dash-root .ck #t-hero .ck-ready *{border:0;background:none;padding:0;color:var(--ck-good)}
+#dash-root .ck #t-hero .ck-ready *{border:0;background:none;padding:0;color:var(--o-lv)}
 #dash-root .ck #t-hero .td-ready-m{display:block;font-size:17px;margin:4px 0 12px;color:var(--o-silver)}
 
 #dash-root .ck #today{row-gap:0}

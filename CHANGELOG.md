@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.179.3 (2026-11-30)
+- Dashboard, Today (fix, the kit maker, Nov 29, 10:52 PM: "Ease off rendered green"): the status card took the Ready green for every level since 6.178.0. theme.css now colours the word, its icon and the card tint by the level: Ready and Primed green, Ease off amber, Stressed red. 
+
 ## 6.179.2 (2026-11-30)
 - Changes to the original athlete's own coaching only; nothing in the shared engine.
 
