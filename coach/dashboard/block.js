@@ -102,8 +102,9 @@
     // Phase 6 (the athlete, Nov 5, 2026): the card names what it holds, the block's focus KPIs; the block name moves to the subline.
     // The count word follows the brief_kpi rows (derived), so a block with two or four focus KPIs reads right.
     const h = el('h2', 'ck-h2 bk-name', cur ? 'This block’s goals' : 'Next block’s goals');
-    const lead = el('p', 'ck-sub bk-lead'); const nw = ['no', 'one', 'two', 'three', 'four', 'five', 'six'][kpis.length] || String(kpis.length);
-    lead.append(kpis.length ? 'The ' : 'No focus goals yet in ', ...(kpis.length ? [f(nw, null, 'kind=brief_kpi&block_key=' + b.block_key, 'count'), ' to move in '] : []), f(b.block, 'block', bw), ' · ', f(b.name, 'name', bw));
+    const lead = el('p', 'ck-sub bk-lead');
+    // Block goals, Obsidian (the athlete, review Nov 29, 2026, Af): one line, the block and its dates; the count of goals is the list itself
+    lead.append(f(b.block, 'block', bw), ' · ', f(fd(b.start), null, bw, 'date'), ' to ', f(fd(b.end), null, bw, 'date'));
     t.append(eb, h, lead);
     head.append(t);
     const st = el('span', 'ck-chip bk-status', b.status === 'proposed' ? 'Proposed' : b.status === 'closed' ? 'Closed' : 'Under way');
@@ -111,13 +112,12 @@
     head.append(st);
     body.append(head);
     if (nextB) body.append(seg());
-    { const dl = el('p', 'ck-sub bk-dates'); dl.append(f(fd(b.start), null, bw, 'date'), ' – ', f(fd(b.end), null, bw, 'date')); pane.append(dl); }
 
     const list = el('ul', 'bk-kpis');
     for (const k of kpis) {
       const kw = `kind=brief_kpi&block_key=${b.block_key}&key=${k.key}`;
       const row = el('li', 'bk-kpi'); row.dataset.sport = CX.sportTok ? CX.sportTok(k.sport) : 'fg-3';
-      const top = el('div', 'bk-row'); const tt = el('b', 'bk-kpi-t'); tt.append(f(String(k.rank), 'rank', kw), '. ', f(k.label, 'label', kw)); top.append(tt, f(k.p_now_text || '', 'p_now_text', kw));
+      const top = el('div', 'bk-row'); const tt = el('b', 'bk-kpi-t'); tt.append(f(String(k.rank), 'rank', kw), '. ', f(k.label, 'label', kw)); const pnt = String(k.p_now_text || ''), pns = pnt.replace(/ of (\d+) sessions$/, ' of $1'); top.append(tt, f(pns, pns === pnt ? 'p_now_text' : null, kw, pns === pnt ? undefined : 'p_now_text without the word sessions'));
       // Game look pass (the athlete's pick 1, Nov 14, 2026): the goal is a step bar from the block's baseline to its target, the same
       // parts as the level bars (lifts: one step per session), plus one gold step from target to Strong when the brief sets a
       // Strong; past the target the gold step fills. The even-pace tick stays on the target steps.
@@ -133,7 +133,7 @@
       if (hasStrong) { const g = el('i', 'bk-strong'); g.style.setProperty('--f', Math.round(sf * 100) + '%'); if (sf >= 1) g.classList.add('is-full'); bar.append(g); }
       const exp = N(k.p_expected); if (cur && exp !== null && exp > 0 && exp < 1) { const m = el('span', 'bk-exp'); m.style.left = Math.round(exp * 100) + '%'; m.title = 'Where you would be if progress were even through the block'; tp.append(m); }
       if (window.CKC) window.CKC.describe(bar, `${k.label}: ${Math.round(pct * 100)}% of the way to the target${hasStrong ? (sf > 0 ? `, ${Math.round(sf * 100)}% of the way from target to Strong` : ', Strong not reached') : ''}${cur && exp !== null && exp > 0 && exp < 1 ? `; even pace would be ${Math.round(exp * 100)}%` : ''}.`, { source: 'coach', where: kw, derived: 'block-progress' });
-      const goal = k.key === 'lifts' ? [' goal ', f(String(k.count_target), 'count_target', kw), ' sessions'] : [f((k.goal || '').split(';')[0], null, kw, 'goal-first-clause')];
+      const goal = k.key === 'lifts' ? [' goal ', f(String(k.count_target), 'count_target', kw), ' sessions'] : [f((k.goal || '').split(';')[0].replace(/ at \d+ bpm$/, '').replace(/, Strong /, ' · Strong '), null, kw, 'goal-first-clause')];
       const foot = el('div', 'bk-row'); const g = el('span', 'ck-sub bk-goal'); g.append(...goal); foot.append(g);
       if (k.p_state && ck.badge) { const ps = P_ST[k.p_state] || 'unknown', pw = k.p_state.charAt(0).toUpperCase() + k.p_state.slice(1);
         foot.append(mk(ps === 'plain' && ck.neutralChip ? ck.neutralChip(pw, 'bk-state') : ck.badge(ps === 'plain' ? 'unknown' : ps, pw, 'bk-state'), 'coach', null, kw, 'status')); }
@@ -146,7 +146,6 @@
       const tl = el('ol', 'bk-steps');
       for (const p of pts.filter((x) => x.type !== 'sunday')) { const li = el('li', p.date < T ? 'is-done' : p.date === T ? 'is-now' : ''); const pw = `kind=brief_point&block_key=${b.block_key}&date=${p.date}`; li.append(f(p.label, 'label', pw), f(fd(p.date), null, pw, 'date')); if (p.date === T) li.setAttribute('aria-current', 'date'); tl.append(li); }
       pane.append(tl);
-      pane.append(el('p', 'ck-note', 'Plus one line per goal in every Sunday check-in.'));
     }
 
     const det = el('details', 'bk-full'); det.open = openFull;

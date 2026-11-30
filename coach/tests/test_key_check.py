@@ -63,6 +63,15 @@ class TestKeyCheck(unittest.TestCase):
         self.assertEqual(key_check.problems(key_check._load(os.path.join(fx, "plan.json")), key_check._load(os.path.join(fx, "week.json"))), [])
 
 
+class TitleLength(unittest.TestCase):
+    """Clutter rule 10 (the athlete, Nov 29, 2026: "keep it shorter and not run off"): a session title or today's workout title over
+    32 characters fails key_check, which the morning run must pass before publishing (32 fits the Today tile at 375 px)."""
+    def test_long_titles_fail_and_short_ones_pass(self):
+        self.assertTrue(key_check.today_title_problems({"date": "2026-11-30", "workout_title": "Long Life Lifts, upper body and core (legs off)"}))
+        self.assertEqual(key_check.today_title_problems({"date": "2026-11-30", "workout_title": "Optional upper and core (hotel)"}), [])
+        self.assertTrue(key_check.today_title_problems({"date": "2026-11-30", "workout_title": "Sweet spot 3x12 min (hotel Peloton)"}))
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -127,6 +127,14 @@
     const { $, el, icon } = A();
     const card = $('t-qc'), body = $('t-qc-body'), n = $('t-qc-n'), h = $('t-qc-h');
     body.replaceChildren(); card.hidden = false;
+    // folds open in place (Obsidian review, Nov 29, 2026): folded, the card shows its title, the step count and the progress
+    // bar; tapping the title opens the questions where they stand
+    const hd = card.querySelector('.ck-tile-head');
+    if (hd && !hd.dataset.fold) { hd.dataset.fold = '1'; hd.setAttribute('role', 'button'); hd.tabIndex = 0; hd.setAttribute('aria-controls', 't-qc-body');
+      const tg = () => { const o = card.classList.toggle('qc-open'); hd.setAttribute('aria-expanded', String(o)); if (o) { const f = body.querySelector('button'); if (f) f.focus(); } };
+      hd.addEventListener('click', tg); hd.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tg(); } }); }
+    if (focus) card.classList.add('qc-open');
+    if (hd) hd.setAttribute('aria-expanded', String(card.classList.contains('qc-open')));
     h.textContent = steps.some((x) => FEEL.some((f) => f.k === x.id) || x.id === 'pain') || feel ? 'Morning check-in' : steps.some((x) => x.id.startsWith('m-')) ? 'Monthly check' : 'Quick check';
     if (at >= steps.length) { // all answered: one line and Change
       n.textContent = feel && feel.saved_at ? 'Saved ' + A().stamp(feel.saved_at) : '';

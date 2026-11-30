@@ -20,6 +20,10 @@ RULE_FROM = date(2026, 11, 2)  # weeks before this keep what was tagged at the t
 LIFT_RULE_FROM = date(2026, 11, 16)
 # a title is what the person does, never a scheduling note (the athlete, Nov 21, 2026: "if it doesnt matter dont say", "this feels out of place")
 NOTE_RULE_FROM = date(2026, 11, 23)
+# a title fits one line of the Today session tile at 375 px, the narrowest title slot (Obsidian review, Nov 29, 2026: titles
+# on two lines; Nov 30: a 35 character title still wrapped there, measured: 31 to 34 characters fit), Optional included
+TITLE_RULE_FROM = date(2026, 11, 29)
+TITLE_MAX = 32
 TITLE_NOTE = re.compile(r"any (?:day|time) that (?:fits|day)|\bafter the (?:ride|run|swim|lift)\b|\bbefore or after\b", re.I)
 LIFT_WORD = re.compile(r"\blifts?\b", re.I)
 # Every week holds its lift rows (the athlete, Nov 16, 2026: "you're not scheduling me for 2 lifts a week, but yet you're saying that
@@ -157,6 +161,9 @@ def problems(plan_rows, week_rows, target=0):
         if (d(r["date"]) >= LIFT_RULE_FROM and r.get("type") != "strength" and not LIFT_WORD.search(r.get("title") or "")
                 and LIFT_WORD.search(r.get("detail") or "")):
             out.append(f"{where}: a lift is named only in the detail; give it its own strength row or name it in the title")
+        shown = str(r.get("title") or "")
+        if d(r["date"]) >= TITLE_RULE_FROM and len(shown) > TITLE_MAX:
+            out.append(f"{where}: title is {len(shown)} characters; keep it to {TITLE_MAX} so it fits one line (details go in the detail)")
         if d(r["date"]) >= NOTE_RULE_FROM and TITLE_NOTE.search(r.get("title") or ""):
             out.append(f"{where}: drop the scheduling note from the title (order only when it matters goes in the detail)")
     exc = {r["week_start"]: r.get("lifts_exception") for r in week_rows if r.get("kind") == "week" and r.get("week_start")}
@@ -208,12 +215,24 @@ def brief_problems(brief_rows, target):
     return out
 
 
+def today_title_problems(today):
+    """The check-in's workout_title is held to the same one row limit as a session title (the athlete, Nov 29, 2026: "keep it
+    shorter and not run off ... more detail can be added in the more info section"); detail goes in the detail fields."""
+    if not isinstance(today, dict):
+        return []
+    t = str(today.get("workout_title") or "")
+    if today.get("date") and d(today["date"]) >= TITLE_RULE_FROM and len(t) > TITLE_MAX:
+        return [f"today.json workout_title is {len(t)} characters; keep it to {TITLE_MAX} so it fits one line (details go in More info)"]
+    return []
+
+
 def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
     probs += legs_problems(_load("coach/week.json"), leg_slots())
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
+    probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})
     import drift_check  # 6.173.0: lighter weeks name a reason (RULES 3); replaced decisions name their sweep
     probs += drift_check.problems()
     print("\n".join(probs) if probs else "ok")

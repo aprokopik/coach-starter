@@ -27,12 +27,14 @@ async function sweep(b, page, fail) {
     for (let i = 0; i < 400; i++) {
       if (i >= await p.evaluate(() => document.querySelectorAll('button').length)) break;
       await p.evaluate((t) => { const b = document.getElementById('tab-' + t); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); }, tab);
+      // the check-in folds to a slim bar that opens in place (6.178.0): open it the way a person does, by tapping its title
+      await p.evaluate(() => document.querySelectorAll('#t-qc:not(.qc-open) .ck-tile-head').forEach((h) => h.click()));
       const ok = await p.evaluate(([i, skip]) => {
         const all = [...document.querySelectorAll('button')]; const el = all[i];
         if (!el || el.disabled || el.id.startsWith('tab-') || new RegExp(skip, 'i').test(el.textContent.trim())) return false;
-        // the routine row, Need something else now? and Looking for something else? swap the Lifts session for a routine list, so
+        // the routine row (Change) swaps the Lifts session for a routine list, so
         // the sweep never reached a set box again and lift_log went missing (Nov 17, 2026); the list's Use today still saves lift_choice
-        if (el.matches('#l-pick .lx-rt, .lx-need, .lx-look')) return false;
+        if (el.matches('#l-pick .lx-rt')) return false;
         const r = el.getBoundingClientRect(); if (!r.width || !r.height || el.closest('[hidden]')) return false;
         el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.click(); return true;
       }, [i, SKIP.source]);

@@ -1,0 +1,417 @@
+/* theme.css: the Obsidian look with the Grey, Silver, Gold, Diamond tiers (6.178.0). Loaded last, so it restyles the page
+   without touching the Cockpit sources. the athlete, Nov 29, 2026: picked "D Obsidian" from five rendered directions
+   ((link not included in the kit)) and gave the colour system the same morning:
+   Grey = context (timestamps, axes, dividers, supporting text); Silver = base and the default; Gold = the plan's key
+   sessions only (their marker, a leading edge, the weekly key count, a restrained amber halo on today's key); Diamond =
+   A races only (ice blue edge, a narrow white glint, violet falloff, indigo backing in light). No green anywhere.
+   Sport: Run orange, Bike electric cyan, Swim blue, Strength violet (Trail, not in his list, a muted tan).
+   Status sits beside its written label with its shape: Ready, On track, Done in silver with their check; Watch and Behind
+   in amber with the triangle (the athlete picked amber over pink, silver and coral); Act red; Unknown grey.
+   Also from the athlete that morning: the level bar is part of each Fitness tile's frame (its top edge); the tab bar floats at
+   the bottom ("Putting the tab toggle at the bottom is good"); the readiness bar has no red or green; a race below A priority
+   gets no diamond. Density stays as released: numbers keep their size, no added padding.
+   Each change below is one block opened by a '@change <id>' comment, so the athlete can approve or reject it on its own (review
+   page, Nov 29); a rejected block is deleted whole. Dark mode follows the phone unless the host sets data-mode, like cockpit.css. Contrast of every tier and sport colour
+   is 4.6:1 or more on canvas and panel in both modes (text). */
+
+/* Tokens (no effect on their own; every change below reads them) */
+#dash-root {
+  --o-canvas: #F7F8FC; --o-panel: #FFFFFF; --o-grey: #596273; --o-silver: #364359; --o-gold: #946A00; --o-gold-fill: #FFD16B; --o-gold-mark: #D99A00; --o-gold-ink: #3D2B00;
+  --o-dia-text: #374788; --o-dia-back: #26306E; --o-ice: #89C9FF; --o-vio: #B9A1FF; --o-line: rgb(54 67 89 / 12%);
+  --o-run: #A8502A; --o-bike: #3F7A45; --o-swim: #2F5FB0; --o-str: #3A3F47; --o-trail: #7A5A35; --o-yoga: #6A4C93;
+  --o-ready: #364359; --o-watch: #8A4600; --o-act: #B3261E; --o-unk: #596273;
+  --o-shadow: 0 1px 2px rgb(10 13 24 / 4%), 0 8px 24px rgb(10 13 24 / 5%); --o-glow-k: 0;
+}
+/* Tokens: dark (the phone setting when the host sets no data-mode, and the host's own dark toggle) */
+@media (prefers-color-scheme: dark) {
+  #dash-root:not([data-mode=light] *):not([data-mode=dark] *) {
+    --o-canvas: #0A0D18; --o-panel: #121726; --o-grey: #9AA3B5; --o-silver: #D5DCE8; --o-gold: #FFD16B; --o-gold-mark: #FFD16B; --o-gold-ink: #0A0D18;
+    --o-dia-text: #DDEEFF; --o-dia-back: transparent; --o-line: rgb(213 220 232 / 10%);
+    --o-run: #E0825A; --o-bike: #8DBF8B; --o-swim: #5B8FD9; --o-str: #A7AEB9; --o-trail: #B08A63; --o-yoga: #A98BD4;
+    --o-ready: #D5DCE8; --o-watch: #FFB23E; --o-act: #FF5D5D; --o-unk: #9AA3B5; --o-shadow: none; --o-glow-k: 1;
+  }
+}
+[data-mode=dark] #dash-root {
+  --o-canvas: #0A0D18; --o-panel: #121726; --o-grey: #9AA3B5; --o-silver: #D5DCE8; --o-gold: #FFD16B; --o-gold-mark: #FFD16B; --o-gold-ink: #0A0D18;
+  --o-dia-text: #DDEEFF; --o-dia-back: transparent; --o-line: rgb(213 220 232 / 10%);
+  --o-run: #E0825A; --o-bike: #8DBF8B; --o-swim: #5B8FD9; --o-str: #A7AEB9; --o-trail: #B08A63; --o-yoga: #A98BD4;
+  --o-ready: #D5DCE8; --o-watch: #FFB23E; --o-act: #FF5D5D; --o-unk: #9AA3B5; --o-shadow: none; --o-glow-k: 1;
+}
+
+/* @change c1-surfaces: Obsidian surfaces and type. Midnight canvas in dark, soft grey in light; panels with 20 px corners and
+   no hairline boxes; system font (SF Pro on iPhone) in place of the host's Anthropic Sans and Serif; silver ink and pill
+   buttons in place of link blue. */
+#dash-root {
+  --color-bg: var(--o-canvas); --color-panel: var(--o-panel); --color-fg: var(--o-silver); --color-fg-muted: var(--o-grey); --color-border-line: transparent;
+  --font-anthropic-sans: -apple-system, system-ui, sans-serif; --font-anthropic-serif: -apple-system, system-ui, sans-serif;
+  background: var(--o-canvas);
+}
+html:has(#dash-root), html:has(#dash-root) body { background: #F7F8FC; }
+@media (prefers-color-scheme: dark) { html:has(#dash-root):not(:has([data-mode=light])), html:has(#dash-root):not(:has([data-mode=light])) body { background: #0A0D18; } }
+html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) body { background: #0A0D18; }
+
+#dash-root .ck {
+  --ck-font: -apple-system, system-ui, sans-serif;
+  --ck-bg: var(--o-canvas); --ck-surface: var(--o-panel); --ck-surface-3: var(--o-panel); --ck-line: var(--o-line); --ck-fg: var(--o-silver);
+  --ck-fg-2: color-mix(in srgb, var(--o-silver) 60%, var(--o-grey)); --ck-fg-3: var(--o-grey); --ck-edge: var(--o-grey);
+  --ck-surface-2: color-mix(in srgb, var(--o-silver) 7%, var(--o-panel));
+  --ck-r1: 12px; --ck-r2: 20px; --ck-r3: 20px; --ck-shadow-1: var(--o-shadow);
+  --ck-accent: var(--o-silver); --ck-on-accent: var(--o-panel); --ck-accent-wash: var(--o-panel); --ck-focus: var(--o-silver);
+  --ck-gold: var(--o-gold); --ck-gold-ring: var(--o-gold);
+  --ck-chart-axis: var(--o-grey); --ck-chart-tick: var(--o-grey); --ck-chart-grid: var(--o-line);
+}
+#dash-root .ck .ck-btn { border-radius: 999px; }
+#dash-root .ck .ck-call { border-top: 0; }
+#dash-root .ck .ck-seg { border: 0; }
+#dash-root .ck .ck-seg-opt:has(input:checked) { background: var(--o-silver); color: var(--o-panel); }
+#dash-root .cx-chat { background: var(--o-silver); color: var(--o-canvas); }
+
+/* @change c2-labels: section labels in sentence case and grey, timestamps and supporting text in grey (no tracked capitals). */
+#dash-root .ck :is(.ck-eyebrow, .td-main) { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--o-grey); }
+#dash-root .cx-head .muted, #dash-root .ck .ck-asof, #dash-root .ck .ck-sub { color: var(--o-grey); }
+/* session hierarchy (the athlete, review Nov 29): theme.js puts a kind word over each session title; the word leading the day is gold,
+   the others silver, and the title sits under it in grey. The Main session label goes. */
+#dash-root .ck .td-sess-tx:has(.td-kind) .td-main { display: none; }
+#dash-root .ck .td-kind { display: block; font-size: 17px; font-weight: 650; line-height: 1.25; color: var(--o-silver); }
+#dash-root .ck .td-kind.is-lead { color: var(--o-gold); }
+#dash-root .ck .td-sess-tx:has(.td-kind) .ck-session-title { font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--o-grey); }
+
+/* @change c3-tabs: The tab bar floats at the bottom as a pill (the athlete, Nov 29). No position: fixed (on iPhone .cx, a size container,
+   would pin it to the page, test_chat_button): the bar moves to the end of the .cx grid with order and sticks to the bottom like the
+   chat dock, which sits just above it. --cx-bar-h is held at 0 (app.js sets it inline from the bar height), so the range row docks at the top. */
+#dash-root .cx { --cx-bar-h: 0px !important; }
+#dash-root .cx-chat-dock { order: 1; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+#dash-root .cx-bar { order: 2; position: sticky; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin-inline: -4px;
+  padding: 0; background: transparent; box-shadow: none; clip-path: none; }
+#dash-root .cx-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; padding: 4px; overflow: hidden; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--o-panel) 94%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 0 0 1px var(--o-line), 0 8px 28px rgb(0 0 0 / 22%); }
+#dash-root .cx-tabs button, #dash-root .cx-tabs button:last-child { min-height: 44px; margin: 0; padding: 0; border-radius: 999px; font-size: 12px; letter-spacing: -.01em; color: var(--o-grey); }
+#dash-root .cx-tabs button[aria-selected=true] { background: var(--o-silver); color: var(--o-panel); box-shadow: none; }
+/* the update line under the title stays one row with its refresh ring (the athlete, review Nov 29: "capped at one row, no spill over") */
+#dash-root .cx-asofw { flex-wrap: nowrap; max-width: 100%; font-size: 13px; }
+#dash-root :is(#cx-asof, .cx-fresh-s) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* @change c4-levelbar: The level bar is the Fitness tile's own top edge, framed with glow (the athlete, Nov 29: "build the level up bar more into the framing of the
+   card"); it replaces the sport stripe and fills in the sport colour, a silver tick where you are inside the step.
+   Paired tiles carry it along the bottom edge of each row card. */
+#dash-root .ck .ck-tile.ft-tile { position: relative; overflow: hidden; background-image: none; padding-top: 20px; padding-bottom: 14px; }
+#dash-root .ck .ft-tile .nx-card { position: relative; overflow: hidden; padding-bottom: 14px; border-left: 0; border-radius: 14px; }
+#dash-root .ck .ft-tile > .ft-steps, #dash-root .ck .ft-tile .nx-card > .ft-steps { position: absolute; left: 0; right: 0; height: 6px; gap: 3px; margin: 0; }
+#dash-root .ck .ft-tile > .ft-steps { top: 0; }
+#dash-root .ck .ft-tile .nx-card > .ft-steps { bottom: 0; }
+#dash-root .ck .ft-tile .ft-step { border-radius: 0; box-shadow: none; background: color-mix(in srgb, var(--sp, var(--ck-fg)) 18%, transparent); }
+#dash-root .ck .ft-tile .ft-step > i, #dash-root .ck .ft-tile .ft-step.is-now > i { inset: 0 auto 0 0; max-width: 100%; border-radius: 0; background: var(--sp, var(--ck-fg));
+  box-shadow: 0 0 calc(var(--o-glow-k) * 10px) color-mix(in srgb, var(--sp, var(--ck-fg)) calc(var(--o-glow-k) * 100%), transparent); }
+#dash-root .ck .ft-tile .ft-step.is-now > i::after { content: ""; position: absolute; right: -1px; top: -2px; bottom: -2px; width: 2px; background: var(--ck-fg); }
+/* framed with glow (the athlete, review Nov 29): a thicker top edge, the tile outlined faintly in its sport colour, and a soft wash of
+   the sport colour fading down from the bar */
+#dash-root .ck .ck-tile.ft-tile { padding-top: 22px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sp, var(--ck-fg)) 40%, transparent), var(--o-shadow);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--sp, var(--ck-fg)) calc(14% + var(--o-glow-k) * 8%), transparent), transparent 55%);
+  background-size: 100% 100%; background-position: 0 0; background-repeat: no-repeat; }
+#dash-root .ck .ft-tile > .ft-steps { height: 8px; gap: 2px; }
+
+/* @change c5-plan: the coach's size pick (the athlete, review Nov 29, picked "Outline with a tag"): a bold silver outline with a Coach pick
+   tag on its top edge, no green fill */
+#dash-root .ck .td-sizes .ck-seg { overflow: visible; }
+#dash-root .ck .td-sizes .ck-seg-opt.is-rec { position: relative; overflow: visible;
+  background: color-mix(in srgb, var(--o-silver) 10%, var(--o-panel)); color: var(--o-silver); box-shadow: inset 0 0 0 2px var(--o-silver); font-weight: 700; }
+/* picked and the coach's pick at once: filled like any picked size (the athlete, round 14: "plan selected doesn't look very selected") */
+#dash-root .ck .td-sizes .ck-seg-opt.is-rec:has(input:checked) { background: var(--o-silver); color: var(--o-panel); }
+#dash-root .ck .td-sizes .ck-seg-opt:has(input:checked) .ck-sub { color: inherit; opacity: .85; }
+#dash-root .ck .td-sizes .ck-seg-opt.is-rec::before { content: "Coach pick"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 8px;
+  border-radius: 999px; background: var(--o-silver); color: var(--o-panel); font-size: 10px; font-weight: 600; letter-spacing: 0; line-height: 16px; white-space: nowrap; box-shadow: 0 0 0 2px var(--o-panel); }
+
+/* @change c7-gold: Gold: key markers, the weekly key count, the key session's leading edge, a restrained halo on today's key */
+#dash-root .ck .td-node.is-key { border-color: var(--o-gold-mark); color: var(--o-gold); }
+#dash-root .ck .td-node.is-key.is-done { background: var(--o-gold-fill); border-color: var(--o-gold-fill); color: var(--o-gold-ink); }
+#dash-root .ck .td-node.is-now { box-shadow: 0 0 0 3px var(--ck-surface), 0 0 0 4.5px var(--o-silver); }
+#dash-root .ck .td-node.is-key.is-now { box-shadow: 0 0 0 3px var(--ck-surface), 0 0 0 4.5px var(--o-gold-mark), 0 0 10px 4px color-mix(in srgb, var(--o-gold-fill, #FFD16B) 28%, transparent); }
+#dash-root .ck .td-path-n { color: var(--o-gold); font-weight: 600; }
+#dash-root .ck #w-tab-key { --ck-good: var(--o-gold-mark); }
+#dash-root .ck #w-tab-key .wk-ring-v { color: var(--o-gold); }
+#dash-root .ck #t-workout:has(.td-day.is-now .td-node.is-key) .td-planned { position: relative; padding-left: 12px; }
+#dash-root .ck #t-workout:has(.td-day.is-now .td-node.is-key) .td-planned::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 3px; background: var(--o-gold-mark); }
+
+/* @change c8-diamond: race tiers (the athlete, Nov 29 and review: "Yes and B races get gold"): Diamond for A races, Gold for B, Silver for
+   the rest. theme.js tags each race element with data-pri. Countdown: A gets the diamond edge, B a gold edge, C stays plain.
+   Track stops and the Season timeline icons take their tier. */
+#dash-root .ck .ck-race .ck-big:has([data-pri]) { display: inline-flex; align-items: baseline; gap: 2px; }
+#dash-root .ck .ck-race .ck-big:has([data-pri=A]), #dash-root .ck .ck-race .ck-big:has([data-pri=B]) { padding: 0 10px 1px; border-radius: 10px; border: 1.5px solid transparent; }
+#dash-root .ck .ck-race .ck-big:has([data-pri=A]) { color: var(--o-dia-text); box-shadow: 0 0 0 1.5px var(--o-dia-back);
+  background: linear-gradient(var(--o-panel), var(--o-panel)) padding-box, linear-gradient(115deg, var(--o-ice) 0 38%, #fff 44%, var(--o-ice) 50%, var(--o-vio) 100%) border-box; }
+#dash-root .ck .ck-race .ck-big:has([data-pri=B]) { color: var(--o-gold); border-color: var(--o-gold-mark); }
+#dash-root .ck .ck-race .ck-big:has([data-pri]) .ck-unit { color: inherit; }
+#dash-root .ck .ck-rt-stop { box-shadow: inset 0 0 0 2px var(--o-silver); }
+#dash-root .ck .ck-rt-stop.is-next { background: var(--o-silver); box-shadow: 0 0 0 2px var(--ck-surface); }
+#dash-root .ck .ck-rt-stop[data-pri=B] { box-shadow: inset 0 0 0 2px var(--o-gold-mark); }
+#dash-root .ck .ck-rt-stop.is-next[data-pri=B] { background: var(--o-gold-fill); box-shadow: 0 0 0 2px var(--ck-surface); }
+#dash-root .ck .ck-rt-stop[data-pri=A], #dash-root .ck .ck-rt-stop.is-end { background: linear-gradient(135deg, var(--o-ice), #fff 45%, var(--o-vio)); box-shadow: 0 0 0 1.5px var(--o-dia-back), 0 0 0 3px var(--ck-surface); }
+#dash-root .ck .sn-tlrow[data-pri=A] .ricon { color: var(--o-dia-text); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--o-ice) calc(var(--o-glow-k) * 70%), transparent)); }
+#dash-root .ck .sn-tlrow[data-pri=B] .ricon { color: var(--o-gold); }
+#dash-root .ck .sn-tlrow[data-pri=C] .ricon { color: var(--o-silver); }
+
+/* @change c9-sport: sport colours, Earth (the athlete, review Nov 29: picked the round 5 earth palette over the nature ones; swim always blue, bike green, trail brown, lift grey, yoga purple, run orange not too intense). */
+#dash-root .ck { --ck-bike: var(--o-bike); --ck-run: var(--o-run); --ck-swim: var(--o-swim); --ck-strength: var(--o-str); --ck-other: var(--o-trail); --ck-series-3: var(--o-bike); }
+#dash-root .ck [data-sport=yoga] { --sp: var(--o-yoga); } /* the athlete, review Nov 29: yoga is purple (theme.js tags yoga rows) */
+
+/* @change c11-compact: tighter Fitness tiles (the athlete, review Nov 29: "pull these tiles a little tighter ... a toggle between the two ...
+   less text"): one size for every tile, a smaller figure, one supporting line, and tiles with two measures show one at a time
+   with a switch (theme.js). */
+#dash-root .ck .ft-tiles { gap: 10px; }
+#dash-root .ck .ck-tile.ft-tile { padding: 16px 12px 12px; gap: 6px; align-content: start; }
+/* One row title, then a 22px row for a grey subtitle or the measure switch, so every tile is the same height (the athlete, review Nov 29:
+   "one row only", "empty space at bottom should be pulled up", and the bike tile was taller than run pace because of its switch). */
+#dash-root .ck .ft-tiles > .ft-tile { box-sizing: border-box; min-height: 138px; }
+#dash-root .ck .ft-tile > .ck-tile-head { min-width: 0; height: 44px; align-items: start; }
+#dash-root .ck .ft-tile .ft-label { display: block; min-width: 0; font-size: 13px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dash-root .ck .ft-tile .ft-subt { display: block; margin-top: 8px; font-size: 12px; font-weight: 500; font-style: italic; line-height: 16px; color: var(--o-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dash-root .ck .ft-tile .ft-subt.is-in { display: inline; margin: 0 0 0 5px; }
+#dash-root .ck .ft-tile .ft-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; justify-self: start; }
+#dash-root .ck .ft-tile > .ft-badge { position: absolute; right: 12px; bottom: 12px; }
+#dash-root .ck .ft-tile .ft-fig, #dash-root .ck .ft-tile .nx-card.is-on .ft-barname b:last-child { font-size: 26px; line-height: 1.1; font-weight: 650; letter-spacing: -.01em; }
+#dash-root .ck .ft-tile .ft-subl { display: none; } /* the athlete, review Nov 29: the small text shows only when a card is opened */
+#dash-root .ck .ft-tile.nx > .ft-fig { display: none; }
+#dash-root .ck .ft-tile .ft-chip { font-size: 12px; }
+#dash-root .ck .ft-tile.nx > .nx-card { display: none; }
+#dash-root .ck .ft-tile.nx > .nx-card.is-on { display: grid; gap: 6px; padding: 0; margin: 0; background: none; box-shadow: none; border: 0; border-radius: 0; position: static; overflow: visible; text-align: left; color: inherit; font: inherit; }
+#dash-root .ck .ft-tile.nx > .nx-card.is-on .ft-barname { display: block; }
+#dash-root .ck .ft-tile.nx > .nx-card.is-on .ft-barname b:first-child { display: none; }
+#dash-root .ck .ft-tile.nx > .nx-card.is-on > .ft-steps { position: absolute; top: 0; bottom: auto; left: 0; right: 0; height: 8px; gap: 2px; }
+#dash-root .ck .ft-tile > .ft-tog { position: absolute; top: 38px; left: 12px; height: 22px; box-sizing: border-box; }
+#dash-root .ck .ft-tog { display: inline-flex; gap: 2px; padding: 2px; max-width: 100%; border-radius: 999px; background: color-mix(in srgb, var(--o-silver) 10%, transparent); }
+#dash-root .ck .ft-tog button { position: relative; min-height: 20px; padding: 0 9px; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; color: var(--o-grey); font: 600 12px/1 inherit; cursor: pointer; }
+#dash-root .ck .ft-tog button::after { content: ""; position: absolute; inset: -12px 0; }
+#dash-root .ck .ft-tog button[aria-pressed=true] { background: var(--o-silver); color: var(--o-panel); }
+#dash-root .ck .ft-tog button:focus-visible { outline: 2px solid var(--o-silver); outline-offset: 2px; }
+
+
+/* @change c12-skills: a calmer Skills list on Today (the athlete, review Nov 29: "skills section removed excess text and streamline"): the title
+   keeps one row with any detail small and grey beside it, the value shows without the default "General population" note, the change
+   reads as one chip (the trend word and the "Was ... now ..." line go; both stay in the chart behind the row). */
+#dash-root .ck .td-sk { padding-block: 10px; }
+#dash-root .ck .td-sk-nm { min-width: 0; }
+#dash-root .ck .td-sk-nm > b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dash-root .ck .td-sk-nm .ft-subt { margin-left: 5px; font-size: 13px; font-weight: 500; font-style: italic; color: var(--o-grey); }
+#dash-root .ck .td-sk-base { display: none; }
+#dash-root .ck .td-sk-was { display: none; }
+#dash-root .ck .td-sk-r3 > span:first-child > :not(.td-sk-tag) { display: none; }
+
+/* @change today-top: the top of Today (the athlete, review Nov 29). The date and weather bar joins the status card as one card; the
+   status word big; the check-in folds to a slim bar (title, step count, progress) that opens in place (ask.js qc-open); session
+   rows on two lines (kind word, then the title in grey) with a bigger icon; "Short on time?" in grey under the lead's sizes;
+   More info leads with the picked size (Min, Plan or Max; theme.js sizes). "Coach dashboard" leaves the header (read aloud). */
+#dash-root .cx #cx-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#dash-root .ck #t-day{margin-top:-6px}
+
+#dash-root .ck #t-day{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px 16px 4px;background:color-mix(in srgb,var(--ck-good) 12%,var(--ck-surface));box-shadow:inset 1.5px 1.5px 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent)}
+#dash-root .ck #t-day-d{font-size:15px;font-weight:650}
+#dash-root .ck #t-wx{font-size:13px;color:var(--o-grey)}
+#dash-root .ck #t-hero{background-image:linear-gradient(180deg,color-mix(in srgb,var(--ck-good) 12%,transparent),transparent 75%);box-shadow:inset 1.5px -1.5px 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),inset -1.5px 0 0 0 color-mix(in srgb,var(--ck-good) 35%,transparent),var(--o-shadow)}
+#dash-root .ck #t-hero .ck-ready{display:block;font-size:40px;line-height:1.05;letter-spacing:-.02em;border:0;padding:0;background:none}
+#dash-root .ck #t-hero .ck-ready *{border:0;background:none;padding:0;color:var(--ck-good)}
+#dash-root .ck #t-hero .td-ready-m{display:block;font-size:17px;margin:4px 0 12px;color:var(--o-silver)}
+
+#dash-root .ck #today{row-gap:0}
+#dash-root .ck #t-deck{margin-top:0}
+#dash-root .ck #t-day{border-radius:18px 18px 0 0;margin-top:0}
+#dash-root .ck #t-hero{order:-2;border-radius:0 0 18px 18px;margin-bottom:12px}
+#dash-root .ck #t-ci{order:-1}
+
+#dash-root .ck #t-hero{padding-top:6px;padding-bottom:10px}
+#dash-root .ck #t-hero .ck-ready{font-size:34px;line-height:1.05}
+#dash-root .ck #t-hero .td-ready-m{font-size:16px;margin:2px 0 6px}
+#dash-root .ck #t-hero .td-rs{margin-top:0}
+#dash-root .ck #t-hero .td-rs > summary, #dash-root .ck #t-hero .td-rs .ck-disc{min-height:40px}
+#dash-root .ck #t-day{padding-top:10px;padding-bottom:2px}
+#dash-root .ck #t-ci{order:-1;min-height:40px;font-size:15px;border-radius:999px}
+#dash-root .ck #t-workout{order:-1}
+#dash-root .ck #t-qc{order:0}
+
+#dash-root .ck #t-ci{display:none!important}
+#dash-root .ck #t-qc{order:-1;padding-block:12px}
+#dash-root .ck #t-qc .ck-tile-head{cursor:pointer}
+#dash-root .ck #t-qc .ck-tile-head::after{content:"";width:9px;height:9px;margin-left:10px;border-right:2px solid var(--o-grey);border-bottom:2px solid var(--o-grey);transform:rotate(45deg) translateY(-3px)}
+#dash-root .ck #t-qc .ask-n{margin-left:auto}
+#dash-root .ck #t-qc:not(.qc-open) #t-qc-body > :not(.qc-prog){display:none}
+#dash-root .ck #t-qc.qc-open .ck-tile-head::after{transform:rotate(225deg) translateY(-3px)}
+#dash-root .ck #t-qc .ck-tile-head:focus-visible{outline:2px solid var(--ck-focus,currentColor);outline-offset:2px;border-radius:8px}
+#dash-root .ck #t-qc .qc-prog{margin-top:8px}
+
+#dash-root .ck .td-sess-row{align-items:center}
+#dash-root .ck .td-sess-row .td-sport-s{width:44px;height:44px}
+#dash-root .ck .td-sess-tx:has(.td-kind){display:grid;grid-template-rows:22px 22px;min-width:0}
+#dash-root .ck .td-sess-tx:has(.td-kind) .td-kind{font-size:17px;line-height:22px}
+#dash-root .ck .td-sess-tx:has(.td-kind) .ck-session-title{font-size:13.5px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+#dash-root .ck #t-planned .td-less{font-size:13px;line-height:1.4;color:var(--o-grey)}
+#dash-root .ck #t-planned .td-less b{color:var(--o-grey);font-weight:600}
+#dash-root .ck .td-sess-row{grid-template-columns:48px minmax(0,1fr) auto}
+#dash-root .ck .td-sess-row .td-sport-s{width:48px;height:48px}
+#dash-root .ck .td-sess-row .td-sport-s svg{width:29px;height:29px}
+#dash-root .ck .td-sess-tx:has(.td-kind){grid-template-rows:24px 24px}
+#dash-root .ck .td-sess-tx:has(.td-kind) .td-kind{line-height:24px}
+#dash-root .ck .td-sess-tx:has(.td-kind) .ck-session-title{line-height:24px}
+#dash-root .ck .td-size-kv .wk-kv-k{color:var(--o-gold,#B8860B);font-weight:700}
+#dash-root .ck .td-size-kv .wk-kv-v{font-weight:600}
+
+/* @change lifts-page: the Lifts tab (the athlete, review Nov 29, rounds 17 to 23). A whole superset fits one phone screen: each lift
+   is one name line (the tip and How to do it open from an i button, + adds a set, Skip is an icon) and one row of sets, weight
+   always above reps and joined, the set number centred above (option 6). Only the blocks are cards, each with its name as the
+   title strip; the routine, time, change note and Finish bar sit on a soft grey fill with no edge. Time for more lists the new
+   lifts by name under a kind switch. Stop signals carry the Watch card's amber outline. */
+#dash-root .ck #lifts .lx-row{row-gap:6px;padding-block:8px}
+#dash-root .ck #lifts .lx-row .lx-hint,#dash-root .ck #lifts .lx-row .lx-how{display:none}
+#dash-root .ck #lifts .lx-row.lx-info-open .lx-hint,#dash-root .ck #lifts .lx-row.lx-info-open .lx-how{display:block}
+#dash-root .ck #lifts .lx-row>.ck-row-main{grid-row:1;grid-column:1;align-self:center;display:flex;align-items:baseline;gap:8px;min-width:0}
+#dash-root .ck #lifts .lx-row>.ck-row-end{grid-row:1;align-self:center;display:flex;align-items:center;gap:0}
+#dash-root .ck #lifts .lx-row .ck-row-t{font-size:17px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#dash-root .ck #lifts .lx-row .lx-dose,#dash-root .ck #lifts .lx-row .lx-id,#dash-root .ck #lifts .lx-cols2,#dash-root .ck #lifts .lx-acts{display:none!important}
+#dash-root .ck #lifts .lx-row .lx-skip{width:44px;min-width:44px;height:44px;padding:0;font-size:0;justify-content:center;border:0;background:transparent;color:var(--o-grey)}
+#dash-root .ck #lifts .lx-row .lx-skip svg{display:block;width:18px;height:18px}
+#dash-root .ck #lifts .lx-info{width:44px;height:44px;border:0;background:transparent;color:var(--o-grey);font:600 15px/1 inherit;display:grid;place-items:center;cursor:pointer}
+#dash-root .ck #lifts .lx-info span{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;display:grid;place-items:center;font-size:12px;font-style:italic;font-family:Georgia,serif}
+#dash-root .ck #lifts .lx-row .ck-row-end .lx-addh{width:44px;height:44px;border:0;background:transparent;color:var(--o-grey);font-size:20px;cursor:pointer}
+/* sets: one row, each set a column with weight above reps, joined; the set number centred above */
+#dash-root .ck #lifts .lx-sets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+#dash-root .ck #lifts .lx-set{display:grid;grid-template-columns:minmax(0,1fr);gap:0;position:relative;padding-top:18px}
+#dash-root .ck #lifts .lx-setn{position:absolute;top:0;left:0;right:0;text-align:center;font-size:12.5px;line-height:15px;font-weight:600;color:var(--o-grey)}
+#dash-root .ck #lifts .lx-set .lx-in{min-width:0;height:44px;padding:0 4px;text-align:center;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;background:var(--o-panel)}
+#dash-root .ck #lifts .lx-set .lx-in::placeholder{font-weight:400;font-size:15px}
+#dash-root .ck #lifts .lx-set:not(.one) .lx-in:first-of-type{border-radius:10px 10px 0 0}
+#dash-root .ck #lifts .lx-set:not(.one) .lx-in:last-of-type{border-radius:0 0 10px 10px;margin:-1px 0 0}
+#dash-root .ck #lifts .lx-set.one .lx-in{border-radius:10px;margin:0}
+/* the page: no Lifts card around everything, the blocks are the cards */
+#dash-root #cx{grid-template-columns:minmax(0,1fr)}
+#dash-root #cx-top{grid-template-columns:minmax(0,1fr)}
+#dash-root #cx-top .cx-titlerow,#dash-root #cx-top .cx-asofw{min-width:0;max-width:100%}
+#dash-root #lifts{min-width:0;max-width:100%}
+#dash-root .ck #lifts,#dash-root .ck #lifts .lx-cols,#dash-root .ck #lifts .lx-col,#dash-root .ck #lifts #l-log{grid-template-columns:minmax(0,1fr)}
+#dash-root .ck #lifts .lx-col,#dash-root .ck #lifts #l-log,#dash-root .ck #lifts #l-rot{min-width:0;max-width:100%}
+#dash-root .ck #lifts #l-log{border:0!important;box-shadow:none!important;background:none!important;padding-left:0!important;padding-right:0!important}
+#dash-root .ck #lifts #l-log .lx-rt,#dash-root .ck #lifts #l-rot,#dash-root .ck #lifts #l-bar,#dash-root .ck #lifts .lx-time.lx-tclean{border:0!important;box-shadow:none!important;background:color-mix(in srgb,var(--o-silver) 8%,transparent)!important}
+#dash-root .ck #lifts #l-wk .lx-wk-n{display:inline;font-size:13px;color:var(--o-grey);white-space:nowrap}
+/* the block change note: one line; once saved it leaves the Lifts tab */
+#dash-root .ck #lifts #l-rotsum{display:flex!important;align-items:center;min-height:44px;padding:8px 12px;gap:10px;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;contain:inline-size}
+#dash-root .ck #lifts #l-rotsum>span:not(.lx-chg){flex:1 1 auto;display:block!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:14px}
+#dash-root .ck #lifts #l-rotsum>.lx-chg,#dash-root .ck #lifts #l-rotsum>svg{flex:none}
+#dash-root .ck #lifts #l-rot.lx-rotfold{display:none!important}
+/* time: the stepper on a soft fill */
+#dash-root .ck #lifts .lx-time.lx-tclean{min-height:52px;border-radius:14px}
+#dash-root .ck #lifts .lx-time .lx-tbtn{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;background:var(--o-panel)!important}
+#dash-root .ck #lifts .lx-time .lx-tmin{font-size:18px;font-variant-numeric:tabular-nums}
+/* blocks: each one a card, its name the title strip */
+#dash-root .ck #lifts .lx-block.lx-cl{border-left:0;padding:0 12px 10px;margin:0 0 12px;border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--o-silver) 5%,var(--o-panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--o-silver) 22%,transparent)}
+#dash-root .ck #lifts .lx-block.lx-cl>.lx-bh{align-items:baseline;margin:0 -12px 6px;padding:10px 12px;background:color-mix(in srgb,var(--o-silver) 12%,var(--o-panel));border-bottom:1px solid color-mix(in srgb,var(--o-silver) 22%,transparent)}
+#dash-root .ck #lifts .lx-bh .ck-eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--o-silver);font-weight:700}
+#dash-root .ck #lifts .lx-bnote{font-size:12px;color:var(--o-grey)}
+#dash-root .ck #lifts .lx-bfoot{margin-top:6px;align-items:center}
+#dash-root .ck #lifts .lx-nset{font-size:13px;color:var(--o-grey)}
+#dash-root .ck #lifts .lx-bdone{min-height:44px;height:44px;padding:0 16px;border-radius:12px;font-size:15px}
+/* Time for more: a kind switch, then one row per choice with the new lifts named and their sets in grey */
+#dash-root .ck #lifts .lx-more{border:0!important;box-shadow:none!important;background:none!important;padding:6px 0 0!important}
+#dash-root .ck #lifts .lx-more>p.ck-sub{display:none}
+#dash-root .ck #lifts .lx-xsw{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;padding:4px;margin:8px 0 10px;border-radius:12px;background:color-mix(in srgb,var(--o-silver) 10%,transparent)}
+#dash-root .ck #lifts .lx-xsw button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--o-grey);font:600 14px/1.1 inherit;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash-root .ck #lifts .lx-xsw button[aria-pressed="true"]{background:var(--o-panel);color:var(--ck-fg);box-shadow:inset 0 0 0 1.5px var(--o-silver)}
+#dash-root .ck #lifts .lx-more3{display:flex!important;flex-direction:column;gap:8px}
+#dash-root .ck #lifts .lx-tmb{display:grid!important;grid-template-columns:76px minmax(0,1fr);align-items:center;column-gap:12px;text-align:left;min-height:56px;padding:10px 14px;width:100%;box-sizing:border-box;border-radius:12px}
+#dash-root .ck #lifts .lx-tmb>b{font-size:18px;line-height:22px;color:var(--ck-fg)}
+#dash-root .ck #lifts .lx-tmb .lx-tl>span{display:block;font-size:14px;line-height:20px;color:var(--ck-fg)}
+#dash-root .ck #lifts .lx-tmb .lx-ts{color:var(--o-grey)}
+/* stop signals and Finish */
+#dash-root .ck #lifts #l-stop{border:1.5px solid var(--o-watch);border-radius:12px;padding:10px 12px;font-size:14px;line-height:19px}
+#dash-root .ck #lifts #l-stop b{color:var(--o-watch)}
+#dash-root .ck #lifts #l-bar+p.ck-note{display:none}
+#dash-root .ck #lifts #l-bar{width:100%;left:0;right:0;box-sizing:border-box;justify-content:space-between}
+#dash-root .ck #lifts #l-bar .lx-barst{white-space:nowrap;font-size:13px;color:var(--o-grey)}
+
+/* @change narrow-phones: up to 380 px a lift name keeps one row (clutter rule 1; onerow.js): the row end buttons narrow to 40 px
+   and the name drops to 15 px; a Fitness tile name keeps
+   its whole measure ("Climbing at 150 bpm") by tightening a little. */
+@media (max-width:400px){#dash-root .ck .ft-tile .ft-label{font-size:12px;letter-spacing:-.01em}}
+@media (max-width:380px){
+#dash-root .ck #lifts .lx-row .ck-row-end>button{width:40px;min-width:40px}
+#dash-root .ck #lifts .lx-row .ck-row-t{font-size:15px}
+#dash-root .ck .ft-tile .ft-label{font-size:11.5px;letter-spacing:-.015em}
+}
+
+
+/* @change block-goals: Block goals (the athlete, review Nov 29, 2026: r15 "I like A, C ... rolling the progress bar into the framing",
+   r16 picked Af). Each goal is a small tile framed in its sport colour; the progress bar is the tile's top edge; milestones
+   sit on a rail like the This week strip. The lead line is the block and its dates (block.js). */
+/* block milestones: a rail like the This week strip (also fixes the old overlap: ol.bk-steps took the 8px bar height) */
+#dash-root .ck ol.bk-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:0;margin:6px 0 0}
+#dash-root .ck ol.bk-steps li{position:relative;border-top:0;padding-top:20px;text-align:center;font-size:11px;line-height:14px;color:var(--o-grey)}
+#dash-root .ck ol.bk-steps li::after{content:"";position:absolute;top:7px;left:0;right:0;height:2px;background:color-mix(in srgb,var(--o-grey) 30%,transparent)}
+#dash-root .ck ol.bk-steps li:first-child::after{left:50%}#dash-root .ck ol.bk-steps li:last-child::after{right:50%}
+#dash-root .ck ol.bk-steps li::before{content:"";position:absolute;z-index:1;top:3px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--o-panel);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--o-grey) 70%,transparent)}
+#dash-root .ck ol.bk-steps li.is-done::before{background:var(--o-silver);box-shadow:none}#dash-root .ck ol.bk-steps li.is-done::after{background:var(--o-silver)}
+#dash-root .ck ol.bk-steps li.is-now{color:var(--o-gold);font-weight:700}
+#dash-root .ck ol.bk-steps li.is-now::before{width:12px;height:12px;top:2px;margin-left:-6px;background:var(--o-gold-mark);box-shadow:0 0 0 3px color-mix(in srgb,var(--o-gold-mark) 30%,transparent),0 0 calc(var(--o-glow-k)*10px) var(--o-gold-mark)}
+#dash-root .ck ol.bk-steps li>span:first-child{color:inherit}
+#dash-root .ck #b-card .bk-pane>.ck-note{margin:0;font-size:12px;color:var(--o-grey);text-align:center}
+#dash-root .ck #b-card .bk-kpis{grid-template-columns:minmax(0,1fr)}
+#dash-root .ck #b-card .bk-kpi{min-width:0}
+#dash-root .ck #b-card .bk-kpi>.bk-row{flex-wrap:nowrap;min-width:0}
+#dash-root .ck #b-card .bk-kpi>.bk-row>:first-child{min-width:0;flex:1 1 auto}
+#dash-root .ck #b-card .bk-goal{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash-root .ck #b-card .bk-state{flex:none;white-space:nowrap}
+/* A Goal tiles: each goal is a small tile framed in its sport colour, like the Fitness tiles */
+#dash-root .ck #b-card .bk-kpis{gap:10px}
+#dash-root .ck #b-card .bk-kpi{gap:8px;padding:12px 14px;border-radius:14px;background:var(--o-panel);
+ background-image:linear-gradient(180deg,color-mix(in srgb,var(--sp) calc(10% + var(--o-glow-k)*8%),transparent),transparent 70%);
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sp) 40%,transparent)}
+#dash-root .ck #b-card .bk-kpi-t{font-size:0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+#dash-root .ck #b-card .bk-kpi-t>span{font-size:15px;line-height:22px}
+#dash-root .ck #b-card .bk-kpi-t>span:first-child{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--sp);color:var(--o-panel);font-size:12px;font-weight:800}
+#dash-root .ck #b-card .bk-kpi-t>span:last-child{overflow:hidden;text-overflow:ellipsis}
+#dash-root .ck #b-card .bk-kpi>.bk-row:first-child{flex-wrap:nowrap}
+#dash-root .ck #b-card .bk-kpi>.bk-row:first-child>span:last-child{font-size:20px;font-weight:800;color:var(--sp);white-space:nowrap}
+#dash-root .ck #b-card span.bk-steps{height:10px}
+#dash-root .ck #b-card span.bk-steps i{border-radius:0;background:linear-gradient(90deg,var(--sp) var(--f,0%),color-mix(in srgb,var(--sp) 16%,transparent) 0);box-shadow:0 0 calc(var(--o-glow-k)*8px) color-mix(in srgb,var(--sp) calc(var(--o-glow-k)*60%),transparent)}
+#dash-root .ck #b-card span.bk-steps i[style*="--f: 0%"]{box-shadow:none}
+#dash-root .ck #b-card span.bk-steps i.bk-strong{background:linear-gradient(90deg,var(--o-gold-mark) var(--f,0%),transparent 0);box-shadow:inset 0 0 0 1.5px var(--o-gold-mark)}
+#dash-root .ck #b-card .bk-goal{font-size:12px;font-style:italic;color:var(--o-grey)}
+/* A framed: the progress bar is the tile's top edge */
+#dash-root .ck #b-card .bk-kpi{position:relative;overflow:hidden;padding-top:20px}
+#dash-root .ck #b-card .bk-kpi>span.bk-steps{position:absolute;top:0;left:0;right:0;height:7px;margin:0}
+#dash-root .ck #b-card .bk-kpi>span.bk-steps .bk-exp{top:0;bottom:-5px;width:2px;background:var(--ck-fg)}
+
+/* @change watch-card: the Watch card (the athlete, review Nov 29, 2026: r15 slim, folded, opens in place; r16 approved "a trace around
+   the warning card and the check-in card reduced in height by 15%"). theme.js watch() writes the one line summary and the fold. */
+/* Watch card: slim like the check-in, folded to one line, opens in place; it sits right under the check-in */
+#dash-root .ck #t-watchslot{order:-1}
+#dash-root .ck #t-workout{order:0}
+#dash-root .ck #t-watchslot .ck-tile{margin:0}
+#dash-root .ck #t-watch{padding-block:12px}
+#dash-root .ck #t-watch .ck-tile-head{cursor:pointer}
+#dash-root .ck #t-watch .ck-tile-head:focus-visible{outline:2px solid var(--ck-focus,currentColor);outline-offset:2px;border-radius:8px}
+#dash-root .ck #t-watch .ck-tile-head{display:flex;align-items:center;gap:8px}
+#dash-root .ck #t-watch .ck-tile-head::after{content:"";flex:none;width:9px;height:9px;margin-left:6px;border-right:2px solid var(--o-grey);border-bottom:2px solid var(--o-grey);transform:rotate(45deg) translateY(-3px)}
+#dash-root .ck #t-watch.is-open .ck-tile-head::after{transform:rotate(225deg) translateY(-3px)}
+#dash-root .ck #t-watch #t-watch-b{margin-left:auto}
+#dash-root .ck #t-watch .w-sum{font-size:13px;color:var(--o-grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#dash-root .ck #t-watch:not(.is-open) .td-body{display:none}
+#dash-root .ck #t-watch.is-open .w-sum{display:none}
+#dash-root .ck #t-watch #t-watch-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#dash-root .ck #t-watch #t-watch-b{order:-1;margin-left:0;flex:none}
+#dash-root .ck #t-watch .w-sum{flex:1 1 auto;font-size:14px;color:var(--ck-fg)}
+#dash-root .ck #t-watch.is-open .ck-tile-head::before{content:"Morning pain, last 14 days";flex:1 1 auto;font-size:13px;color:var(--o-grey)}
+#dash-root .ck #t-watch.is-open .td-body>.ck-sub:first-child{display:none}
+#dash-root .ck #t-watch .ck-chart-cap{display:none}
+/* round 16: amber outline on the Watch card; check-in card 15% shorter (77 to 65 px) */
+#dash-root .ck #t-watch{box-shadow:inset 0 0 0 1.5px var(--o-watch),var(--o-shadow);padding-block:9px}
+#dash-root .ck #t-qc{padding-block:7px}
+#dash-root .ck #t-qc .qc-prog{margin-top:6px}
+#dash-root .ck #t-watch.ck-tile{outline:1.5px solid var(--o-watch);outline-offset:-1.5px}
+#dash-root .ck .ft-tile > .ft-badge.ft-badge-icon{font-size:0;gap:0;padding:2px}
+#dash-root .ck .ft-tile > .ft-badge.ft-badge-icon svg{width:18px;height:18px}
+/* slot codes are never shown (the athlete, Nov 29, 2026): the new block card names lifts only */
+#dash-root .ck #lifts .lx-swap > .lx-id{display:none}
+#dash-root .ck #lifts .ck-row.lx-swap{grid-template-columns:minmax(0,1fr)}
+@media (max-width:380px){
+#dash-root .ck #b-card .bk-kpi-t>span{font-size:14px}
+#dash-root .ck #b-card .bk-kpi>.bk-row:first-child>span:last-child{font-size:18px}
+#dash-root .ck #b-card .bk-goal{font-size:11px}
+#dash-root .ck #b-card .bk-kpi{padding-inline:12px}
+}

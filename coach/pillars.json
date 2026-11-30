@@ -35,7 +35,7 @@
    "evidence": {"level": "Strong", "studies": [
     {"cite": "Bull 2020, WHO guideline", "kind": "guideline", "finding": "150 to 300 minutes a week of moderate activity, or the vigorous equivalent.", "url": "https://doi.org/10.1136/bjsports-2020-102955"},
     {"cite": "Arem 2015, JAMA Intern Med", "kind": "pooled cohorts, 661,137 adults", "finding": "Mortality benefit plateaued at about 3 to 5 times the guideline.", "url": "https://doi.org/10.1001/jamainternmed.2015.0533"}]}},
-  {"id": "rhr", "pillar": "heart", "order": 3, "name": "Resting heart rate", "w": 5, "unit": "bpm", "cad": "Watch, nightly", "src": "Measured", "chart": "recovery:rhr", "lower_better": true, "min_step": 1.0,
+  {"id": "rhr", "pillar": "heart", "order": 3, "name": "Resting HR", "w": 5, "unit": "bpm", "cad": "Watch, nightly", "src": "Measured", "chart": "recovery:rhr", "lower_better": true, "min_step": 1.0,
    "what": "Your overnight resting heart rate, as a 28-night average.",
    "why": "A lower rate goes with lower risk. In athletes it mostly mirrors fitness, and a sudden rise flags illness or fatigue.",
    "target": "Under 55, and no 5+ bpm jump over your own baseline",

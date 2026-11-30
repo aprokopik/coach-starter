@@ -138,6 +138,18 @@
   const loadTxt = (e, lb) => (e.load === 'lb_added' ? (lb > 0 ? `+${toU(lb)}` : 'BW') : `${toU(lb)}`);
   const setTxt = (e, st) => `${hasLoad(e) && N(st.lb) !== null ? loadTxt(e, N(st.lb)) + '×' : ''}${N(st.reps) ?? '?'}${e.unit === 's' ? ' s' : ''}`;
   const exWhere = (e) => `kind=lift_ex&routine=${e.routine}&ex=${e.ex}`;
+  // Block notes name each lift's code in braces, "Rest: 45 s after the deadlift{2a}, 60 s after face pulls{2c}" (the athlete, Nov 29,
+  // 2026: "I don't know what 2C or 2A is. Nothing's labeled that way"): the codes never show, and a part about a lift that is
+  // not on today's list drops out (a lone "then ..." left over goes too)
+  const noteTxt = (t, has) => {
+    t = String(t || ''); if (!t.includes('{')) return t; // a note with no {code} clauses shows as written
+    const pm = /^([^:{}]+):\s*/.exec(t), pre = pm ? pm[1] : '', parts = (pm ? t.slice(pm[0].length) : t).split(/,\s*/);
+    const keep = parts.filter((c) => [...c.matchAll(/\{(\w+)\}/g)].every((x) => has(x[1]))).map((c) => c.replace(/\{\w+\}/g, '').trim()).filter(Boolean);
+    if (!keep.length || (keep.length < parts.length && keep.length === 1 && /^then /.test(keep[0]))) return '';
+    return (pre ? pre + ' ' : '') + keep.join(', ');
+  };
+  // the block label says what is on today: a tri-set showing two lifts reads superset, one lift drops the word (Nov 29, 2026)
+  const labelTxt = (l, n) => String(l || '').replace(/ · (tri-set|superset|circuit)$/, (x, k) => (n >= 3 || (n === 2 && k === 'superset') ? x : n === 2 ? ' · superset' : ''));
   const phaseAt = (m, d) => m.phases.find((p) => d >= p.start && d <= p.end) || null;
   // History follows the exercise id, not the slot (the athlete, Oct 24): a lift that rotates out and back keeps its record.
   // Documents saved before ids were recorded map slot to exercise with the routine's legacy_ids.
@@ -193,7 +205,7 @@
 
   const extraSets = new Map(); // extra set rows added with + set, per exercise, for the day being logged
   // Lift day: the day's strength plan row (week.json `lifts`, `lifts_busy`) sets which lifts are open; the rest fold.
-  let dayView = 'plan', dayFor = '', dayMins = 0, planMins = 0;
+  let dayView = 'plan', dayFor = '', dayMins = 0, planMins = 0, xKind = 0;
   function withExtra(m, dp) {
     const own = new Set(m.ex.map((e) => e.ex));
     const add = dp.extra.filter((c) => !own.has(c)).map((c, i) => ({ busy: false, ...(m.xlib.get(c) || {}), ex: c, id: c, block: 'X', order: 100 + i, routine: m.routine.routine, extra_time: true }));
@@ -202,13 +214,15 @@
   }
   // the lifts the minutes can use: today's plan, plus the coach's extras once the minutes pass the planned time
   const dayPool = (m, dp, mins) => m.ex.filter((e) => (mfy ? mfy.ex.includes(e.ex) : !dp || !dp.full.length || dp.full.includes(e.ex)
-    || (e.extra_time && mins > (N(dp.r.minutes) || 0))));
+    || (e.extra_time && mins > (N(dp.r.minutes) || 0) && kindHas(dp, e.ex))));
+  const kindHas = (dp, c) => !dp.kinds || dp.kinds.length < 2 || (dp.kinds[xKind] || dp.kinds[0]).codes.includes(c);
   // Minus and plus (alpha lift_time; the athlete, Nov 16, 2026, option 1C): the minutes rebuild the session. About 1.25 min a set
   // (1.75 per side) and 2 to set up. Over time: extras go first (not loaded, not in the busy version), then the busy-version
   // lifts, then sets drop to 1; with nothing cut, spare time adds a set to main lifts (loaded, both sides).
   // Past the planned minutes (the athlete, Nov 21, 2026: "Ill always want to see +5,+10,+15"): the time beyond the plan goes first
-  // to the coach's extra lifts in their order, then one set at a time to the day's lifts (main lifts first, 4 sets at most) and the extras (3 at most),
-  // so each step adds something the step before did not.
+  // to the coach's extra lifts in their order, then one set at a time to those extras (3 at most), so each step adds something the step
+  // before did not. Never a set on the day's own lifts (the athlete, Nov 29, 2026: "Time for more should not add set to already completed
+  // exercises, only net new exercises").
   function fitTime(ex, mins, plan) {
     const over = N(plan) && mins > plan ? mins - plan : 0;
     const main = (e) => !e.extra_time && /^lb/.test(e.load || '') && !e.per_side, rank = (e) => (e.extra_time ? 3 : main(e) ? 0 : e.busy ? 1 : 2);
@@ -222,7 +236,6 @@
     if (over) {
       let B = over; const base = L.slice();
       for (const e of xs.sort((a, b) => a.order - b.order)) { const n = N(e.sets) || 2; if (n * per(e) <= B) { L.push({ e, n }); B -= n * per(e); } }
-      for (let grew = true; grew;) { grew = false; for (const x of base) if (x.n < 4 && per(x.e) <= B) { x.n++; B -= per(x.e); grew = true; } }
       for (let grew = true; grew;) { grew = false; for (const x of L.slice(base.length)) if (x.n < 3 && per(x.e) <= B) { x.n++; B -= per(x.e); grew = true; } } // then the extras, 3 sets at most
     }
     return new Map(L.map((x) => [x.e.ex, x.n]));
@@ -236,13 +249,17 @@
     let full = pick(r.lifts); if (!full.length && /upper/i.test(r.title || '')) full = m.ex.filter((e) => !e.legs).map((e) => e.ex);
     // Extra time (the athlete, Nov 21, 2026: an upper day had nothing to add, so Time for more showed no buttons; he picked "Coach
     // writes an extra list"): the row's `lifts_extra` names library lifts (coach/exercises.json ids) or routine codes
-    const extra = codes(r.lifts_extra).filter((c) => m.xlib.has(c) || own.has(c));
-    return { r, full, busy: pick(r.lifts_busy), extra };
+    // Kinds (the athlete, Nov 29, 2026: a 3 way switch on Time for more; +5, +10 and +15 all change with it): "Back: a;b | Core: c;d".
+    // A list with no names is one kind. Legs can be a kind on a day without legs (legs keep getting skipped).
+    const ok = (c) => m.xlib.has(c) || own.has(c);
+    const kinds = String(r.lifts_extra || '').split('|').map((t) => { const km = /^\s*([^:;]+):/.exec(t); return { name: km ? km[1].trim() : '', codes: codes(km ? t.slice(km[0].length) : t).filter(ok) }; }).filter((k) => k.codes.length);
+    const extra = [...new Set(kinds.flatMap((k) => k.codes))];
+    return { r, full, busy: pick(r.lifts_busy), extra, kinds };
   }
   function build(m) {
     const box = $('l-ex'); box.replaceChildren(); box.classList.remove('dash-skeleton');
     const dp = dayPlan(m), tm = alpha('lift_time');
-    if (dayFor !== date) { dayView = 'plan'; dayFor = date; mfy = null; dayMins = N(dp && dp.r.minutes) || N(m.routine.minutes) || 25; planMins = dayMins; }
+    if (dayFor !== date) { dayView = 'plan'; dayFor = date; mfy = null; xKind = 0; dayMins = N(dp && dp.r.minutes) || N(m.routine.minutes) || 25; planMins = dayMins; }
     const fit = tm && dayView !== 'all' ? fitTime(dayPool(m, dp, dayMins), dayMins, planMins) : null;
     const want = fit ? [...fit.keys()] : mfy ? mfy.ex : dp && (dayView === 'busy' && dp.busy.length ? dp.busy : dp.full);
     // a lift with sets already saved or typed that day always shows, so saving never drops it (collect reads the open inputs)
@@ -276,12 +293,14 @@
     const gate = (e) => { if (mode !== 'upper' || !e.legs) return null; const al = ph.allow && ph.allow[e.ex]; return al ? { off: false, t: al } : { off: true, t: ph.legs_note || 'Not in this phase' }; };
     for (const b of m.blocks) {
       const bw = `kind=lift_block&routine=${b.routine}&block=${b.block}`;
-      const blk = el('div', 'lx-block' + (cl ? ' lx-cl' : '')); const bh = el('div', 'lx-bh'); bh.append(mk('h3', 'ck-eyebrow', b.label, 'coach', 'label', bw), mk('span', 'lx-bnote', b.note || '', 'coach', 'note', bw)); blk.append(bh);
+      const bex = m.ex.filter((x) => x.block === b.block && inDay(x)); if (!bex.length) continue;
+      const bshow = bex.filter((x) => !gate(x) || !gate(x).off), bcode = new Set(bshow.map((x) => x.ex));
+      const blk = el('div', 'lx-block' + (cl ? ' lx-cl' : '')); const bh = el('div', 'lx-bh'); const blab = labelTxt(b.label, bshow.length), bnt = noteTxt(b.note, (c) => bcode.has(c)); // marks: a reshaped text names its row, not a field
+      bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === b.label ? 'label' : null, bw, blab === b.label ? null : 'label, matched to the lifts shown'), mk('span', 'lx-bnote', bnt, 'coach', bnt === b.note ? 'note' : null, bw, bnt === b.note ? null : 'note, clauses about lifts not shown dropped')); blk.append(bh);
       // A block whose exercises are all Done folds to one line (the athlete, Nov 2); tapping it shows the slim lines again.
       const bs = el('button', 'lx-bsum'); bs.type = 'button'; bs.dataset.label = b.label; bs.setAttribute('aria-expanded', 'false');
       bs.addEventListener('click', () => { blk.classList.toggle('peek'); bs.setAttribute('aria-expanded', String(blk.classList.contains('peek'))); }); blk.append(bs);
       const list = el('ul', 'ck-list lx-list'); blk.append(list);
-      const bex = m.ex.filter((x) => x.block === b.block && inDay(x)); if (!bex.length) continue;
       for (const e0 of bex) {
         const e = fit && fit.has(e0.ex) ? { ...e0, sets: fit.get(e0.ex) } : e0;
         const gt = gate(e); const ew = exWhere(e);
@@ -299,7 +318,8 @@
           else if (!gt) hl.append(el('span', null, e.day_hint || (hasLoad(e) ? 'First time: pick a load you could lift a few more times' : 'First time: easy version, stop with reps to spare')));
           if (!gt) row.append(hl);
           // How to do it (approved on the Lifts Tab Cleanup page, Nov 16, 2026): first-time lifts fold out the coach's cues
-          const how = !last && !gt && (e.how || (m.xlib.get(e.id || e.ex) || {}).how);
+          // the i button (Lifts page, Nov 29, 2026) folds out the hint and the cues for any lift, so they no longer wait for a first time
+          const how = !gt && (e.how || (m.xlib.get(e.id || e.ex) || {}).how);
           if (how) { const dt = el('details', 'lx-how'), sm = el('summary', null, 'How to do it'), ol = el('ol');
             for (const c of String(how).split(';').map((t) => t.trim()).filter(Boolean)) ol.append(mk('li', null, c.charAt(0).toUpperCase() + c.slice(1), 'coach', 'how', 'kind=lift_xlib&id=' + (e.id || e.ex)));
             dt.append(sm, ol); row.append(dt); }
@@ -324,11 +344,13 @@
           const prev = last && last.sets[i] && !(e.day_key && last.day !== e.day_key) ? last.sets[i] : null; const mine = cur[i] || {}; // grey boxes come only from the same day type
           if (hasLoad(e)) {
             const w = el('input', 'ck-input lx-in'); w.type = 'number'; w.inputMode = 'decimal'; w.step = 'any'; w.min = '0'; w.dataset.ex = e.ex; w.dataset.i = i; w.dataset.f = 'lb';
-            w.placeholder = prev && N(prev.lb) !== null ? String(toU(N(prev.lb))) : (cl ? '' : e.load === 'lb_added' ? '+' + wU() : wU()); w.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.load === 'lb_added' ? 'added ' + wU() : wU()}`);
+            w.placeholder = prev && N(prev.lb) !== null ? String(toU(N(prev.lb))) : (e.load === 'lb_added' ? '+' + wU() : wU()); w.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.load === 'lb_added' ? 'added ' + wU() : wU()}`);
             if (N(mine.lb) !== null) w.value = toU(N(mine.lb)); g.append(w);
           }
           const r = el('input', 'ck-input lx-in'); r.type = 'number'; r.inputMode = 'numeric'; r.step = '1'; r.min = '0'; r.dataset.ex = e.ex; r.dataset.i = i; r.dataset.f = 'reps';
-          r.placeholder = prev && N(prev.reps) !== null ? String(prev.reps) : (cl ? '' : e.unit === 's' ? 'sec' : 'reps'); r.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.unit === 's' ? 'seconds' : 'reps'}`);
+          // no history: the box shows the range to aim for (weight above reps, Nov 29, 2026), the unit only where no weight box names it
+          const rg = N(e.lo) !== null ? (N(e.lo) === N(e.hi) || N(e.hi) === null ? String(e.lo) : e.lo + '–' + e.hi) : '';
+          r.placeholder = prev && N(prev.reps) !== null ? String(prev.reps) : !cl ? (e.unit === 's' ? 'sec' : 'reps') : e.unit === 's' ? (rg ? rg + ' s' : 'sec') : rg ? rg + (hasLoad(e) ? '' : ' reps') : 'reps'; r.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.unit === 's' ? 'seconds' : 'reps'}`);
           if (N(mine.reps) !== null) r.value = mine.reps; g.append(r);
           return g;
         };
@@ -341,7 +363,13 @@
         // Skip (the athlete, Nov 2): only while the exercise has no entries, so typed sets are never thrown away; stored as skipped: [<ex>].
         const sk = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-skip'); sk.append(icon('skip'), 'Skip'); sk.type = 'button'; sk.setAttribute('aria-label', `Skip ${e.name}`);
         sk.addEventListener('click', () => markDone(e, row, true, true));
-        const acts = el('div', 'lx-acts'); if (cl) { acts.append(add); end.prepend(sk); } else acts.append(add, sk, fin);
+        const acts = el('div', 'lx-acts');
+        if (cl) { // row end reads +, i, skip (Lifts page, Nov 29, 2026); the + adds a set like + set below
+          acts.append(add); end.prepend(sk);
+          const ib = el('button', 'lx-info'); ib.type = 'button'; ib.append(el('span', null, 'i')); ib.setAttribute('aria-label', 'How to do it: ' + e.name); ib.setAttribute('aria-expanded', 'false');
+          ib.addEventListener('click', () => ib.setAttribute('aria-expanded', String(row.classList.toggle('lx-info-open')))); end.prepend(ib);
+          const ah = el('button', 'lx-addh', '+'); ah.type = 'button'; ah.setAttribute('aria-label', `Add a set to ${e.name}`); ah.addEventListener('click', () => add.click()); end.prepend(ah);
+        } else acts.append(add, sk, fin);
         const sum = el('button', 'lx-sum'); sum.type = 'button'; sum.setAttribute('aria-label', `Edit ${e.name}`);
         sum.addEventListener('click', () => markDone(e, row, false));
         row.dataset.ex = e.ex; row.append(sets, acts, sum); list.append(row);
@@ -356,8 +384,8 @@
     }
     const out = want && want.length ? m.ex.filter((e) => !want.includes(e.ex) && !has(e) && !e.extra_time) : [];
     if (cl && fit) box.append(moreBox(m, out, dp));
-    // Looking for something else? (approved on the Lifts Tab Cleanup page): the end of the session opens Something else today
-    if (cl) { const lk = el('button', 'lx-look', '\u21bb Looking for something else?'); lk.type = 'button'; lk.addEventListener('click', () => { goR(m, 'need'); $('l-pick').scrollIntoView({ block: 'start' }); }); box.append(lk); }
+    // Looking for something else? was folded into Change (the athlete, Nov 29, 2026), so the end of the session no longer repeats it
+    if (cl) { /* nothing: Change on the routine row is the one way in */ }
     else if (out.length) { const fb = el('button', 'lx-dayfold'); fb.type = 'button'; fb.setAttribute('aria-expanded', String(dayView === 'all'));
       fb.append(el('span', null, dayView === 'all' ? 'Back to today\'s plan' : `Not in ${fit ? dayMins + ' min' : 'today\'s plan'} (${out.length}): ${out.map((e) => e.name).join(', ')}`), el('span', 'lx-dayfold-a', dayView === 'all' ? 'Hide' : 'Show'));
       fb.addEventListener('click', () => { dayView = dayView === 'all' ? 'plan' : 'all'; build(m); }); box.append(fb); }
@@ -395,15 +423,23 @@
     const now = fitTime(dayPool(m, dp, dayMins), dayMins, planMins);
     const box = el('div', 'lx-more'), hd = el('div', 'lx-morehd'); hd.append(el('b', null, 'Time for more?'));
     const sa = el('button', 'lx-showall', 'Show all'); sa.type = 'button'; sa.addEventListener('click', () => { dayView = 'all'; build(m); }); hd.append(sa); box.append(hd);
+    if (dp && dp.kinds && dp.kinds.length > 1) { // the kind switch: every + button below changes with it
+      const sw = el('div', 'lx-xsw'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'What to add');
+      dp.kinds.forEach((k, i) => { const b = el('button', null, k.name || 'Mix'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === xKind));
+        b.addEventListener('click', () => { if (i === xKind) return; flush(); xKind = i; build(m); const nb = document.querySelectorAll('#l-ex .lx-xsw button')[i]; if (nb) nb.focus(); }); sw.append(b); });
+      box.append(sw);
+    }
     const row = el('div', 'lx-more3');
     for (const d of [5, 10, 15]) { // always all three while they stay within 60 min (the athlete, Nov 21, 2026)
       if (dayMins + d > 60) break;
       const nx = fitTime(dayPool(m, dp, dayMins + d), dayMins + d, planMins), name = (k) => (m.ex.find((e) => e.ex === k) || {}).name || k;
-      const add = [...nx.keys()].filter((k) => !now.has(k)).map(name), up = new Map();
+      const add = [...nx.keys()].filter((k) => !now.has(k)).map((k) => [name(k), nx.get(k) + ' sets']), up = new Map();
       for (const k of nx.keys()) if (now.has(k) && nx.get(k) > now.get(k)) { const g = nx.get(k) - now.get(k); up.set(g, [...(up.get(g) || []), name(k)]); }
-      const lines = [...add, ...[...up.keys()].sort((x, y) => y - x).map((g) => `+${g} set${g > 1 ? 's' : ''}${up.get(g).length === now.size ? ' on every lift' : ': ' + up.get(g).join(', ')}`)]; if (!lines.length) lines.push('More rest between sets');
-      const b = el('button', 'lx-tmb'); b.type = 'button'; b.append(el('b', null, `+${d} min`)); for (const t of lines) b.append(el('span', null, t));
-      b.setAttribute('aria-label', `Add ${d} minutes: ${lines.join(', ')}`);
+      const lines = [...add, ...[...up.keys()].sort((x, y) => y - x).map((g) => [`+${g} set${g > 1 ? 's' : ''}${up.get(g).length === now.size ? ' on every lift' : ': ' + up.get(g).join(', ')}`])]; if (!lines.length) lines.push(['More rest between sets']);
+      // a list (the athlete, Nov 29, 2026): minutes on the left, the new lifts on the right with their sets in grey
+      const b = el('button', 'lx-tmb'), tl = el('div', 'lx-tl'); b.type = 'button'; b.append(el('b', null, `+${d} min`), tl);
+      for (const [t, n] of lines) { const s = el('span', null, n ? t + ' ' : t); if (n) s.append(el('span', 'lx-ts', n)); tl.append(s); }
+      b.setAttribute('aria-label', `Add ${d} minutes: ${lines.map((x) => x.join(', ')).join('; ')}`);
       b.addEventListener('click', () => { flush(); dayMins += d; build(m); }); row.append(b);
     }
     if (row.childNodes.length) box.append(row);
@@ -421,17 +457,15 @@
     const days = new Set(String(row ? row.lifts_days || '' : '').split(';').filter(Boolean));
     const fromRow = row ? N(row.lifts_done) || 0 : 0;
     const live = [...logs.keys()].filter((d) => dayN(d) >= dayN(wk) && dayN(d) <= dayN(TODAY) && !days.has(d)).length;
-    const n = fromRow + live, nS = Math.max(tgt, n);
+    const n = fromRow + live;
     const box = el('span', 'lx-wk'); box.id = 'l-wk';
-    const lab = el('span', 'lx-wk-l', 'this week'); box.append(lab);
-    const ds = el('span', 'lx-wk-d'); ds.setAttribute('role', 'img');
-    ds.setAttribute('aria-label', `Lifts this week: ${n} of ${tgt}` + (live ? `, ${live} saved on this phone` : ''));
-    for (let i = 0; i < nS; i++) { const d = el('i', i < n ? 'on' : i === n && !logs.has(TODAY) ? 'next' : null); d.textContent = String(i + 1); d.setAttribute('aria-hidden', 'true'); ds.append(d); }
+    // Lifts page (Nov 29, 2026): the discs gave way to one line, "1 of 3 lifts this week"; the line reads aloud as it is
     // the count in words beside the discs (plain reading, the athlete Nov 15, 2026: the check runs on every proposed change), so a
     // first reader never has to work out that a filled disc means done; the discs' own label says it for screen readers
     const fig = live ? mk('span', null, String(n), null, null, null, 'live') : mk('span', null, String(n), 'coach', 'lifts_done', 'kind=outcome_week&start=' + wk);
-    const cnt = el('span', 'lx-wk-n'); cnt.setAttribute('aria-hidden', 'true'); cnt.append(fig, ' of ', mk('span', null, String(tgt), null, null, null, 'lift-target'), ' done');
-    box.append(ds, cnt);
+    const cnt = el('span', 'lx-wk-n'); cnt.append(fig, ' of ', mk('span', null, String(tgt), null, null, null, 'lift-target'), ' lifts this week');
+    if (live) cnt.title = live + ' saved on this phone';
+    box.append(cnt);
     head.parentNode.insertBefore(box, $('l-status'));
   }
   // Routine picker (6.102.0): library coach/routines.json; the current routine is preselected; a pick is a request (lift_pref/routine).
@@ -584,11 +618,11 @@
       // the athlete, Nov 16, 2026, 8:47 PM: the button opens the ready-made alternatives first, each one tap to use today;
       // the coach chat is the last line for anything not there
       // the athlete, Nov 16, 2026, 11:36 PM: "put the session date and need something else now next to each other"
-      const n = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-need', 'Need something else now?'); n.type = 'button'; n.addEventListener('click', () => goR(m, 'need'));
+      // Nov 29, 2026 (the athlete picked "Fold into Change"): no Need something else now button; Change opens with today's picks
       // the athlete, Nov 17, 2026, 12:00 AM ("let's do that"): the session date hides behind a small Log an earlier day link under the
       // button. 12:06 AM ("show me what pops up"): the link opens a row of the last 7 days on the page; Other date keeps the
       // phone's picker (the real date input lies invisibly over it). On an earlier day the link reads "Logging 11/15/26"
-      const dt = document.querySelector('#l-log .lx-date'); if (dt) { const o = dt.querySelector('.lx-need'); if (o) o.remove(); dt.prepend(n); dt.classList.add('lx-dlink');
+      const dt = document.querySelector('#l-log .lx-date'); if (dt) { const o = dt.querySelector('.lx-need'); if (o) o.remove(); dt.classList.add('lx-dlink');
         const mdy = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(2, 4)}`, pick = (d) => { dOpen = false; const x = $('l-date'); x.value = d; x.dispatchEvent(new Event('change')); };
         for (const x of dt.querySelectorAll('.lx-dlinkb, .lx-dback, .lx-dpick')) { if (!x.contains(dt.querySelector('.ck-field'))) x.remove(); }
         const fd = dt.querySelector('.ck-field'); let face = fd.querySelector('.lx-dface'); if (!face) { face = el('span', 'lx-dface'); face.setAttribute('aria-hidden', 'true'); fd.append(face); }
@@ -604,13 +638,12 @@
         pk.replaceChildren(); for (let k = 1; k <= 7; k++) { const d = plusD(TODAY, -k); const c = el('button', 'lx-dday' + (d === date ? ' on' : ''));
           c.type = 'button'; c.setAttribute('aria-pressed', String(d === date)); c.append(el('span', null, k === 1 ? 'Yesterday' : fWD(d).split(',')[0]), el('b', null, `${d.slice(5, 7)}/${d.slice(8, 10)}`));
           c.addEventListener('click', () => pick(d)); pk.append(c); }
-        pk.append(fd); pk.hidden = !dOpen; dt.append(pk); } else box.append(n);
+        pk.append(fd); pk.hidden = !dOpen; dt.append(pk); }
       return;
     }
     const useNow = (x) => { flush(); mfy = x.mfy ? x : null; if (!x.mfy) setToday(x.id); dayView = 'plan'; dayMins = N(x.minutes) || dayMins; builtKey = ''; goR(m, ''); renderLifts(); };
-    if (rView === 'need') {
-      const nb = el('button', 'lx-back', '\u2039 Back to today'); nb.type = 'button'; nb.addEventListener('click', () => goR(m, ''));
-      const nt = el('div', 'lx-rtop'); nt.append(nb, el('h3', 'ck-h3', 'Something else today'));
+    if (rView === 'need') rView = 'list'; // the old Something else today view lives on top of Routines now
+    const picks = () => {
       const pre = lib.filter((x) => x.id !== cur && !x.made_for && runnable(x)), ready = [...mf, ...pre.filter((x) => x.mine), ...pre.filter((x) => !x.mine)];
       // the athlete, Nov 16, 2026, 9:11 PM: "show this better with recommended alternatives today": up to three picks with the reason
       // from today's plan (a key session soon, the time planned today, what he used lately); the rest under More options
@@ -624,18 +657,16 @@
         const u = el('button', 'ck-btn ck-btn--' + (why ? 'primary' : 'secondary') + ' ck-btn--sm', 'Use today'); u.type = 'button'; u.setAttribute('aria-label', `Use ${x.name} today`); u.addEventListener('click', () => useNow(x));
         row.append(info, u); return row;
       };
-      const R = el('div', 'lx-ready lx-recs'), L = el('div', 'lx-ready');
+      // On top of Change (Nov 29, 2026): what the coach made for today first, then the recommended picks, each one tap to use;
+      // everything else is on the shelves below, so no More options list here
+      const R = el('div', 'lx-ready lx-recs');
+      for (const x of mf.filter((y) => !recIds.has(y.id))) R.append(rowOf(x));
       for (const r of rec) R.append(rowOf(r.x, r.why));
-      for (const x of ready.filter((y) => !recIds.has(y.id))) L.append(rowOf(x));
-      const parts = [];
-      if (rec.length) parts.push(el('span', 'lx-mh', 'Recommended today'), R);
-      if (L.children.length) parts.push(el('span', 'lx-mh', rec.length ? 'More options' : 'Ready to use now'), L);
-      const own = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-own', '+ Make your own'); own.type = 'button'; own.addEventListener('click', () => goR(m, 'new'));
-      const tail = [el('span', 'ck-sub', 'Today only. Your sets save and count for the week.'), own];
+      const parts = R.children.length ? [el('span', 'lx-mh', 'Recommended today'), R] : [];
+      const tail = [];
       if (window.CX.chatOpen) { const c = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-need', 'None of these? Ask the coach'); c.type = 'button'; c.addEventListener('click', () => window.CX.chatOpen(c)); tail.push(c); }
-      box.replaceChildren(nt, ...parts, ...tail);
-      return;
-    }
+      return { parts, tail };
+    };
     const top = el('div', 'lx-rtop'), back = el('button', 'lx-back', rView === 'list' ? '\u2039 Back to today' : '\u2039 Routines'); back.type = 'button';
     back.addEventListener('click', () => goR(m, rView === 'list' ? '' : 'list')); top.append(back);
     if (rView === 'list') {
@@ -648,8 +679,9 @@
       const shelf = (h, L) => { if (!L.length) return []; const row = el('div', 'lx-shelf'); for (const x of L) { const t = el('button', 'lx-tile'); t.type = 'button'; t.append(art(x, true), el('span', 'ck-sub', `${x.minutes} min`)); t.setAttribute('aria-label', `${x.name}, ${x.minutes} min`); t.addEventListener('click', () => goR(m, x.id)); row.append(t); } return [el('span', 'lx-mh', h), row]; };
       const rest = lib.filter((x) => x.id !== cur && !x.made_for);
       const own = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-own'); own.type = 'button'; own.textContent = '+ Make your own'; own.addEventListener('click', () => goR(m, 'new'));
-      box.replaceChildren(top, hero, ...shelf('Made for you, today', mf), ...shelf('Made by you', rest.filter((x) => x.mine)), ...shelf('Library', rest.filter((x) => !x.mine)),
-        own);
+      const pk = picks();
+      box.replaceChildren(top, ...pk.parts, hero, ...shelf('Made for you, today', mf), ...shelf('Made by you', rest.filter((x) => x.mine)), ...shelf('Library', rest.filter((x) => !x.mine)),
+        own, ...pk.tail);
       return;
     }
     if (rView === 'new') { box.replaceChildren(top, makeOwn(m)); return; }

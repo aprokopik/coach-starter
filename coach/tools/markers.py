@@ -2150,7 +2150,7 @@ def build(today, rows_so_far):
     then = [v for d, v in rhr if T - timedelta(days=118) < d <= T - timedelta(days=90)]
     if now:
         m = _mean(now); m0 = _mean(then)
-        marker("health", 2, "rhr", "Resting heart rate", f"{m:.0f}", "bpm",
+        marker("health", 2, "rhr", "Resting HR", f"{m:.0f}", "bpm",
                f"28-day average" + (f" · {m - m0:+.1f} vs 3 months ago" if m0 else ""), "good" if m < 60 else "ok",
                "Lower resting HR goes with lower cardiovascular and all-cause risk in cohort studies; in athletes it mostly tracks aerobic fitness, and a sudden rise flags fatigue or illness.",
                "Overnight resting HR from the watch, 28-day average (the chart plots that rolling average; single nights are under Recovery trends below). Measured.", "Measured", "line")
