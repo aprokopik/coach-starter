@@ -10,6 +10,9 @@ Usage (from the repo root):
   python3 coach/tools/lifts.py asks <lift_ask.json>      Tell the coach requests still waiting for a routine (exit 1: none)
         (one row per set; a date's rows are replaced when its saved_at is newer; the JSON is a list of documents or of
         {id, data} pairs, as ArtifactData list returns them)
+  python3 coach/tools/lifts.py unmatched                  typed lifts (the Lifts tab's + Other exercise) not matched to
+        an exercise id yet, one line per name (exit 1: none)
+  python3 coach/tools/lifts.py rematch                    match those rows again after an alias or a library row was added
   python3 coach/tools/lifts.py history [date]             write coach/lift_history.json: per exercise its sessions,
         best, trend, a stall flag and, after a break of 28+ days, how the return compares with the earlier best
   python3 coach/tools/lifts.py library [--have a,b,...]   the exercise library by movement; with --have, what fits that equipment
@@ -29,8 +32,10 @@ Usage (from the repo root):
 Deterministic. The coach decides what to propose; the athlete decides whether the routine changes.
 """
 import csv
+import difflib
 import json
 import os
+import re
 import sys
 from datetime import date, timedelta
 
@@ -42,7 +47,7 @@ LOG = "coach/strength_log.csv"
 HISTORY = "coach/lift_history.json"
 SUMMARY = "data/summary.csv"
 BODY_COMP = "data/body_comp.csv"
-LOG_FIELDS = ["date", "ex", "exercise_id", "set", "load_lb", "reps", "unit", "saved_at", "note"]
+LOG_FIELDS = ["date", "ex", "exercise_id", "set", "load_lb", "reps", "unit", "saved_at", "note", "typed"]
 DOSE = ("name", "sets", "lo", "hi", "unit", "load", "per_side", "step", "next_hard", "extra", "legs")
 GAP_DAYS = 28      # a break this long between two sessions of one exercise makes the next session a return
 LEVEL_PCT = 3.0    # within this many percent of the earlier best counts as level
@@ -207,22 +212,94 @@ def write_log(rows):
             w.writerow(r)
 
 
+def _obj(v):
+    """The store hands nested fields back as JSON text; a dict either way."""
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            v = None
+    return v if isinstance(v, dict) else {}
+
+
+def norm_name(t):
+    return re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).strip()
+
+
+def match_typed(name, lib):
+    """A typed lift name (Lifts tab + Other exercise, alpha lift_other, Dec 1, 2026) to an exercise id: the library name
+    or id, then a row's `aliases`, then a near spelling (a typo, difflib ratio 0.9 or more). "" when nothing fits: the
+    row keeps the typed name and `unmatched` flags it; nothing is dropped and nothing is guessed."""
+    k = norm_name(name)
+    if not k:
+        return ""
+    names = {}
+    for ex_id, r in lib.items():
+        for t in [r.get("name"), ex_id] + list(r.get("aliases") or []):
+            if t:
+                names.setdefault(norm_name(t), ex_id)
+    if k in names:
+        return names[k]
+    near = difflib.get_close_matches(k, list(names), n=1, cutoff=0.9)
+    return names[near[0]] if near else ""
+
+
 def doc_rows(doc, routine, slots, lib):
     """One CSV row per set. The exercise is the document's own ids map (saved since Oct 24, 2026), else the routine's
-    legacy_ids (documents saved before ids were recorded)."""
-    ids = doc.get("ids") or {}
+    legacy_ids (documents saved before ids were recorded); a typed slot (o1, o2 ...) with no id is matched by name."""
+    ids = _obj(doc.get("ids"))
     legacy = routine.get("legacy_ids") or {}
-    by_slot = {s["ex"]: s for s in slots}
+    typed = _obj(doc.get("typed"))
+    by_slot = {s["ex"]: s for s in slots if s["ex"] not in typed}
     out = []
-    for slot, sets in (doc.get("sets") or {}).items():
-        ex_id = ids.get(slot) or legacy.get(slot) or (by_slot.get(slot) or {}).get("id") or ""
+    for slot, sets in _obj(doc.get("sets")).items():
+        ex_id = ids.get(slot) or (match_typed(typed[slot], lib) if slot in typed else "") or ("" if slot in typed else legacy.get(slot) or (by_slot.get(slot) or {}).get("id")) or ""
         unit = (lib.get(ex_id) or by_slot.get(slot) or {}).get("unit", "reps")
         for i, st in enumerate(sets or []):
             out.append({"date": doc["date"], "ex": slot, "exercise_id": ex_id, "set": str(i + 1),
                         "load_lb": "" if num(st.get("lb")) is None else f"{num(st['lb']):g}",
                         "reps": "" if num(st.get("reps")) is None else f"{num(st['reps']):g}",
-                        "unit": unit, "saved_at": doc.get("saved_at") or "", "note": doc.get("note") or ""})
+                        "unit": unit, "saved_at": doc.get("saved_at") or "", "note": doc.get("note") or "",
+                        "typed": typed.get(slot, "")})
     return out
+
+
+def unmatched_rows(rows=None):
+    """{typed name: [dates]} for logged sets whose typed name has no exercise id yet."""
+    out = {}
+    for r in rows if rows is not None else read_log():
+        if r.get("typed") and not r.get("exercise_id"):
+            ds = out.setdefault(r["typed"], [])
+            if r["date"] not in ds:
+                ds.append(r["date"])
+    return out
+
+
+def cmd_unmatched(args):
+    left = unmatched_rows()
+    if not left:
+        print("No unmatched typed lifts.")
+        return 1
+    for name, ds in sorted(left.items()):
+        print(f"{name}: {', '.join(sorted(ds))}")
+    print("Add the name to a library row's aliases in coach/exercises.json, or add a new library row, then run rematch.")
+    return 0
+
+
+def cmd_rematch(args):
+    lib = library()
+    rows = read_log()
+    n = 0
+    for r in rows:
+        if r.get("typed") and not r.get("exercise_id"):
+            ex_id = match_typed(r["typed"], lib)
+            if ex_id:
+                r["exercise_id"], r["unit"] = ex_id, lib[ex_id].get("unit", "reps")
+                n += 1
+    write_log(rows)
+    left = unmatched_rows(rows)
+    print(f"strength_log.csv: {n} set(s) matched" + (f"; still unmatched: {', '.join(sorted(left))}" if left else ""))
+    return 0
 
 
 def cmd_ingest(args):
@@ -251,6 +328,9 @@ def cmd_ingest(args):
             changed.append(d["date"])
     write_log(rows)
     print(f"strength_log.csv: {len(changed)} session(s) written" + (f" ({', '.join(sorted(changed))})" if changed else ""))
+    left = unmatched_rows(rows)
+    if left:
+        print("Typed lifts with no exercise id yet (flagged, kept): " + ", ".join(sorted(left)) + ". See lifts.py unmatched.")
     return 0
 
 
@@ -813,7 +893,7 @@ def cmd_start(args):
 
 
 if __name__ == "__main__":
-    cmds = {"mine": cmd_mine, "asks": cmd_asks, "library": cmd_library, "start": cmd_start, "ingest": cmd_ingest, "history": cmd_history, "list": cmd_list, "due": cmd_due, "propose": cmd_propose,
+    cmds = {"mine": cmd_mine, "asks": cmd_asks, "library": cmd_library, "start": cmd_start, "ingest": cmd_ingest, "unmatched": cmd_unmatched, "rematch": cmd_rematch, "history": cmd_history, "list": cmd_list, "due": cmd_due, "propose": cmd_propose,
             "accept": cmd_accept, "keep": cmd_keep, "apply": cmd_apply, "raise": cmd_raise}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         print(__doc__); sys.exit(2)

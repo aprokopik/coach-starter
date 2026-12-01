@@ -186,6 +186,10 @@
   {
    "id": "skills_tap",
    "status": "beta"
+  },
+  {
+   "id": "lift_other",
+   "status": "alpha"
   }
  ]
 }

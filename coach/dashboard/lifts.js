@@ -70,8 +70,25 @@
   // the day's coach extras (week.json `lifts_extra`) are in the model on a lift day, so save, Done and collect treat them
   // like any lift; Time for more and the plus button open them only once the minutes pass the plan
   function model() {
-    const m = model0(); if (!m || mfy) return m;
-    const dp = dayPlan(m); return dp && dp.extra.length ? withExtra(m, dp) : m;
+    const m = model0(); if (!m) return m; if (mfy) return withTyped(m);
+    const dp = dayPlan(m); return withTyped(dp && dp.extra.length ? withExtra(m, dp) : m);
+  }
+  // Other exercise (alpha lift_other; the athlete, Dec 1, 2026: "Add other exercise button on the lifts tab that I can type in, and
+  // you'll match to a database later when it's logged"): a typed name gets its own slot o1, o2 ... on the day, saved in
+  // lift_log `typed` {<slot>: name}. A name that is a library name exactly logs under that id at once (its dose and last
+  // time show); any other name logs with no id, and lifts.py ingest matches it to coach/exercises.json or flags it.
+  let typedNew = {};
+  const normN = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const objOf = (v) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (x) { v = null; } } return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  const typedFor = (d) => { if (typedNew[d]) return typedNew[d]; const st = logs.get(d), dr = draftGet(d);
+    return objOf(dr && dr.at && (!st || dr.at > (st.saved_at || '')) && dr.typed ? dr.typed : st && st.typed); };
+  const libByName = (m, t) => { const k = normN(t); for (const x of m.xlib.values()) if (normN(x.name) === k || normN(x.id) === k) return x; return null; };
+  function withTyped(m) {
+    const T = Object.entries(typedFor(date)); if (!T.length) return m;
+    const add = T.map(([k, t], i) => { const lib = libByName(m, t);
+      return lib ? { busy: false, ...lib, ex: k, id: lib.id, block: 'O', order: 200 + i, routine: m.routine.routine, typed: t }
+        : { ex: k, id: 'typed:' + normN(t), name: t, block: 'O', order: 200 + i, routine: m.routine.routine, sets: 3, lo: null, hi: null, unit: 'reps', load: 'lb', typed: t, free: true }; });
+    return { ...m, ex: [...m.ex, ...add], blocks: [...m.blocks, { block: 'O', order: 199, label: 'Other', note: '', routine: m.routine.routine, typed: true }] };
   }
   function model0() {
     const b = baseModel(); if (!b) return null; b.lib = [...b.lib, ...mineRows(b)];
@@ -156,7 +173,7 @@
   // History follows the exercise id, not the slot (the athlete, Oct 24): a lift that rotates out and back keeps its record.
   // Documents saved before ids were recorded map slot to exercise with the routine's legacy_ids.
   let legacy = {};
-  const idOf = (d, slot) => (d.ids && d.ids[slot]) || legacy[slot] || slot;
+  const idOf = (d, slot) => (d.ids && d.ids[slot]) || (objOf(d.typed)[slot] ? 'typed:' + normN(objOf(d.typed)[slot]) : '') || legacy[slot] || slot;
   const history = (exId) => [...logs.values()].filter((d) => d && d.sets).sort((a, b) => (a.date < b.date ? -1 : 1))
     .map((d) => { const slot = Object.keys(d.sets).find((k) => idOf(d, k) === exId && Array.isArray(d.sets[k]) && d.sets[k].length); return slot ? { date: d.date, sets: d.sets[slot], day: d.day || '', rpe: N(d.rpe) } : null; })
     .filter(Boolean);
@@ -217,7 +234,7 @@
     return { t, aim };
   }
   const colHead = (e) => `${e.unit === 's' ? (e.per_side ? 's per side' : 'sec') : e.per_side ? 'per side' : 'reps'} (${N(e.lo) === N(e.hi) ? e.lo : e.lo + '–' + e.hi})`;
-  let skipWhy = {};
+  let skipWhy = {}, quiet = false;
   const WHY = ['Pain', 'No time', 'No kit', 'Other'];
   function chips(box, opts, labels, get, setv) {
     box.replaceChildren(...opts.map((v, i) => { const b = el('button', 'lx-opt'); b.append(icon('check'), labels ? labels[i] : v + ' min'); b.type = 'button'; b.dataset.v = v; b.addEventListener('click', () => { setv(get() === v ? null : v); paint(); }); return b; }));
@@ -287,7 +304,7 @@
     const want = fit ? [...fit.keys()] : mfy ? mfy.ex : dp && (dayView === 'busy' && dp.busy.length ? dp.busy : dp.full);
     // a lift with sets already saved or typed that day always shows, so saving never drops it (collect reads the open inputs)
     const has = (e) => !!(saved && saved.sets && Array.isArray(saved.sets[e.ex]) && saved.sets[e.ex].length) || doneSet.has(e.ex) || skipSet.has(e.ex);
-    const inDay = (e) => !want || !want.length || dayView === 'all' || want.includes(e.ex) || has(e);
+    const inDay = (e) => e.typed || !want || !want.length || dayView === 'all' || want.includes(e.ex) || has(e);
     if (tm) {
       const pr = el('div', 'lx-day lx-time'), lab = (dp ? (date === TODAY ? 'Today: ' : fWD(date) + ': ') + dp.r.title : 'Time you have');
       const st = (d, t) => { const b = el('button', 'ck-btn ck-btn--secondary lx-tbtn', t); b.type = 'button'; b.setAttribute('aria-label', (d > 0 ? 'Add' : 'Take off') + ' 5 minutes');
@@ -319,7 +336,9 @@
       const bex = m.ex.filter((x) => x.block === b.block && inDay(x)); if (!bex.length) continue;
       const bshow = bex.filter((x) => !gate(x) || !gate(x).off), bcode = new Set(bshow.map((x) => x.ex));
       const blk = el('div', 'lx-block' + (cl ? ' lx-cl' : '')); const bh = el('div', 'lx-bh'); const blab = labelTxt(b.label, bshow.length), bnt = noteTxt(b.note, (c) => bcode.has(c)); // marks: a reshaped text names its row, not a field
-      bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === b.label ? 'label' : null, bw, blab === b.label ? null : 'label, matched to the lifts shown'), mk('span', 'lx-bnote', bnt, 'coach', bnt === b.note ? 'note' : null, bw, bnt === b.note ? null : 'note, clauses about lifts not shown dropped')); blk.append(bh);
+      if (b.typed) bh.append(el('h3', 'ck-eyebrow', 'Other'), el('span', 'lx-bnote', 'Typed by you'));
+      else bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === b.label ? 'label' : null, bw, blab === b.label ? null : 'label, matched to the lifts shown'), mk('span', 'lx-bnote', bnt, 'coach', bnt === b.note ? 'note' : null, bw, bnt === b.note ? null : 'note, clauses about lifts not shown dropped'));
+      blk.append(bh);
       // A block whose exercises are all Done folds to one line (the athlete, Nov 2); tapping it shows the slim lines again.
       const bs = el('button', 'lx-bsum'); bs.type = 'button'; bs.dataset.label = b.label; bs.setAttribute('aria-expanded', 'false');
       bs.addEventListener('click', () => { blk.classList.toggle('peek'); bs.setAttribute('aria-expanded', String(blk.classList.contains('peek'))); }); blk.append(bs);
@@ -332,27 +351,30 @@
         // one row name (the athlete, Nov 29, 2026: "Push-up (feet raised ..." cut off): the name shows up to its qualifier, " (...)" or
         // ", ...", and the qualifier leads the i tip; coach/tests/live/test_lift_names.py holds every short name to LIFT_NAME_MAX
         const [nm, qual] = nameParts(e.name);
-        const main = el('span', 'ck-row-main'); main.append(mk('span', 'ck-row-t', nm, 'coach', qual ? null : 'name', ew, qual ? 'name, qualifier moved to the i tip' : null), mk('span', 'ck-row-s lx-dose', doseTxt(e), 'coach', null, ew, 'dose'));
+        const main = el('span', 'ck-row-main');
+        if (e.typed) main.append(mk('span', 'ck-row-t', e.free ? e.name : nm, null, null, null, 'store:lift_log typed'), mk('span', 'ck-row-s lx-dose', e.free ? 'Your own lift' : doseTxt(e), null, null, null, e.free ? 'typed' : 'store:lift_log typed, library dose'));
+        else main.append(mk('span', 'ck-row-t', nm, 'coach', qual ? null : 'name', ew, qual ? 'name, qualifier moved to the i tip' : null), mk('span', 'ck-row-s lx-dose', doseTxt(e), 'coach', null, ew, 'dose'));
         if (gt && gt.off) main.append(el('span', 'ck-chip lx-offchip', 'Not this phase')); // a dimmed leg lift says so in a word, read with the row (the dimming is ink, not opacity)
         const end = el('span', 'ck-row-end'); end.append(ok);
-        row.append(mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
+        row.append(e.typed ? el('span', 'lx-id', e.ex) : mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
         if (gt) { const tg = mk('div', 'lx-gate' + (gt.off ? '' : ' ok'), gt.t, 'coach', null, 'kind=lift_phase&routine=' + e.routine + '&mode=upper', 'phase-gate'); row.append(tg); }
-        const last0 = lastBefore(e.id || e.ex, date, e.day_key), last = last0 && resetDue(e, date) ? { ...last0, form: true } : last0; const h = gt ? null : hint(e, last, mode);
+        const last0 = lastBefore(e.id || e.ex, date, e.day_key), last = last0 && resetDue(e, date) ? { ...last0, form: true } : last0; const h = gt || e.free ? null : hint(e, last, mode);
         if (last && last.form && !gt) row.append(el('div', 'lx-resetline', 'Form reset · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
         if (cl) {
-          const ch = gt ? null : cleanHint(e, last, mode), hl = mk('div', 'lx-hint', null, 'coach', null, ew, last ? 'store:lift_log/' + last.date + ' sets, next-step' : 'first-time');
+          const ch0 = gt ? null : cleanHint(e, last, mode), ch = ch0 && e.free ? { t: ch0.t, aim: '' } : ch0, hl = mk('div', 'lx-hint', null, e.typed ? null : 'coach', null, e.typed ? null : ew, last ? 'store:lift_log/' + last.date + ' sets, next-step' : 'first-time');
           if (ch) { hl.append(el('span', 'lx-nw', ch.t)); if (ch.aim) hl.append(' · ', el('span', 'lx-nw', 'aim ' + ch.aim)); else if (ch.say) hl.append(' · ', el('span', null, ch.say)); }
+          else if (e.free) hl.append(el('span', null, 'Weight is optional. The coach matches the name to the library.'));
           else if (!gt) hl.append(el('span', null, e.day_hint || (hasLoad(e) ? 'First time: pick a load you could lift a few more times' : 'First time: easy version, stop with reps to spare')));
           if (!gt) row.append(hl);
           // How to do it (approved on the Lifts Tab Cleanup page, Nov 16, 2026): first-time lifts fold out the coach's cues
           // the i button (Lifts page, Nov 29, 2026) folds out the hint and the cues for any lift, so they no longer wait for a first time
-          const how = !gt && (e.how || (m.xlib.get(e.id || e.ex) || {}).how);
+          const how = !gt && !e.free && (e.how || (m.xlib.get(e.id || e.ex) || {}).how);
           if (how || (!gt && qual)) { const dt = el('details', 'lx-how'), sm = el('summary', null, 'How to do it'), ol = el('ol');
             if (qual) ol.append(mk('li', 'lx-qual', qual.charAt(0).toUpperCase() + qual.slice(1), 'coach', null, ew, 'name, the qualifier'));
             if (how) for (const c of String(how).split(';').map((t) => t.trim()).filter(Boolean)) ol.append(mk('li', null, c.charAt(0).toUpperCase() + c.slice(1), 'coach', 'how', 'kind=lift_xlib&id=' + (e.id || e.ex)));
             dt.append(sm, ol); row.append(dt); }
           const cols = el('div', 'lx-cols2' + (hasLoad(e) ? '' : ' one')); cols.setAttribute('aria-hidden', 'true');
-          cols.append(el('span', null, 'Set')); if (hasLoad(e)) cols.append(el('span', null, e.load === 'lb_added' ? '+' + wU() : wU())); cols.append(el('span', null, colHead(e))); row.append(cols);
+          cols.append(el('span', null, 'Set')); if (hasLoad(e)) cols.append(el('span', null, e.load === 'lb_added' ? '+' + wU() : wU())); cols.append(el('span', null, e.free ? 'reps' : colHead(e))); row.append(cols);
         } else if (last) {
           const ln = mk('div', 'ck-row-s lx-last', null, null, null, null, 'store:lift_log/' + last.date + ' sets');
           ln.append('Last ' + fD(last.date) + ' · '); ln.append(el('b', null, last.sets.map((st) => setTxt(e, st)).join(', ')));
@@ -391,8 +413,8 @@
         const fin = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-done'); fin.append(icon('check'), 'Done'); fin.type = 'button'; fin.setAttribute('aria-label', `${e.name} done`);
         fin.addEventListener('click', () => markDone(e, row, true));
         // Skip (the athlete, Nov 2): only while the exercise has no entries, so typed sets are never thrown away; stored as skipped: [<ex>].
-        const sk = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-skip'); sk.append(icon('skip'), 'Skip'); sk.type = 'button'; sk.setAttribute('aria-label', `Skip ${e.name}`);
-        sk.addEventListener('click', () => markDone(e, row, true, true));
+        const sk = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-skip'); sk.append(icon('skip'), e.typed ? 'Remove' : 'Skip'); sk.type = 'button'; sk.setAttribute('aria-label', `${e.typed ? 'Remove' : 'Skip'} ${e.name}`);
+        sk.addEventListener('click', () => (e.typed ? dropTyped(e.ex) : markDone(e, row, true, true)));
         const acts = el('div', 'lx-acts');
         if (cl) { // row end reads +, i, skip (Lifts page, Nov 29, 2026); the + adds a set like + set below
           acts.append(add); end.prepend(sk);
@@ -412,7 +434,8 @@
       }
       box.append(blk);
     }
-    const out = want && want.length ? m.ex.filter((e) => !want.includes(e.ex) && !has(e) && !e.extra_time) : [];
+    if (cl && alpha('lift_other')) box.append(otherBox(m));
+    const out = want && want.length ? m.ex.filter((e) => !want.includes(e.ex) && !has(e) && !e.extra_time && !e.typed) : [];
     if (cl && fit) box.append(moreBox(m, out, dp));
     // Looking for something else? was folded into Change (the athlete, Nov 29, 2026), so the end of the session no longer repeats it
     if (cl) { /* nothing: Change on the routine row is the one way in */ }
@@ -424,9 +447,39 @@
     finBtn(!restored && stored && stored.finished_at);
     paintTicks(m); paintSkips(); paintNext();
     if (cl) { rtLine = m.day && !m.guest ? `${m.day.label}${m.day.next ? ' \u00b7 ' + m.day.next + ' next' : ''}` : `${box.querySelectorAll('.lx-row').length} lifts \u00b7 ${dayMins || N(m.routine.minutes) || 25} min`; const rs = document.querySelector('#l-pick .lx-rtsub'); if (rs) rs.textContent = rtLine; else if (!rView && !mfy) renderRoutines(m); }
-    if (restored) { bar('Restored sets kept on this phone. Saving…', 'kept'); status(''); schedule(0); }
+    if (restored && quiet) bar('Saving…');
+    else if (restored) { bar('Restored sets kept on this phone. Saving…', 'kept'); status(''); schedule(0); }
     else if (stored) { status('Saved ' + fWD(stored.date) + (stored.saved_at ? ', ' + stamp(stored.saved_at) : ''), 'ok'); bar('All sets saved · ' + stamp(stored.saved_at), 'ok'); }
     else { status(db ? (cl ? '' : date === TODAY ? 'No sets saved today yet' : 'No sets saved for ' + fWD(date)) : (loaded ? '' : 'Loading…')); bar(db ? 'Sets save as you type.' : (loaded ? 'Saving is not available in this view.' : '')); }
+  }
+
+  // + Other exercise: one line that opens a name box (library names offered as you type, any name allowed)
+  function otherBox(m) {
+    const w = el('div', 'lx-other'), b = el('button', 'ck-btn ck-btn--secondary lx-otherbtn', '+ Other exercise'); b.type = 'button';
+    b.addEventListener('click', () => {
+      const f = el('form', 'lx-otherf'), inp = el('input', 'ck-input lx-othern'), dl = el('datalist'), ok = el('button', 'ck-btn ck-btn--primary ck-btn--sm', 'Add'), no = el('button', 'ck-btn ck-btn--secondary ck-btn--sm', 'Cancel');
+      dl.id = 'lx-xnames'; for (const x of m.xlib.values()) if (x.name) dl.append(Object.assign(document.createElement('option'), { value: x.name }));
+      inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Exercise name'; inp.setAttribute('list', dl.id); inp.setAttribute('aria-label', 'Exercise name'); inp.autocomplete = 'off';
+      ok.type = 'submit'; no.type = 'button'; no.addEventListener('click', () => { w.replaceChildren(b); b.focus(); });
+      f.addEventListener('submit', (ev) => { ev.preventDefault(); addTyped(inp.value); });
+      f.append(inp, dl, ok, no); w.replaceChildren(f); inp.focus();
+    });
+    w.append(b); return w;
+  }
+  function addTyped(name) {
+    const t = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!t) return;
+    const m0 = model(); if (!m0) return; const cur = { ...typedFor(date) };
+    const n = 1 + Math.max(0, ...Object.keys(cur).map((k) => Number(k.slice(1)) || 0)), k = 'o' + n;
+    cur[k] = t; typedNew = { ...typedNew, [date]: cur }; retype(m0);
+    const i = document.querySelector(`#l-ex input[data-ex="${k}"]`); if (i) i.focus();
+  }
+  function dropTyped(k) {
+    const m0 = model(); if (!m0) return; const cur = { ...typedFor(date) }; delete cur[k];
+    typedNew = { ...typedNew, [date]: cur }; doneSet.delete(k); skipSet.delete(k); retype(m0);
+  }
+  // keep what is typed, rebuild with the new list, then save (the name list rides with the day's sets)
+  function retype(m0) {
+    const v = { ...snap(m0), typed: typedFor(date) }; draftPut(date, v); quiet = true; builtKey = ''; renderLifts(); quiet = false; schedule(DELAY);
   }
 
   // Block Done: fill the empty boxes that show last time's figures (grey), then fold every lift in the block.
@@ -933,7 +986,7 @@
       else { x.textContent = saving ? 'saving…' : 'not saved yet'; x.className = 'lx-ok'; }
     }
   }
-  const snap = (m) => ({ date, sets: collect(m), rpe: N(rpeSel), note: $('l-note').value.trim(), done: [...doneSet], skipped: [...skipSet].filter((k) => doneSet.has(k) && !collect(m)[k]), skip_why: Object.fromEntries(Object.entries(skipWhy).filter(([k]) => skipSet.has(k))), at: new Date().toISOString() });
+  const snap = (m) => ({ date, typed: typedFor(date), sets: collect(m), rpe: N(rpeSel), note: $('l-note').value.trim(), done: [...doneSet], skipped: [...skipSet].filter((k) => doneSet.has(k) && !collect(m)[k]), skip_why: Object.fromEntries(Object.entries(skipWhy).filter(([k]) => skipSet.has(k))), at: new Date().toISOString() });
   // Any edit: keep a copy on this phone right away, then save to the store after a short pause.
   function edited() {
     const m = model(); if (!m || !db) return;
@@ -960,11 +1013,13 @@
       .sort((a, b) => Number(b.duration_min) - Number(a.duration_min))[0] : null;
     const mins = g ? Math.round(Number(g.duration_min)) || null : null;
     const id = g ? String(g.activity_id) : `manual-${d}-strength`;
-    const ids = {}; for (const e of m.ex) if (v.sets[e.ex] && e.id) ids[e.ex] = e.id;
+    const ids = {}; for (const e of m.ex) if (v.sets[e.ex] && e.id && !e.free) ids[e.ex] = e.id;
     // a switch mid-day (Use today) never drops sets already saved under the other routine's slots
-    if (prevDoc && prevDoc.sets) { const pi = prevDoc.ids || {}; for (const k of Object.keys(prevDoc.sets)) if (!m.ex.some((e) => e.ex === k) && !(k in v.sets)) { v.sets[k] = prevDoc.sets[k]; if (pi[k]) ids[k] = pi[k]; } }
+    if (prevDoc && prevDoc.sets) { const pi = prevDoc.ids || {}; for (const k of Object.keys(prevDoc.sets)) if (!m.ex.some((e) => e.ex === k) && !(k in v.sets) && !/^o\d+$/.test(k)) { v.sets[k] = prevDoc.sets[k]; if (pi[k]) ids[k] = pi[k]; } }
+    const typed = Object.keys(v.typed || {}).length ? v.typed : null;
     const fin = finish ? at : (prevDoc && prevDoc.finished_at) || null;
     const doc = { date: d, routine: m.routine.routine, routine_name: m.routine.name, sets: v.sets, ids, rpe: v.rpe, activity_id: g ? id : null, minutes: mins, note: v.note, done: v.done, skipped: v.skipped, skip_why: v.skip_why || {}, saved_at: at, finished_at: fin };
+    if (typed || (prevDoc && prevDoc.typed)) doc.typed = typed || {};
     if (m.day && !m.guest) doc.day = m.day.key; else if (prevDoc && prevDoc.day && m.guest) doc.day = prevDoc.day;
     try {
       await db.doc('lift_log/' + d).set(doc); logs.set(d, doc); draftDrop(d, at); weekDiscs();
