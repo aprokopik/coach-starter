@@ -66,6 +66,8 @@ Every pull or data change the athlete asks for outside the morning run ends with
 3. Publish steps 2 and 3 above, with `updated.by` set to `on-request refresh after <what was pulled>`. Page files are not republished here.
 4. Tell the athlete the dashboard is refreshed in the same reply as the data. If a step fails, say which one; the next morning run republishes anyway.
 
+**Peloton or other console screens (6.184.0; the athlete, Nov 30, 2026):** a photo of a Peloton summary never becomes a second activity. `python3 coach/tools/activity_fix.py peloton <date> --mi <miles> --min <minutes> [--rpm N --resistance N --watts N --class "..."]` attaches its distance and speed to that day's one indoor ride, now or on the next Garmin pull; heart rate and time stay the watch's. Peloton output is never used as power.
+
 ## Send
 
 **Short shape (the athlete, Nov 16, 2026, option 2 of five; 6.115.0):** "id like the message to be simplified and streamlined, the dashboard should do the heavy visual info lifting." The check-in carries only a look back at yesterday and what the athlete acts on today; status lives on the dashboard. It replaces the readiness paragraph, the week, block and progress lines, weight, and any line that only reports. Shape, in this order, labels in bold with a colon, one line each, no other text, and a blank line between every section (the athlete, Nov 22, 2026: "Add a space between each section", made the default):

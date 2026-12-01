@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.184.0 (2026-12-01)
+- Tools, Feature: none (no switch; a data tool). Peloton rides join the watch ride (the kit maker, Nov 30, 2026: "sync this with the ride that will come from garmin with just time and heart rate"): `activity_fix.py peloton DATE --mi --min [--rpm --resistance --watts --class]` writes fixes keyed `DATE:indoor_cycling` before the ride lands; the next pull attaches distance and average speed to that day's one indoor ride, never a second activity. Watch time and heart rate stay. Cadence, resistance and output are kept in the fix's why only, since Peloton output is not calibrated to the Zwift FTP and never enters avg_power_w; a day with two indoor rides is left alone. RUNBOOK line under On-request refresh. Tests in test_activity_fix.py.
+
 ## 6.183.0 (2026-12-01)
 - Dashboard, Feature: obsidian_look, lifts_obsidian, next_race_track, fitness_top, more_info_by_size, focus_cards (owner ask, Nov 30: everything the owner sees reaches the Release Board): the facelift shipped as `Feature: none` in 6.178.0 and 6.180.0, so it never reached the board. Its six pieces now have alpha.json rows (beta, no switch, epic facelift), and test_alpha_gates `test_everything_the_owner_sees_has_a_board_row` refuses, from 6.181.0 on, any entry that changes what the owner sees (a page, card, tab or look) with `Feature: none` unless it is a fix; a restyle with no switch gets a row with `gates: []`.
 
