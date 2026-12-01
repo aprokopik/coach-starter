@@ -578,9 +578,9 @@
               lt.append(fm ? mark(el('span', null, `Cut the ${word} to ${hmin(fm)}`), 'coach', null, nw, 'Min of the next session (fallback_minutes)') : `Cut the ${word} short`, truthy(nx.rank_keep) ? '.' : ', or skip it.');
               box.append(lt);
             }
-            if (r.type !== 'rest') box.append(...(i ? [sizeBar(r, w, i), ...sessFoot(r, w)] : [bnd, $('t-presc-s'), $('t-more')]));
+            if (r.type !== 'rest') { const f = i ? sizeBar(r, w, i) : null; box.append(...(i ? [f, ...sessFoot(r, w, f)] : [bnd, $('t-presc-s'), $('t-more')])); }
           }
-          if (r.detail && (!multi || !i)) det.append(alpha('day_sessions') ? noteList(r, w) : plainEl(mark(el('p', 'ck-session-text', r.detail), 'coach', 'detail', w)));
+          if ((r.detail || (hasSay(r) && alpha('day_sessions'))) && (!multi || !i)) det.append(alpha('day_sessions') ? noteList(r, w) : plainEl(mark(el('p', 'ck-session-text', r.detail), 'coach', 'detail', w)));
           if (multi && !i && N(r.rank) === 0 && r.rank_why) { const wd = el('span', 'ck-row-more td-notes'); wkKv(wd, 'Why first').append(mark(el('span', null, r.rank_why), 'coach', 'rank_why', w)); det.append(wd); }
         }
       }
@@ -762,25 +762,19 @@
   // a lift row carries no target_rpe, so its reps in reserve come from its notes
   // More info in the Week tab's labelled lines (Plan, Fallback, Food, When; wkLines), not a text block, with Effort said once
   // above it and the coach's planning notes (Replanned ...) left out (the athlete, Nov 16: "communicating what matters")
-  function noteList(r, w) {
-    const d = el('span', 'ck-row-more td-notes'), more = wkLines(d, r, w);
-    for (const k of d.querySelectorAll('.wk-kv')) if (k.firstChild.textContent === 'Effort') k.remove();
-    let last = ''; // each label once; said elsewhere on the card (effort, the day's fuel line) or planning notes are left out
-    for (const [k, n] of more) {
-      const t = n.textContent; if (/^replanned\b|reps? in reserve$|^eat to maintenance$/i.test(t.trim())) continue;
-      n.textContent = t.replace(/\s*\(replanned[^)]*\)/i, ''); wkKv(d, k === last ? '' : k).append(n); last = k;
-    }
-    return d;
-  }
-  function sessFoot(r, w) {
+  // More info follows the Min, Plan or Max pick: sizes.js (6.184.2) adds the picked size's line to the note list as it is drawn
+  const SZC = window.CX, hasSay = SZC.hasSay;
+  function noteList(r, w) { return SZC.noteList(r, w, { N, hmin, kind, el, mark, wkKv, wkLines }); } // sizes.js
+  function sessFoot(r, w, f) {
     const ft = el('div', 'td-size'), p = el('p', 'td-size-t'), bits = [], rir = /(\d+(?:-\d+)?) reps? in reserve/i.exec(r.detail || '');
     if (r.target_rpe !== undefined && r.target_rpe !== null && r.target_rpe !== '') { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, String(r.target_rpe)), 'coach', 'target_rpe', w), ' of 10'); bits.push(g); }
     else if (rir) { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, rir[1]), 'coach', 'detail', w, 'reps in reserve from the notes'), ' reps in reserve'); bits.push(g); }
     if (N(r.hr_cap) !== null) { const g = el('span', 'td-nw', 'HR about '); g.append(mark(el('span', null, String(N(r.hr_cap))), 'coach', 'hr_cap', w)); bits.push(g); }
     bits.forEach((b, k) => { if (k) p.append(el('span', 'td-dot', ' · ')); p.append(b); }); ft.append(p);
-    if (!r.detail) return [ft];
-    const btn = el('button', 'td-more', 'More info'), pan = el('div', 'td-more-panel'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); pan.hidden = true;
-    pan.append(noteList(r, w));
+    if (!r.detail && !hasSay(r)) return [ft];
+    const btn = el('button', 'td-more', 'More info'), pan = el('div', 'td-more-panel'), nl = noteList(r, w); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); pan.hidden = true;
+    pan.append(nl);
+    if (f) SZC.sizeWire(f, nl, w);
     btn.addEventListener('click', () => { pan.hidden = !pan.hidden; btn.setAttribute('aria-expanded', String(!pan.hidden)); btn.textContent = pan.hidden ? 'More info' : 'Less'; });
     ft.append(btn); return [ft, pan];
   }
@@ -788,7 +782,7 @@
     const f = el('fieldset', 'ck-seg td-sizes'); f.append(el('legend', 'ck-vh', 'Size of ' + noTime(r.title)));
     for (const [k, fl, lab] of [['fallback', 'fallback_minutes', 'Min'], ['nominal', 'minutes', 'Plan'], ['upper', 'upper_minutes', 'Max']]) {
       const v = N(r[fl]), o = el('label', 'ck-seg-opt' + (k === 'nominal' ? ' is-rec' : '')), inp = el('input', 'ck-vh-input');
-      inp.type = 'radio'; inp.name = 't-bound-' + i; inp.checked = k === 'nominal'; inp.disabled = v === null;
+      inp.type = 'radio'; inp.name = 't-bound-' + i; inp.checked = k === (SZC.sizePicks[w] || 'nominal'); inp.disabled = v === null; inp.value = k;
       o.append(inp, lab, v === null ? '' : mark(el('span', 'ck-sub', hmin(v)), 'coach', null, w, 'h:mm of ' + fl)); f.append(o);
     }
     return f;
@@ -797,6 +791,7 @@
     // one readiness (ready.js): Stressed takes today's session off, so the sizes leave and the line under the title says so
     const off = !!state.off && state.sized && !state.multi; $('t-presc-b').hidden = !state.sized || state.multi || off; $('t-presc-s').hidden = !state.sized || off; $('t-workout').classList.toggle('is-off', off);
     for (const inp of document.querySelectorAll('#t-bounds input[type=radio]')) { inp.checked = inp.value === state.bound; inp.closest('.ck-seg-opt').classList.toggle('is-rec', inp.value === state.rec); }
+    { const ln = $('t-pdet').querySelector('.td-notes'); if (ln) ln.cxSize(state.bound); } // the lead's More info follows its size
     for (const k of ['nominal', 'upper', 'fallback']) $('t-b-' + k).hidden = state.usePlan || k !== state.bound || !$('t-b-' + k).textContent.replace('—', '').trim();
     const line = $('t-size'); line.replaceChildren();
     const sp = state.sizePlan, f = { nominal: 'minutes', upper: 'upper_minutes', fallback: 'fallback_minutes' }[state.bound];

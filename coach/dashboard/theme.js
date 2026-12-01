@@ -69,51 +69,7 @@
     const sb = n.querySelector(':scope > .ck-sub'), f = sb && sb.firstChild, P = 'General population · ';
     if (f && f.nodeType === 3 && f.nodeValue.startsWith(P)) { const h = document.createElement('span'); h.className = 'td-sk-base'; h.textContent = P; f.nodeValue = f.nodeValue.slice(P.length); sb.insertBefore(h, f); }
   });
-  // More info by size (Obsidian review, Nov 29, 2026: "More info by Min, Plan, Max"): a later session's More info leads with the
-  // picked size. The coach's words come from the day row (min_say, plan_say, max_say); a lift row without them names its lifts.
-  const SZ = { fallback: ['fallback_minutes', 'Min', 'min_say', 'lifts_busy'], nominal: ['minutes', 'Plan', 'plan_say', 'lifts'], upper: ['upper_minutes', 'Max', 'max_say', ''] };
-  const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m + ' min');
-  const say = (a, r, k) => {
-    const z = SZ[k], v = Number(r[z[0]]); if (r[z[0]] == null || r[z[0]] === '' || !(v > 0)) return null;
-    if (r[z[2]]) return { t: String(r[z[2]]), f: z[2] };
-    if (r.type !== 'strength' || !r.lifts) return null;
-    if (k === 'upper') return { t: hm(v) + ': the Plan lifts, then Time for more on the Lifts tab', f: 'upper_minutes' };
-    const L = String(r[z[3]] || '').split(/[;,\s]+/).filter(Boolean).map((c) => (a.kind('lift_ex').find((x) => x.ex === c) || {}).name).filter(Boolean);
-    return L.length ? { t: hm(v) + ': ' + L.join(', '), f: z[3] } : null;
-  };
-  // More info follows the size (the athlete, Nov 30, 2026: "should be different based off of what is selected ... it's a different
-  // workout"): when the day row has min_say, plan_say, max_say, More info is the picked size's steps (one line each, split on
-  // " · ") and the row's how line, and the coach's detail notes stay out. Without them it is the detail as before, minus
-  // planning notes in brackets that name the athlete. Covers the lead session (#t-bounds, #t-pdet) and later sessions.
-  const kvEl = (k, cls) => { const kv = document.createElement('span'), kk = document.createElement('span'), vv = document.createElement('span');
-    kv.className = 'wk-kv ' + cls; kk.className = 'wk-kv-k'; vv.className = 'wk-kv-v'; kk.textContent = k; kv.append(kk, vv); return [kv, kk, vv]; };
-  const tidy = (nl) => nl.querySelectorAll(':scope > .wk-kv').forEach((kv) => { const v = kv.querySelector('.wk-kv-v'); if (!v || kv.classList.contains('td-size-kv')) return;
-    const t = v.textContent, u = t.replace(/\s*\((?:the athlete|replanned)\b[^)]*\)?/gi, '').trim();
-    if (!u || (/\)$/.test(u) && !/\(/.test(u))) kv.remove(); else if (u !== t) v.textContent = u; });
-  const sayIn = (a, r, nl, f, wh) => {
-    if (nl.dataset.sz) return; nl.dataset.sz = '1'; tidy(nl); if (!Object.keys(SZ).some((k) => say(a, r, k))) return;
-    const own = [...nl.children], own2 = Object.keys(SZ).some((k) => r[SZ[k][2]]); // the coach wrote the sizes: its notes step aside
-    const [kv, kk, vv] = kvEl('', 'td-size-kv'), [hv, , hvv] = kvEl('How', 'td-how-kv'); nl.prepend(kv); if (r.how) { hvv.textContent = String(r.how).split(' · ').join('\n'); kv.after(hv); }
-    for (const x of [vv, hvv]) { x.setAttribute('data-source', 'coach'); x.setAttribute('data-where', wh); } hvv.setAttribute('data-field', 'how'); hv.hidden = !r.how;
-    const upd = () => { const ins = [...f.querySelectorAll('input[type=radio]')], j = ins.findIndex((x) => x.checked), k = Object.keys(SZ)[j < 0 ? 1 : j], s = say(a, r, k); // Min, Plan, Max in sizeBar's order
-      kv.hidden = !s; kk.textContent = SZ[k][1]; vv.textContent = s ? s.t.split(' · ').join('\n') : ''; vv.setAttribute('data-field', s ? s.f : '');
-      if (s && !r[SZ[k][2]]) vv.setAttribute('data-derived', 'lift names from the day row and coach/strength.json'); else vv.removeAttribute('data-derived');
-      own.forEach((x) => { x.hidden = own2 && !!s; }); if (!own2) for (const x of own) { const y = x.querySelector('.wk-kv-k'); if (y && y.textContent === 'Plan') y.textContent = 'When'; } };
-    upd(); f.addEventListener('change', upd);
-  };
-  const rowOf = (a, h) => { const wh = h && h.getAttribute('data-where'); if (!wh || !/^kind=day/.test(wh)) return [null, wh]; const q = new URLSearchParams(wh);
-    return [a.kind('day').find((x) => x.date === q.get('date') && String(x.order) === q.get('order')), wh]; };
-  const sizes = () => {
-    const a = app(); if (!a || !a.kind) return;
-    document.querySelectorAll('#t-workout .td-sizes:not(#t-bounds)').forEach((f) => {
-      let n = f.previousElementSibling; while (n && !n.classList.contains('td-sess-row')) n = n.previousElementSibling;
-      const [r, wh] = rowOf(a, n && n.querySelector('.ck-session-title')); if (!r) return;
-      let p = f.nextElementSibling; while (p && !p.classList.contains('td-more-panel')) p = p.nextElementSibling;
-      const nl = p && p.querySelector('.td-notes'); if (nl) sayIn(a, r, nl, f, wh);
-    });
-    const det = document.getElementById('t-pdet'), bd = document.getElementById('t-bounds'), nl = det && !det.hidden && det.querySelector('.td-notes');
-    if (nl && bd) { const [r, wh] = rowOf(a, document.querySelector('#t-workout .ck-session-title[data-where^="kind=day"]')); if (r) sayIn(a, r, nl, bd, wh); }
-  };
+  // More info by size moved into app.js noteList (6.184.1): drawn with the panel, so it cannot be skipped.
   // Short on time? sits under the lead's sizes and effort (Obsidian review, Nov 29, 2026), not between the two session titles
   const less = () => document.querySelectorAll('#t-planned .td-less').forEach((l) => { const s = document.getElementById('t-presc-s'); if (s && s.parentElement === l.parentElement && l.previousElementSibling !== s) s.after(l); });
   // Watch card, Obsidian (the athlete, review Nov 29, 2026, rounds 15 and 16): a slim amber outlined bar under the check-in, folded to
@@ -184,7 +140,7 @@
       }
     });
   };
-  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); sizes(); less(); watch(); badges(); ribbon(); raceTrack(); }, 50); };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); less(); watch(); badges(); ribbon(); raceTrack(); }, 50); };
   if (window.MutationObserver) new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
   later();
 })();

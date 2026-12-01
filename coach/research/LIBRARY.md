@@ -553,6 +553,12 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: Maximal heart rate in front crawl swimming sat about 7 bpm below running maximum in the same people.
 - Certainty low · Fit moderate · Applied
 
+### IR-48 Lecina et al. 2024: exertional rhabdomyolysis and ultra-trail races, systematic review
+- Muscles 3(3):242–258. https://doi.org/10.3390/muscles3030022 · SR (PRISMA, PROSPERO CRD42024529946), no meta-analysis · ABS (abstract and results read; discussion from a summary only)
+- Finding: 15 studies (20 race datasets), 348 ultra-trail finishers, mean age about 40. Creatine kinase rose steeply in almost every runner, yet only 1 runner (0.28%) was diagnosed with exertional rhabdomyolysis. The authors name downhill eccentric load as the main driver and note that incidence may be underestimated because no standard protocol exists. Named risk factors (from the discussion, summary only): unaccustomed downhill load, poor training, dehydration or overhydration, some non-prescribed drugs.
+- Limits: small descriptive cohorts, mostly fair quality; no prevention trials.
+- Certainty low · Fit moderate · New
+
 ## NU: Nutrition, fueling, hydration and body composition
 
 ### NU-01 Thomas et al. 2016: ACSM/AND/DC joint position on nutrition and athletic performance
@@ -946,6 +952,12 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
   - Gels and drink mix during sessions are a separate, functional category.
 - Certainty moderate · Fit moderate · New
 
+### NU-50 Peos et al. 2021: the ICECAP trial, continuous vs intermittent dieting in trained adults
+- Med Sci Sports Exerc 53(8):1685–1698. https://doi.org/10.1249/MSS.0000000000002636 · RCT · ABS
+- Finding: 61 resistance-trained adults (32 women, mean age 29), 12 weeks of moderate continuous restriction or the same deficit with 1 week at maintenance after every 3 weeks of dieting. End fat mass (15.3 vs 18.0 kg), fat-free mass (56.7 vs 56.7 kg) and body weight did not differ; strength, endurance and resting energy expenditure did not differ. The intermittent group reported less hunger, less desire to eat and more satisfaction.
+- Limits: lifters, not endurance athletes; abstract only.
+- Certainty moderate (one RCT) · Fit moderate · New
+
 ## LO: Physical activity, fitness and longevity
 
 ### LO-01 Bull et al. 2020: WHO guidelines on physical activity
@@ -1097,6 +1109,7 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
   - Unhealthy alcohol use (B).
   - USPSTF membership changed in 2025 to 2026, so grades could shift; recheck at each scan.
   - Scan 2026-11-01: eight new members appointed Sept 17, 2026 (16 total); the panel had not met in over a year and no meeting date is set. No A or B grade has changed. HIV screening and coronary calcium scoring are in draft development; unhealthy alcohol use screening is being finalized (https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/recommendations-in-progress; SEC news, https://www.medicaldaily.com/uspstf-eight-new-members-kennedy-no-meeting-date-478858).
+  - Scan 2026-12-01: the new panel met Nov 19 to 20, 2026; the agenda lists ratification of final recommendations on cervical cancer screening, unhealthy alcohol use screening and counseling, and perinatal depression, plus evidence work on diet and activity counseling for CVD prevention and on CKD, colorectal and lung cancer screening (https://www.uspreventiveservicestaskforce.org/uspstf/node/1324). Final grades not yet posted; recheck the alcohol and colorectal topics next scan.
 - Certainty moderate to high · Fit high · Applied
 
 ### PR-03 2026 ACC/AHA multisociety dyslipidemia guideline (replaces the 2018 cholesterol guideline)
@@ -1109,6 +1122,7 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Eur Heart J, https://doi.org/10.1093/eurheartj/ehac361; J Clin Lipidol, https://doi.org/10.1016/j.jacl.2024.03.001 · consensus
 - Finding: test once in adulthood. 125 nmol/L or more is high risk. Lifestyle barely changes Lp(a); there is no approved lowering drug with proven outcome benefit yet.
 - Scan 2026-11-01: Lp(a)HORIZON (pelacarsen, >8,000 patients with established CVD and high Lp(a)) missed its primary endpoint of major CV events in topline results announced Sept 4, 2026; full data not yet presented (SEC: https://www.tctmd.com/news/lpahorizon-top-line-results-dash-hopes-pelacarsen; https://www.healio.com/news/cardiology/20260908/not-the-results-we-hoped-for-lpalowering-drug-pelacarsen-fails-to-reduce-cv-events). Olpasiran, lepodisiran and zerlasiran outcome trials continue. No change for the athlete: the one-time test still tells them how tightly to manage LDL, blood pressure and the rest.
+- Scan 2026-12-01: full Lp(a)HORIZON results at AHA Scientific Sessions, Nov 7, 2026 (late-breaking abstract 28373; simultaneous NEJM paper, DOI not yet seen) (SEC, AHA newsroom: https://newsroom.heart.org/news/lp-a-horizon-trial-lp-a-fell-by-78-but-cardiovascular-outcomes-unexpectedly-neutral): 8,323 patients with established CVD and Lp(a) of 70 mg/dL or more; pelacarsen cut Lp(a) by 78% but did not change major CV events. Lowering Lp(a) with this drug did not prevent events, so Lp(a) stays a risk marker, not a treatment target. No change for the athlete: one-time test, manage everything else tighter if high.
 - Certainty moderate · Fit high · Applied
 
 ### PR-05 Riebe et al. 2015: ACSM pre-participation screening

@@ -12,6 +12,8 @@ before testing (6 failed runs in a week). Each failure emailed the athlete. This
      lvdismiss.js and lvseen.js; the plain build gets livedata.js. About 3 minutes. Red stops the push like the suite.
      Why: savesweep sat red on main from at least Nov 23, 2026 (the trail switch showed no chip) and nothing ran it.
      No node or no harness packages here: it prints SKIPPED with the reason and does not block;
+  3b. when the commits change coach/week.json, every session row keeps its Min, Plan and Max More info texts
+     (key_check.size_text_problems, 6.184.1); missing ones stop the push like a red test;
   4. green: push (3 tries, rebasing between them). Red: push to a hold/<UTC time> branch instead, print HELD and exit 2.
      A held push never reaches main and is never a message to the athlete: the nightly fixer (TASK-PROMPT-loop.md step 2)
      finds hold/ branches, fixes the cause and merges it, the same as any red test.
@@ -55,6 +57,17 @@ def needs_tests(rows):
     return any(st == "A" or not frozen.is_live(p) for st, p in rows)
 
 
+def plan_text_problems(rows):
+    """6.184.1: a push that changes coach/week.json must leave every session's Min, Plan and Max More info text in place
+    (key_check.size_text_problems). Dec 1, 2026: More info showed the Plan notes for every pick; a thread that rewrites the
+    plan later is held to the same rule as the morning run."""
+    if not any(p == "coach/week.json" and st != "D" for st, p in rows):
+        return []
+    sys.path.insert(0, os.path.join(ROOT, "coach", "tools"))
+    import key_check
+    return key_check.size_text_problems(key_check._load("coach/week.json"))
+
+
 def run_tests():
     r = subprocess.run([sys.executable, os.path.join("coach", "tests", "live_guard.py")], cwd=ROOT,
                        capture_output=True, text=True)
@@ -63,7 +76,7 @@ def run_tests():
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
-PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"))
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"))
 
 
 def page_files(rows):
@@ -145,6 +158,17 @@ def main(argv=None):
             print(f"HELD: tests red, pushed to {hold} for the nightly fixer, main untouched" if pushed
                   else f"FAILED: tests red and the hold push failed too ({err})")
             return 2 if pushed else 1
+    plan = plan_text_problems(rows)
+    if plan:
+        print("\n".join(plan))
+        if a.check or not to_main:
+            print("FAILED: week.json session rows lack their More info texts; fix before pushing")
+            return 1
+        hold = "hold/" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
+        pushed, err = push(hold)
+        print(f"HELD: week.json More info texts missing, pushed to {hold} for the nightly fixer, main untouched" if pushed
+              else f"FAILED: week.json texts missing and the hold push failed too ({err})")
+        return 2 if pushed else 1
     if page_files(rows):
         ok, text = run_page_checks()
         if ok is None:

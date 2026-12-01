@@ -200,3 +200,41 @@ class TestLegsEveryWeek(unittest.TestCase):
     def test_weeks_before_the_rule_are_kept(self):
         rows = [{"kind": "week", "week_start": "2026-11-23"}, self.lift("2026-11-26", "1b")]
         self.assertEqual(key_check.legs_problems(rows, self.LEGS), [])
+
+
+class SizeTexts(unittest.TestCase):
+    """More info follows Min, Plan and Max (the athlete, Dec 1, 2026: "These still arent changing the more info data when toggling
+    min/plan/max"): every session row of a written week carries each offered size's own text and a how line, with no planning
+    notes; safe_push.py holds a week.json push that drops them."""
+    RIDE = {"kind": "day", "date": "2026-12-01", "order": 1, "type": "bike", "title": "Peloton Power Zone Endurance 45",
+            "minutes": 45, "fallback_minutes": 30, "upper_minutes": 60, "min_say": "30 min Low Impact class",
+            "plan_say": "45 min Power Zone Endurance class", "max_say": "45 min Power Zone class", "how": "By heart rate, not watts"}
+
+    def test_full_row_passes(self):
+        self.assertEqual(key_check.size_text_problems([dict(self.RIDE)]), [])
+
+    def test_missing_size_text_fails(self):
+        r = dict(self.RIDE); del r["max_say"]
+        p = key_check.size_text_problems([r])
+        self.assertEqual(len(p), 1); self.assertIn("max_say (Max)", p[0])
+
+    def test_zero_minute_size_needs_no_text(self):
+        r = dict(self.RIDE, type="strength", fallback_minutes=0); del r["min_say"]
+        self.assertEqual(key_check.size_text_problems([r]), [])
+
+    def test_missing_how_fails(self):
+        r = dict(self.RIDE); del r["how"]
+        self.assertIn("how", key_check.size_text_problems([r])[0])
+
+    def test_planning_note_fails(self):
+        r = dict(self.RIDE, plan_say="Hotel Peloton class (the athlete, Nov 30: base hotel rides on Peloton)")
+        self.assertTrue(any("planning note" in x for x in key_check.size_text_problems([r])))
+
+    def test_rest_pencilled_and_older_rows_are_left(self):
+        rest = {"kind": "day", "date": "2026-12-03", "type": "rest", "title": "Rest", "minutes": 0}
+        old = dict(self.RIDE, date="2026-11-30"); del old["min_say"]
+        pen = dict(self.RIDE, date="2026-12-08"); del pen["plan_say"]
+        rows = [{"kind": "week", "week_start": "2026-12-07", "status": "pencilled"}, rest, old, pen]
+        self.assertEqual(key_check.size_text_problems(rows), [])
+        rows[0].pop("status")
+        self.assertEqual(len(key_check.size_text_problems(rows)), 1)

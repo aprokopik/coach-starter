@@ -34,7 +34,7 @@
     if (r.type !== 'rest' && N(r.pillar) !== null) bits.push(['Key ', mark(el('span', null, String(N(r.pillar))), 'coach', 'pillar', w), ' of 3']);
     if (r.type === 'rest') bits.push(['Rest day']);
     box.append(...subLine(bits));
-    if (r.type !== 'rest') box.append(sizeBar(r, w, 'dp' + i), ...sessFoot(r, w));
+    if (r.type !== 'rest') { const f = sizeBar(r, w, 'dp' + i); box.append(f, ...sessFoot(r, w, f)); }
     return box;
   }
   function dayBody(d) {

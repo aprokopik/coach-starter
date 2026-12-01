@@ -197,6 +197,46 @@ def problems(plan_rows, week_rows, target=0):
     return out
 
 
+# More info follows the Min, Plan or Max pick (the athlete, Nov 30, 2026: "it's a different workout"; Dec 1: "These still arent
+# changing the more info data when toggling min/plan/max"). The page shows the picked size's own text, so every session row of
+# a written week (not a pencilled one) from SAY_RULE_FROM carries min_say, plan_say and max_say for each size it offers
+# (fallback_minutes, minutes, upper_minutes over 0) and a `how` line, with no planning notes in them: no replan
+# stamps, no dates (the athlete, Dec 1: the "Detail: the athlete, Nov 30 ..." line should never show). Any thread that edits week.json is
+# held to it: safe_push.py runs this check on every push that changes the week.
+SAY_RULE_FROM = date(2026, 12, 1)
+SAY_SIZES = (("fallback_minutes", "min_say", "Min"), ("minutes", "plan_say", "Plan"), ("upper_minutes", "max_say", "Max"))
+SAY_NOTE = re.compile(r"\b(?:replanned|pencilled)\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b", re.I)
+
+
+def _mins(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def size_text_problems(week_rows):
+    """Each size a session offers has its own More info text (min_say, plan_say, max_say) and a how line, free of planning notes."""
+    pencilled = {r["week_start"] for r in week_rows if r.get("kind") == "week" and r.get("status") == "pencilled" and r.get("week_start")}
+    out = []
+    for r in week_rows:
+        if r.get("kind") != "day" or not r.get("date") or r.get("type") == "rest" or d(r["date"]) < SAY_RULE_FROM:
+            continue
+        if monday(d(r["date"])).isoformat() in pencilled:
+            continue
+        where = f"{r['date']} {r.get('title')!r}"
+        miss = [f"{say} ({lab})" for mins, say, lab in SAY_SIZES if _mins(r.get(mins)) > 0 and not str(r.get(say) or "").strip()]
+        if miss:
+            out.append(f"{where}: More info needs {', '.join(miss)}: the workout steps for that size, joined by ' · '")
+        if not str(r.get("how") or "").strip():
+            out.append(f"{where}: More info needs how: up to three short tips that hold for every size")
+        for f in ("min_say", "plan_say", "max_say", "how"):
+            m = SAY_NOTE.search(str(r.get(f) or ""))
+            if m:
+                out.append(f"{where}: {f} holds a planning note ({m.group(0)!r}); replans and dates stay in detail")
+    return out
+
+
 def brief_problems(brief_rows, target):
     """The block brief's lift goal is the routine's per_week times the block's full weeks (one home: strength.json)."""
     out = []
@@ -230,6 +270,7 @@ def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
     probs += legs_problems(_load("coach/week.json"), leg_slots())
+    probs += size_text_problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})
