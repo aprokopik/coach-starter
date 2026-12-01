@@ -190,6 +190,30 @@
   {
    "id": "lift_other",
    "status": "alpha"
+  },
+  {
+   "id": "obsidian_look",
+   "status": "beta"
+  },
+  {
+   "id": "lifts_obsidian",
+   "status": "beta"
+  },
+  {
+   "id": "next_race_track",
+   "status": "beta"
+  },
+  {
+   "id": "fitness_top",
+   "status": "beta"
+  },
+  {
+   "id": "more_info_by_size",
+   "status": "beta"
+  },
+  {
+   "id": "focus_cards",
+   "status": "beta"
   }
  ]
 }
