@@ -230,6 +230,10 @@
   {
    "id": "week_circles",
    "status": "alpha"
+  },
+  {
+   "id": "strength_any_lift",
+   "status": "beta"
   }
  ]
 }

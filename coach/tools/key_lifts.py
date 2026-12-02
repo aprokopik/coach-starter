@@ -240,9 +240,13 @@ SLOTS = (("lift_squat", "squat", "Squat", ((None, ""),)),
          ("lift_hinge", "hinge", "Hinge", ((None, ""),)),
          ("lift_pull", "pull", "Pull", (("vertical", "Vertical"), ("horizontal", "Horizontal"))),
          ("lift_push", "push", "Push", (("horizontal", "Horizontal"), ("vertical", "Vertical"))))
-NONE_WORD = {("pull", "vertical"): "No pull-up or pulldown in your routine", ("pull", "horizontal"): "No row in your routine",
-             ("push", "vertical"): "No overhead press in your routine", ("push", "horizontal"): "No bench or push-up in your routine",
-             ("squat", None): "No squat in your routine", ("hinge", None): "No hinge in your routine"}
+NONE_WORD = {("pull", "vertical"): "No pull-up or pulldown logged yet", ("pull", "horizontal"): "No row logged yet",
+             ("push", "vertical"): "No overhead press logged yet", ("push", "horizontal"): "No bench or push-up logged yet",
+             ("squat", None): "No squat logged yet", ("hinge", None): "No hinge logged yet"}
+
+
+def _merge(L, r):
+    return {**L, **{k: v for k, v in (r or {}).items() if v not in (None, "")}, "name": L.get("name") or (r or {}).get("name") or L.get("id")}
 
 
 def slot_lift(strength_rows, exercises, pattern, plane=None):
@@ -252,12 +256,54 @@ def slot_lift(strength_rows, exercises, pattern, plane=None):
         L = lib.get(r.get("id")) or {}
         if L.get("pattern") != pattern or (plane and L.get("plane") != plane):
             continue
-        return {**L, **{k: v for k, v in r.items() if v not in (None, "")}, "name": L.get("name") or r.get("name") or r.get("id")}
+        return _merge(L, r)
     return None
 
 
-def slot_figures(strength_rows, exercises, log_rows, g, bw, age):
-    """{tile key: figure} for the four slots. Flat fields s1_* and s2_* carry each row (the page reads nested fields as text).
+def slot_candidates(strength_rows, exercises, log_rows, pattern, plane=None):
+    """[(exercise, sessions)] for EVERY library exercise in this pattern (and plane) with sets on record, routine or not
+    (the athlete, Dec 2, 2026: "I don't want this card to look at only my core lift. It should look at any lifts."). A routine
+    exercise keeps its routine fields (rep range, step) merged over the library row."""
+    rout = {r.get("id"): r for r in strength_rows or [] if r.get("kind") == "lift_ex"}
+    out = []
+    for L in exercises or []:
+        if not L.get("id") or L.get("pattern") != pattern or (plane and L.get("plane") != plane):
+            continue
+        ss = sessions(log_rows, L["id"])
+        if ss:
+            out.append((_merge(L, rout.get(L["id"])), ss))
+    return out
+
+
+def _stage1(r):
+    """A row's place among everyone (stage 1), so lifts on different stages compare on one scale."""
+    p = r.get("pctl1") if r.get("stage") == 2 else r.get("pctl")
+    return p if p is not None else -1.0
+
+
+def slot_pick(cands, g, bw, age, word, today=None):
+    """(exercise, row) for the strongest recent lift among the candidates: only lifts with a session in the last
+    strength_norms.WINDOW_DAYS (the stages' 28 day grace) count, else the most recently logged one; among those, the
+    highest place among everyone, then the latest session. None with no candidates. Pure."""
+    import strength_norms as sn
+    if not cands:
+        return None
+    last = {id(ex): max(ss) for ex, ss in cands}
+    ref = today or max(last.values())
+    recent = [c for c in cands if (ref - last[id(c[0])]).days <= sn.WINDOW_DAYS] or [max(cands, key=lambda c: last[id(c[0])])]
+    rows = [(ex, sn.row(ex, ss, g, bw, age, word), last[id(ex)]) for ex, ss in recent]
+    ex, r, _d = max(rows, key=lambda t: (_stage1(t[1]), t[2]))
+    return ex, r
+
+
+def slot_figures(strength_rows, exercises, log_rows, g, bw, age, today=None, pins=None, keeps=None):
+    """{tile key: figure} for the four slots. Each row reads the strongest recent set of ANY logged exercise in its pattern
+    and plane (slot_pick); with nothing logged, the routine's lift says what to log. pins {tile key: {plane or "main": exercise
+    id}} (fitness_layout.json field pin, chosen on the tile) holds a row to one lift; it never switches by itself, and when
+    another logged lift in that slot now places higher the row carries s<i>_stronger (its name) and s<i>_stronger_id so the
+    card can ask to switch (the athlete, Dec 2, 2026), unless keeps {tile key: {plane or "main": exercise id}} says the athlete
+    already chose to keep the pick over that lift. s<i>_opts lists every logged lift of the slot, strongest first, for the picker:
+    "id|name|level" joined by ";". Flat fields s1_* and s2_* carry each row (the page reads nested fields as text).
     The figure's own level, pct and next are the first row's, so the ladder and the closest-to-a-level card keep working."""
     import strength_norms as sn
     import vo2_norms
@@ -266,13 +312,33 @@ def slot_figures(strength_rows, exercises, log_rows, g, bw, age):
         f = {"name": title, "slot": pat, "what": f"Your best {title.lower()} set as a level among adults your sex, age and body weight; the steps fill as reps climb toward the next level."}
         any_row = False
         for i, (plane, word) in enumerate(planes, 1):
-            ex = slot_lift(strength_rows, exercises, pat, plane)
+            cands = slot_candidates(strength_rows, exercises, log_rows, pat, plane)
+            pick = slot_pick(cands, g, bw, age, word, today)
+            pin = ((pins or {}).get(key) or {}).get(plane or "main")
+            pinned = next(((ex, ss) for ex, ss in cands if ex.get("id") == pin), None)
+            extra = {}
+            if pin:
+                lib = next((L for L in exercises or [] if L.get("id") == pin), None)
+                if pinned or lib:
+                    pex = pinned[0] if pinned else _merge(lib, None)
+                    prow = sn.row(pex, pinned[1] if pinned else {}, g, bw, age, word)
+                    extra = {"pinned": 1}
+                    kept = ((keeps or {}).get(key) or {}).get(plane or "main")
+                    if pick and pick[0].get("id") not in (pin, kept) and _stage1(pick[1]) > _stage1(prow):
+                        extra.update({"stronger": pick[0].get("name"), "stronger_id": pick[0].get("id"), "stronger_level": pick[1].get("level", "")})
+                    pick = (pex, prow)
+            if len(cands) > 1 or pin:
+                ranked = sorted(((ex, sn.row(ex, ss, g, bw, age, word)) for ex, ss in cands), key=lambda t: -_stage1(t[1]))
+                extra["opts"] = ";".join(f"{ex.get('id')}|{ex.get('name')}|{r.get('level', '')}" for ex, r in ranked)
+            ex = pick[0] if pick else slot_lift(strength_rows, exercises, pat, plane)
             if not ex:
-                r = {"ex": NONE_WORD.get((pat, plane), "Not in your routine"), "plane": word, "level": "", "why": "Add one to your routine to place it", "none": 1}
+                what = f"{word.lower()} {pat}" if plane else pat
+                r = {"ex": NONE_WORD.get((pat, plane), "Nothing logged yet"), "plane": word, "level": "", "why": f"Log any {what} on the Lifts tab to place it", "none": 1}
             else:
                 any_row = True
-                r = sn.row(ex, sessions(log_rows, ex.get("id")), g, bw, age, word)
-                r["id"] = ex.get("id")  # the lift_hist row the opened panel draws its chart from (the athlete, Nov 16, 2026, "Both")
+                r = dict(pick[1]) if pick else sn.row(ex, {}, g, bw, age, word)
+                r["id"] = ex.get("id")
+            r.update(extra)  # the lift_hist row the opened panel draws its chart from (the athlete, Nov 16, 2026, "Both")
             for k, v in r.items():
                 f[f"s{i}_{k}"] = v
         f["s_n"] = len(planes)

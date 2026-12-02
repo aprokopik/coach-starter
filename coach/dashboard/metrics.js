@@ -162,7 +162,7 @@
     if (ev) m = { ...m, [sl + '_level']: m[sl + '_level1'], [sl + '_next']: '', ladder_label: String(m.ladder_label || '').replace('people who lift', 'everyone') };
     if (sl && m[sl + '_plane']) m = { ...m, name: `${m.name} · ${m[sl + '_plane']}`, level: m[sl + '_level'] || '', next: m[sl + '_next'] || m[sl + '_why'] || '', fld: { next: m[sl + '_next'] ? sl + '_next' : sl + '_why' } }; // one plane's own level (nested readings)
     const p = el('div', 'ft-expand mx-unlock mx-ladder'); p.id = 'mx-ladder'; if (m.ladder === 'reps') p.dataset.sport = CX.sportTok(m.sport); // the rep boxes take the tile's sport colour p.setAttribute('role', 'region'); p.setAttribute('aria-label', 'Levels for ' + m.name);
-    p.append(el('h3', 'ck-h3', m.name)); if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } p.append(ladderBody(m));
+    p.append(el('h3', 'ck-h3', m.name)); if (sl) { const lp = liftPinBox(m, sl); if (lp) p.append(lp); } if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } p.append(ladderBody(m));
     // a habit that had its own chart keeps it inside the panel (Consistency, the training days per week bars; 6.47.0, back from 6.40.0)
     const A = CX.app || {}; const mk = A.kind ? A.kind('marker').find((x) => x.key === m.key && x.chart) : null;
     if (mk && A.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '170px'); box.dataset.source = 'coach'; p.append(box);
@@ -171,6 +171,50 @@
     const lid = sl && m[sl + '_id'];
     if (lid && CX.liftChart) { const ch = CX.liftChart(lid); if (ch) { const kv = p.querySelector('.ft-kv'); const h = el('h4', 'ck-h3 mx-lifth', `${m[sl + '_ex']} over time`); if (kv) kv.after(h, ch); else p.append(h, ch); } }
     return p;
+  }
+  // Which lift a Strength row tracks (the athlete, Dec 2, 2026: "It should look at any lifts ... A user can be prompted to select
+  // specific lifts that they want tracked ... or you can prompt a user when a new lift enters"). The coach reads every logged
+  // lift of the slot (key_lifts.slot_pick) and sends them as <slot>_opts "id|name|level;...", strongest first. Lift this
+  // tracks (a dropdown, the athlete Dec 2, 2026; options rendered coach-runs/lift-pin-dec2/): Automatic, or one lift held until changed. A held lift
+  // never switches by itself: when another places higher the coach sends <slot>_stronger and this asks. Saved as
+  // lift_pin/<tile>-<plane> {key, plane, pin_ex, keep, saved_at}; `catalog.py ingest` writes it to fitness_layout.json and the
+  // next coach update redraws the row.
+  const liftPins = {}; // doc id -> {pin_ex, keep, saved_at, err}
+  function savePin(m, sl, ex, keep) {
+    const plane = String(m[sl + '_plane'] || '').toLowerCase() || 'main'; const id = `${m.key}-${plane}`; const at = new Date().toISOString();
+    liftPins[id] = { pin_ex: ex, keep: keep || '', saved_at: at };
+    if (!db) { liftPins[id].err = 'Not saved: this view cannot save. Open the dashboard from your Claude app.'; rerender(); return; }
+    db.doc('lift_pin/' + id).set({ key: m.key, plane, pin_ex: ex, keep: keep || '', saved_at: at }).catch((e) => { liftPins[id].err = `Not saved (${e && e.code ? e.code : 'error'}). Try again.`; rerender(); });
+    rerender();
+  }
+  function liftPinBox(m, sl) {
+    const { mark } = CX.ck; const f = (k) => m[`${sl}_${k}`];
+    const opts = String(f('opts') || '').split(';').filter(Boolean).map((x) => { const [id, name, level] = x.split('|'); return { id, name, level }; });
+    const plane = String(f('plane') || '').toLowerCase() || 'main'; const mine = liftPins[`${m.key}-${plane}`];
+    const pinned = mine ? (mine.pin_ex === 'auto' ? '' : mine.pin_ex) : (has(f('pinned')) ? f('id') : '');
+    const wrap = el('div', 'mx-liftpin'); let any = false;
+    if (has(f('stronger')) && !(mine && (mine.keep === f('stronger_id') || mine.pin_ex === f('stronger_id') || mine.pin_ex === 'auto'))) {
+      const b = el('div', 'mx-pinask'); b.append(mark(el('b', null, `${f('stronger')} now places higher`), 'coach', sl + '_stronger', mw(m)));
+      b.append(el('p', 'ck-sub', `${f('stronger_level') || 'Higher'}, against ${f('level') || 'not placed'} for ${f('ex')}, the lift you picked.`));
+      const row = el('div', 'mx-pinbtns'); const go = el('button', 'ck-btn ck-btn--primary', `Track ${f('stronger')}`); go.type = 'button'; go.addEventListener('click', () => savePin(m, sl, f('stronger_id')));
+      const keep = el('button', 'ck-btn ck-btn--secondary', `Keep ${f('ex')}`); keep.type = 'button'; keep.addEventListener('click', () => savePin(m, sl, f('id'), f('stronger_id')));
+      row.append(go, keep); b.append(row); wrap.append(b); any = true;
+    }
+    if (opts.length > 1 || pinned) {
+      // one folded line with a dropdown (the athlete, Dec 2, 2026: "Its possible this list is long, should be a drop down? Or something
+      // capable of handling a longer list without being too intrusive in default state"); the phone shows its own picker
+      const row = el('label', 'mx-pinrow'); row.append(el('span', 'ck-sub', 'Lift this tracks'));
+      const sel = el('select', 'mx-pinsel'); const auto = opts[0];
+      const add = (id, txt, on) => { const o = el('option', null, txt); o.value = id; o.selected = on; sel.append(o); };
+      add('auto', `Automatic${auto ? ': ' + auto.name : ''}`, !pinned);
+      for (const o of opts) add(o.id, `${o.name} · ${o.level || 'Not placed'}`, pinned === o.id);
+      if (pinned && !opts.some((o) => o.id === pinned)) add(pinned, `${f('ex')} · Not logged yet`, true);
+      sel.addEventListener('change', () => savePin(m, sl, sel.value));
+      row.append(sel); mark(row, 'coach', sl + '_opts', mw(m)); wrap.append(row); any = true;
+    }
+    if (mine && mine.err) { wrap.append(el('p', 'ck-note', mine.err)); any = true; }
+    else if (mine && (mine.pin_ex === 'auto' ? has(f('pinned')) : mine.pin_ex !== f('id'))) { wrap.append(el('p', 'ck-note', 'Saved. The coach switches this row at its next update.')); any = true; }
+    return any ? wrap : null;
   }
   const alpha = (id) => !!(CX.app && CX.app.kind && CX.app.kind('alpha').some((x) => x.id === id));
   // alpha strength_levels (the athlete, Nov 16, 2026): Squat, Hinge, Pull and Push slots, each row with its exercise, best set, stage
@@ -200,6 +244,7 @@
           b.append(bar);
         }
         if (f('next')) b.append(mark(el('span', 'ck-sub ft-subl', f('next')), 'coach', F('next'), w));
+        if (f('stronger')) b.append(mark(el('span', 'ft-chip ft-subl', 'Stronger lift logged'), 'coach', F('stronger'), w)); // the ask itself is in the opened panel (liftPinBox)
         said.push(`${f('plane') ? f('plane') + ' ' : ''}${f('ex')} ${f('value') || ''}, level ${f('level')}`);
       } else {
         if (f('why')) b.append(mark(el('span', 'ck-sub ft-subl', f('why')), 'coach', F('why'), w));
@@ -626,6 +671,7 @@
       (async () => { if (db) { try { const d = await db.doc('metric_order/groups').get(); const v = d && d.exists ? d.data() : null; const o = v && (Array.isArray(v.order) ? v.order : arr(v.order)); if (o && o.length) order = o.map(String); } catch (e) { /* no order saved */ } } })(),
       (async () => { if (db) { try { const d = await db.doc('metric_order/cards').get(); const v = d && d.exists ? d.data() : null; let c = v && v.cards; if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { c = null; } } if (c && typeof c === 'object') { cards = {}; for (const g of Object.keys(c)) { const l = Array.isArray(c[g]) ? c[g] : arr(c[g]); if (l && l.length) cards[g] = l.map(String); } } } catch (e) { /* no card order saved */ } } })(),
       (async () => { if (db) { try { const q = await db.collection('metric_compare').get(); for (const d of q.docs) if (d.exists) { const v = d.data(); if (v && v.compare) { scaleSaved[d.id] = { id: String(v.compare), at: String(v.saved_at || '') }; sc += 1; } } } catch (e) { /* no scale choices yet */ } } })(),
+      (async () => { if (db) { try { const q = await db.collection('lift_pin').get(); for (const d of q.docs) if (d.exists) { const v = d.data(); if (v && v.pin_ex) { liftPins[d.id] = { pin_ex: String(v.pin_ex), keep: String(v.keep || ''), saved_at: String(v.saved_at || '') }; sc += 1; } } } catch (e) { /* no lift picks yet */ } } })(),
       (async () => { if (db) { try { const d = await db.doc('seen/levelups').get(); const v = d && d.exists ? d.data() : null; const ids = v && (Array.isArray(v.ids) ? v.ids : arr(v.ids)); if (ids && ids.length) { lvShared = [...new Set([...lvShared, ...ids.map(String)])]; lv = ids.length; } } catch (e) { /* nothing seen yet */ } } })(),
     ]);
     loaded = true; if (picks.size || order || sc || lv || Object.keys(cards).length) rerender();

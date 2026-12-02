@@ -14,7 +14,7 @@ The athlete's own choice of tiles is coach/fitness_layout.json. This tool joins 
 build_dashboard.py calls rows() and publishes cat_cat, cat_input and cat_metric rows; the page file metrics.js draws
 the locked tiles and the Add a metric list from them.
 
-ingest: <list.json> is the ArtifactData list of the dashboard's `metric_pick`, `metric_request`, `metric_order` and `metric_compare` collections
+ingest: <list.json> is the ArtifactData list of the dashboard's `metric_pick`, `metric_request`, `metric_order`, `metric_compare` and `lift_pin` collections
 (either or both; a list of documents, each with an id). metric_pick/<key> {key, on, saved_at}: on adds the metric
 to fitness_layout.json (in the group that already holds its category, else a new group named for the category), off
 removes it. metric_request/<id> {text, saved_at}: appended to coach/metric_requests.csv for the coach to raise as a
@@ -381,7 +381,8 @@ def rows(root=".", today=None):
     if alpha.on("strength_levels", os.path.join(root, "coach", "ops", "alpha.json")):
         # alpha strength_levels (the athlete, Nov 16, 2026): every slot is a percentile level among everyone, then people who lift
         # (strength_norms.py); push and pull have a vertical and a horizontal row each
-        for key, f in key_lifts.slot_figures(srows, exlib, slog, grp, bw, age).items():
+        for key, f in key_lifts.slot_figures(srows, exlib, slog, grp, bw, age, today, pins={r.get('key'): r.get('pin') for r in layout.get('rows', []) if r.get('pin')},
+                                                keeps={r.get('key'): r.get('pin_keep') for r in layout.get('rows', []) if r.get('pin_keep')}).items():
             fig[key] = f
     lifts = (read_json(os.path.join(root, LIFTS), {}) or {}).get("rows", [])
     lev = ladders.levels(cat, profile, acts, lifts, summ, plan_on_record(root), (read_json(os.path.join(root, RACES), {}) or {}).get("rows", []), today, fig, train_days=manual_training_days(root), walker=ladders.walks_are_training(root),
@@ -476,17 +477,50 @@ def apply_compares(layout, compares):
     return changed
 
 
+def apply_pins(layout, pins):
+    """Write the Strength tiles' lift choices (lift_pin/<tile>-<plane> documents {key, plane, pin_ex, keep, saved_at}, oldest
+    first) onto the tiles' layout rows in place: field pin {plane or "main": exercise id}, the only home of that choice, and
+    pin_keep {plane: exercise id} when the athlete chose Keep over a stronger lift (no more asking about it); pin_ex "auto"
+    clears both, so the row goes back to the strongest recent lift. Returns what changed."""
+    changed = []
+    for d in pins:
+        for r in layout.get("rows", []):
+            if r.get("kind") == "fit_kpi" and r.get("key") == str(d["key"]):
+                plane, ex, keep = str(d.get("plane") or "main"), str(d["pin_ex"]), str(d.get("keep") or "")
+                cur, kp = dict(r.get("pin") or {}), dict(r.get("pin_keep") or {})
+                was = (cur.get(plane), kp.get(plane))
+                if ex == "auto":
+                    cur.pop(plane, None)
+                    kp.pop(plane, None)
+                else:
+                    if cur.get(plane) != ex:
+                        kp.pop(plane, None)  # a new pick asks again about any stronger lift
+                    cur[plane] = ex
+                    if keep:
+                        kp[plane] = keep  # "Keep": no more asking about that lift
+                if (cur.get(plane), kp.get(plane)) == was:
+                    continue
+                for f, v in (("pin", cur), ("pin_keep", kp)):
+                    r.pop(f, None)
+                    if v:
+                        r[f] = v
+                changed.append(f"{r['key']} {plane} tracks {ex}" + (f", keeps it over {keep}" if keep else ""))
+    return changed
+
+
 def cmd_ingest(path, root="."):
     docs = docs_of(read_json(path, []))
     picks = [d for d in docs if "on" in d]
     compares = sorted((d for d in docs if d.get("compare") and d.get("key")), key=lambda d: str(d.get("saved_at") or ""))
+    pins = sorted((d for d in docs if d.get("pin_ex") and d.get("key")), key=lambda d: str(d.get("saved_at") or ""))
     orders = sorted((d for d in docs if isinstance(d.get("order"), list)), key=lambda d: str(d.get("saved_at") or ""))
-    reqs = [d for d in docs if "text" in d and "on" not in d and "order" not in d and "compare" not in d]
+    reqs = [d for d in docs if "text" in d and "on" not in d and "order" not in d and "compare" not in d and "pin_ex" not in d]
     cat = load(root)
     lp = os.path.join(root, LAYOUT)
     layout = read_json(lp, {"rows": []})
     layout, changed = apply_picks(cat, layout, picks)
     changed += apply_compares(layout, compares)
+    changed += apply_pins(layout, pins)
     if orders:
         layout, moved = apply_order(layout, [str(k) for k in orders[-1]["order"]])
         if moved:
