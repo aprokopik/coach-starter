@@ -252,9 +252,24 @@
     return { ...m, ex: [...m.ex.map((e) => (dp.extra.includes(e.ex) ? { ...e, extra_time: true } : e)), ...add],
       blocks: add.length ? [...m.blocks, { block: 'X', order: 99, label: 'Extra time', note: 'after the plan', routine: m.routine.routine }] : m.blocks };
   }
-  // the lifts the minutes can use: today's plan, plus the coach's extras once the minutes pass the planned time
-  const dayPool = (m, dp, mins) => m.ex.filter((e) => (mfy ? mfy.ex.includes(e.ex) : !dp || !dp.full.length || dp.full.includes(e.ex)
-    || (e.extra_time && mins > (N(dp.r.minutes) || 0) && kindHas(dp, e.ex))));
+  // the lifts the minutes can use: today's plan, plus the coach's extras once the minutes pass the planned time, only the
+  // picked kind's (6.187.2; the athlete, Dec 2, 2026: "bike leg and running leg are actually the same workout": on a full routine
+  // day, no `lifts`, every extra of every kind passed as part of the plan, so all three kinds listed the same lifts)
+  const dayPool = (m, dp, mins) => m.ex.filter((e) => (mfy ? mfy.ex.includes(e.ex) : !dp ? true
+    : e.extra_time && !dp.full.includes(e.ex) ? mins > (N(dp.r.minutes) || 0) && kindHas(dp, e.ex) : !dp.full.length || dp.full.includes(e.ex)));
+  // a rebuild keeps the tapped control where it was on screen (6.187.2; the athlete, Dec 2, 2026: "selecting seems to jump the screen
+  // upward"): build() empties the list first, so the page shrinks and the browser pulls it up; this puts the same control back
+  // under the finger, in the window or the scrolling box that holds it, for a few frames while the page settles
+  // The kinds' lists differ in length, so the Time for more box keeps its tallest height while the switch is used: a shorter
+  // list at the foot of the page would otherwise shrink the page and pull it down
+  function holdSpot(sel, i, redraw) {
+    const o = document.querySelectorAll(sel)[i], top = o ? o.getBoundingClientRect().top : null, ob = o && o.closest('.lx-more'), r0 = ob && ob.querySelector('.lx-more3'), h = r0 ? r0.offsetHeight : 0; redraw();
+    { const nb = document.querySelectorAll(sel)[i], b = nb && nb.closest('.lx-more'), r = b && b.querySelector('.lx-more3'); if (r && h > r.offsetHeight) { r.style.minHeight = h + 'px'; r.style.alignContent = 'start'; } }
+    const box = (n) => { for (let e = n.parentElement; e; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; return document.scrollingElement; };
+    const put = () => { const n = document.querySelectorAll(sel)[i]; if (!n || top == null) return n; const d = n.getBoundingClientRect().top - top; if (Math.abs(d) > 2) box(n).scrollTop += d; return n; };
+    const n = put(); if (n) n.focus({ preventScroll: true });
+    const end = performance.now() + 600, again = () => { put(); if (performance.now() < end) requestAnimationFrame(again); }; requestAnimationFrame(again);
+  }
   const kindHas = (dp, c) => !dp.kinds || dp.kinds.length < 2 || (dp.kinds[xKind] || dp.kinds[0]).codes.includes(c);
   // Minus and plus (alpha lift_time; the athlete, Nov 16, 2026, option 1C): the minutes rebuild the session. About 1.25 min a set
   // (1.75 per side) and 2 to set up. Over time: extras go first (not loaded, not in the busy version), then the busy-version
@@ -543,7 +558,7 @@
     if (dp && dp.kinds && dp.kinds.length > 1) { // the kind switch: every + button below changes with it
       const sw = el('div', 'lx-xsw'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'What to add');
       dp.kinds.forEach((k, i) => { const b = el('button', null, k.name || 'Mix'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === xKind));
-        b.addEventListener('click', () => { if (i === xKind) return; flush(); xKind = i; build(m); const nb = document.querySelectorAll('#l-ex .lx-xsw button')[i]; if (nb) nb.focus(); }); sw.append(b); });
+        b.addEventListener('click', () => { if (i === xKind) return; flush(); xKind = i; holdSpot('#l-ex .lx-xsw button', i, () => build(m)); }); sw.append(b); });
       box.append(sw);
     }
     const row = el('div', 'lx-more3');
@@ -1154,7 +1169,9 @@
   $('l-save').addEventListener('click', () => persist(true));
   $('l-ex').addEventListener('input', edited);
   // keyboard: a control focused under the pinned save bar scrolls up clear of it (Phase 5; presentation only)
-  $('l-ex').addEventListener('focusin', (ev) => { const bb = $('l-bar').getBoundingClientRect(), r = ev.target.getBoundingClientRect(); if (r.bottom > bb.top - 8 && r.top < bb.bottom) window.scrollBy({ top: r.bottom - bb.top + 16, behavior: window.CK && CK.scrollBehavior ? CK.scrollBehavior() : 'auto' }); });
+  // only a box being typed in is lifted above the save bar; a tapped button stays put (6.187.2: the Time for more switch sat
+  // under the bar, so a tap on it scrolled the page up)
+  $('l-ex').addEventListener('focusin', (ev) => { if (!ev.target.matches || !ev.target.matches('input, select, textarea')) return; const bb = $('l-bar').getBoundingClientRect(), r = ev.target.getBoundingClientRect(); if (r.bottom > bb.top - 8 && r.top < bb.bottom) window.scrollBy({ top: r.bottom - bb.top + 16, behavior: window.CK && CK.scrollBehavior ? CK.scrollBehavior() : 'auto' }); });
   $('l-note').addEventListener('input', edited);
   // Leaving the app, switching tabs or closing the page sends whatever is waiting.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
