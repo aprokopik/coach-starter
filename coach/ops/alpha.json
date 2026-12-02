@@ -222,6 +222,10 @@
   {
    "id": "topup",
    "status": "beta"
+  },
+  {
+   "id": "lift_extra_vary",
+   "status": "beta"
   }
  ]
 }

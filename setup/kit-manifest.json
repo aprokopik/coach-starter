@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.186.1",
+ "version": "6.187.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -109,6 +109,7 @@
   "coach/engine/RULES.md",
   "coach/engine/SCREEN.md",
   "coach/engine/TEAM.md",
+  "coach/engine/lift_extras.json",
   "coach/engine/schemas.json",
   "coach/engine/session_rank.json",
   "coach/exercises.json",
@@ -173,6 +174,7 @@
   "coach/tools/labs.py",
   "coach/tools/ladders.py",
   "coach/tools/levels.py",
+  "coach/tools/lift_extras.py",
   "coach/tools/lifts.py",
   "coach/tools/loop.py",
   "coach/tools/markers.py",

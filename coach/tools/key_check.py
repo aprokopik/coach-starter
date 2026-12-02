@@ -45,6 +45,7 @@ EITHER_OR = re.compile(r"\bor\b", re.I)
 # coach/strength.json; a row with no `lifts` runs the full routine). A week without one carries `legs_exception` naming
 # its reason and an end date ("until YYYY-MM-DD"), so legs never stay off by default.
 LEGS_FROM = date(2026, 11, 30)
+EXTRA_FROM = date(2026, 11, 30)  # Time for more varies by day (6.187.0)
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 HARD_STOP = re.compile(r"\b(ill|illness|sick|injur\w*|pain|recover\w*|taper|race)\b", re.I)
 
@@ -315,12 +316,32 @@ def today_title_problems(today):
     return []
 
 
+def extra_problems(week_rows):
+    """Time for more varies by day (6.187.0; the athlete, Dec 2, 2026: "The 3 options for additional exercises has no variation
+    between them"): from the week of EXTRA_FROM, two lift rows in one week never carry the same `lifts_extra`. Write them
+    with `python3 coach/tools/lift_extras.py --write` (rule: coach/engine/lift_extras.json)."""
+    out, seen = [], {}
+    for r in week_rows:
+        if r.get("kind") != "day" or r.get("type") != "strength" or not r.get("lifts_extra"):
+            continue
+        wk = d(r["date"]) - timedelta(days=d(r["date"]).weekday())
+        if wk < EXTRA_FROM:
+            continue
+        key = (wk, " ".join(str(r["lifts_extra"]).split()))
+        if key in seen:
+            out.append(f"{r['date']}: lifts_extra repeats {seen[key]}'s; run coach/tools/lift_extras.py --write so each lift day differs")
+        else:
+            seen[key] = r["date"]
+    return out
+
+
 def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
     probs += legs_problems(_load("coach/week.json"), leg_slots())
     probs += topup_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
+    probs += extra_problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})

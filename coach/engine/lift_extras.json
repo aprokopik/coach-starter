@@ -1,0 +1,34 @@
+{
+ "about": "Time for more on the Lifts tab: which lifts a lift day offers past its planned minutes (week.json `lifts_extra`, three kinds of three lifts). One home for this rule: coach/tools/lift_extras.py reads it and writes every lift row's `lifts_extra`; key_check.py fails a week whose lift days repeat the same kinds and lifts. Works for any person: weights come from profile.json `lift_extra_focus`, then the defaults here; equipment from the kit names below. the athlete, Dec 2, 2026: \"There should be custom to the day, every day that there's a lift session with different variations. They don't always have to be back, core, and press. It can be anything that you think would help benefit my training\". Sources by coach/research/LIBRARY.md id.",
+ "kinds": [
+  {"id": "bike", "name": "Bike legs", "legs": true, "lifts": ["rfe_split_squat", "step_up", "sl_hip_thrust", "sl_rdl", "goblet_squat", "sl_glute_bridge"],
+   "why": "Single-leg squat and hinge work: heavy strength raises cycling economy and late-race power.", "source": "TR-06, TR-55, TR-35"},
+  {"id": "trail", "name": "Trail legs", "legs": true, "lifts": ["step_down", "calf_eccentric", "seated_calf_raise", "walking_lunge", "sl_calf_raise"],
+   "why": "Slow lowering and calf loading: builds tolerance for downhill and long runs (tendon stiffness, repeated bout).", "source": "TR-48, TR-29, TR-35"},
+  {"id": "width", "name": "Shoulders", "legs": false, "lifts": ["db_lateral_raise", "db_rear_delt_fly", "band_face_pull", "band_ytw"],
+   "why": "Extra direct sets for side and rear delts; more weekly sets, more growth.", "source": "TR-19, TR-17"},
+  {"id": "pull", "name": "Back", "legs": false, "lifts": ["chest_supported_row", "pullup", "db_row", "band_row", "table_row"],
+   "why": "Rows and pulls: swim pull and upright posture on long rides.", "source": "TR-19, TR-17"},
+  {"id": "core", "name": "Core", "legs": false, "lifts": ["pallof_press", "suitcase_carry", "side_plank", "dead_bug", "plank"],
+   "why": "Anti-rotation and carries: a steady trunk late in a ride or run.", "source": "TR-17"},
+  {"id": "push", "name": "Push", "legs": false, "lifts": ["pushup", "floor_press", "band_press", "incline_db_bench"],
+   "why": "Pressing volume for the chest and triceps.", "source": "TR-19, TR-17"}
+ ],
+ "weights_default": {"bike": 1, "trail": 1, "width": 1, "pull": 1, "core": 1, "push": 1},
+ "weights_profile_key": "lift_extra_focus",
+ "kinds_per_day": 3,
+ "lifts_per_kind": 3,
+ "min_lifts_per_kind": 2,
+ "repeat_penalty_last_day": 3,
+ "repeat_penalty_week": 1.5,
+ "rotation_source": "Kassiano 2022 (TR-57): varying exercises gives equal or better regional growth and strength than fixed ones; so kinds and lifts rotate across lift days while the main routine stays fixed (RULES 4: at most 2 swaps a block).",
+ "legs_rule": "RULES 4 Legs near key sessions: when a leg kind fits the day, one of the kinds is a leg kind (legs keep getting skipped); no leg kind on an upper or legs light day (title says upper); a lift day the day before a hard key session (intensity hard, quality, test or race) only offers leg lifts logged in the last `familiar_days`; two or more days out, any leg lift. A hard key earlier the same day never limits legs.",
+ "familiar_days": 28,
+ "hard_intensity": ["hard", "quality", "test", "race"],
+ "kits": {
+  "home": ["dumbbells", "bench", "bands", "step", "pull-up bar"],
+  "hotel": ["dumbbells", "bench", "step", "pull-up bar"]
+ },
+ "kit_from_title": {"hotel": "hotel"},
+ "kit_default": "home"
+}

@@ -309,6 +309,11 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: do not stack a missed session onto the next day; protect the next key session and recovery; a key workout may move a few days or be partly carried only when the schedule has room.
 - Certainty low (expert opinion) · Fit high · New
 
+### TR-57 Kassiano et al. 2022: does varying resistance exercises give more muscle and strength?
+- Kassiano W, Nunes JP, Costa B, Ribeiro AS, Schoenfeld BJ, Cyrino ES. J Strength Cond Res 2022;36(6):1753-1762 (https://pubmed.ncbi.nlm.nih.gov/35438660/) · systematic review of trials · read from the abstract
+- Finding: training programs that vary the exercises for a muscle gave similar or better regional hypertrophy and similar strength compared with fixed exercises; constant, random switching may blunt strength and growth.
+- Certainty low to moderate (small trials, abstract level) · Fit medium · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury
