@@ -94,11 +94,14 @@
     <!-- Level up moment (6.48.0, the athlete picked S2 on Nov 14, 2026; it replaced the 6.37.0 ribbon): app.js renderKudos fills it with
          one gold screen per skill win the first time Today opens after it; "Thanks, coach" files it as seen on every device. -->
     <div class="td-lvx" id="t-lvup" hidden data-source="coach" data-derived="level-up"></div>
+    <!-- Out of date and Missed lead Today (the athlete, Dec 1, 2026: "This out-of-date notice should likely sit at the very top of the
+         page"): the banner sits before the deck, so the status card's order (-2, theme.css) and the date strip that ready.js
+         docks before the deck (day_top) can never put it under the card or the Watch chip. -->
+    <div class="ck-stale" id="t-stale" role="status" hidden>
+      <svg class="ck-i" aria-hidden="true"><use href="#cx-stale"/></svg>
+      <p class="ck-stale-t"><span class="ck-stale-w" id="t-stale-w">Out of date</span><span id="t-stale-t"></span> <span id="t-stale-age" data-source="coach" data-where="kind=today" data-derived="age"></span></p>
+    </div>
     <div class="ck-deck" id="t-deck">
-      <div class="ck-stale" id="t-stale" role="status" hidden>
-        <svg class="ck-i" aria-hidden="true"><use href="#cx-stale"/></svg>
-        <p class="ck-stale-t"><span class="ck-stale-w" id="t-stale-w">Out of date</span><span id="t-stale-t"></span> <span id="t-stale-age" data-source="coach" data-where="kind=today" data-derived="age"></span></p>
-      </div>
 
       <!-- Check-ins due (Phase 6, point 12): one unread-style line, the whole line one button to the Check-in tab. checkins.js
            (renderStrip) shows or hides #t-ci, writes the due count into its data-n and the names into #t-ci-text; app.js

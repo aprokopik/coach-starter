@@ -219,6 +219,7 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 
 #dash-root .ck #today{row-gap:0}
 #dash-root .ck #t-deck{margin-top:0}
+#dash-root .ck #t-stale{margin-bottom:12px} /* Dec 1, 2026: the banner leads Today above the date strip (index.html); #today has no row gap */
 #dash-root .ck #t-day{border-radius:18px 18px 0 0;margin-top:0}
 #dash-root .ck #t-hero{order:-2;border-radius:0 0 18px 18px;margin-bottom:12px}
 #dash-root .ck #t-ci{order:-1}

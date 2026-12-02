@@ -214,6 +214,10 @@
   {
    "id": "focus_cards",
    "status": "beta"
+  },
+  {
+   "id": "stale_top",
+   "status": "beta"
   }
  ]
 }

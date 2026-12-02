@@ -207,13 +207,13 @@
 .ck .ck-span-all { grid-column: 1 / -1; }
 .ck .ck-deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ck-s2); min-width: 0; }
 @container cx (min-width: 640px) {
-  .ck .ck-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "stale stale" "ci ci" "call call" "session notice" "session race"; grid-template-rows: auto auto auto auto 1fr; }
-  .ck .ck-deck > .ck-stale { grid-area: stale; } .ck .ck-deck > .ck-call { grid-area: call; } .ck .ck-deck > .ck-session { grid-area: session; }
+  .ck .ck-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "ci ci" "call call" "session notice" "session race"; grid-template-rows: auto auto auto 1fr; }
+  .ck .ck-deck > .ck-call { grid-area: call; } .ck .ck-deck > .ck-session { grid-area: session; }
   .ck .ck-deck > .ck-notice { grid-area: notice; align-self: start; } .ck .ck-deck > .ck-race { grid-area: race; align-self: start; }
 }
 @container cx (min-width: 900px) {
   .ck .ck-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ck .ck-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "stale stale stale" "ci ci ci" "call call session" "notice notice race"; grid-template-rows: auto auto auto auto; }
+  .ck .ck-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "ci ci ci" "call call session" "notice notice race"; grid-template-rows: auto auto auto; }
   .ck .ck-deck > .ck-session { align-self: stretch; }
 }
 .ck .ck-tabs {
