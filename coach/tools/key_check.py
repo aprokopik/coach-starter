@@ -136,6 +136,55 @@ def legs_problems(week_rows, legs):
     return out
 
 
+HARD_INTENSITY = ("hard", "quality", "test", "race")
+
+
+def _topup_params(root=ROOT):
+    try:
+        with open(os.path.join(root, "coach/engine/schemas.json")) as f:
+            sc = json.load(f)
+    except (OSError, ValueError):
+        sc = {}
+    return int(sc.get("topup_window_days", 3)), int(sc.get("topup_clear_before_hard_h", 48)), int(sc.get("topup_per_week", 1))
+
+
+def topup_problems(week_rows, legs, root=ROOT):
+    """RULES 5 bounded top-up (6.186.0; the athlete picked option B, Dec 1, 2026): a row with `topup_from` carries part of a
+    short key session's dose. It must follow a key session within the window, not be a key itself, keep clear of the
+    next hard session, share no day with leg lifting, and be the week's only one."""
+    window, clear_h, per_week = _topup_params(root)
+    days = [r for r in week_rows if r.get("kind") == "day" and r.get("date")]
+    out, per = [], {}
+    for r in days:
+        src = str(r.get("topup_from") or "").strip()
+        if not src:
+            continue
+        day = d(r["date"])
+        tag = f"{r['date']} {r.get('title', '')!r}"
+        per.setdefault(monday(day), []).append(tag)
+        try:
+            sday = d(src)
+        except ValueError:
+            out.append(f"{tag}: topup_from {src!r} is not a date")
+            continue
+        if not any(x["date"] == src and x.get("key") for x in days):
+            out.append(f"{tag}: topup_from {src} has no key session that day (RULES 5)")
+        if not 0 < (day - sday).days <= window:
+            out.append(f"{tag}: a top-up comes within {window} days after the short session (RULES 5)")
+        if r.get("key"):
+            out.append(f"{tag}: a top-up rides on a non-key session's strong-day option, never a key (RULES 5)")
+        for x in days:
+            gap = (d(x["date"]) - day).days
+            if x is not r and str(x.get("intensity")) in HARD_INTENSITY and 0 <= gap and gap * 24 < clear_h:
+                out.append(f"{tag}: {x['date']} {x.get('title', '')!r} is hard within {clear_h} h (RULES 5)")
+            if gap == 0 and has_legs(x, legs):
+                out.append(f"{tag}: never on a day with leg lifting (RULES 5)")
+    for wk, tags in per.items():
+        if len(tags) > per_week:
+            out.append(f"week of {wk.isoformat()}: {len(tags)} top-ups, at most {per_week} (RULES 5): " + "; ".join(tags))
+    return out
+
+
 def problems(plan_rows, week_rows, target=0):
     """target: lift rows a week (main passes lift_target()); 0 skips the lift count."""
     blocks = [b for b in plan_rows if b.get("kind") == "block"]
@@ -270,6 +319,7 @@ def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
     probs += legs_problems(_load("coach/week.json"), leg_slots())
+    probs += topup_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)

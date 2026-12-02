@@ -72,6 +72,37 @@ class TitleLength(unittest.TestCase):
         self.assertTrue(key_check.today_title_problems({"date": "2026-11-30", "workout_title": "Sweet spot 3x12 min (hotel Peloton)"}))
 
 
+
+class TopUp(unittest.TestCase):
+    """RULES 5 bounded top-up (6.186.0)."""
+    LEGS = {"1a"}
+
+    def rows(self, **extra):
+        return [{"kind": "day", "date": "2026-11-30", "type": "bike", "title": "Sweet spot", "intensity": "hard", "key": True},
+                dict({"kind": "day", "date": "2026-12-01", "type": "bike", "title": "Easy ride", "intensity": "easy",
+                      "key": False, "topup_from": "2026-11-30"}, **extra),
+                {"kind": "day", "date": "2026-12-04", "type": "bike", "title": "VO2", "intensity": "hard", "key": True}]
+
+    def test_ok(self):
+        self.assertEqual(key_check.topup_problems(self.rows(), self.LEGS), [])
+
+    def test_hard_within_48h(self):
+        rows = self.rows() + [{"kind": "day", "date": "2026-12-02", "type": "run", "title": "Tempo", "intensity": "hard"}]
+        self.assertTrue(any("48 h" in p for p in key_check.topup_problems(rows, self.LEGS)))
+
+    def test_legs_same_day(self):
+        rows = self.rows() + [{"kind": "day", "date": "2026-12-01", "type": "strength", "title": "Full"}]
+        self.assertTrue(any("leg" in p for p in key_check.topup_problems(rows, self.LEGS)))
+
+    def test_no_short_key_and_window(self):
+        probs = key_check.topup_problems(self.rows(topup_from="2026-11-25"), self.LEGS)
+        self.assertTrue(any("no key session" in p for p in probs) and any("within 3 days" in p for p in probs))
+
+    def test_once_a_week(self):
+        rows = self.rows() + [{"kind": "day", "date": "2026-12-02", "type": "run", "title": "Easy run", "intensity": "easy",
+                               "topup_from": "2026-11-30"}]
+        self.assertTrue(any("2 top-ups" in p for p in key_check.topup_problems(rows, self.LEGS)))
+
 if __name__ == "__main__":
     unittest.main()
 

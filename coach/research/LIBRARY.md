@@ -304,6 +304,11 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: endurance plus twice-weekly heavy leg strength improved a 5 min all-out effort after 3 h cycling by 7.0% and after 1.5 h running by 4.7%; endurance alone did not change.
 - Certainty moderate · Fit high · New
 
+### TR-56 Coaching practice on missed and short workouts (CTS and TrainingPeaks)
+- CTS, "Coach, I missed Tuesday's workout, I'll make it up tomorrow" (https://trainright.com/coach-blogs-coach-i-missed-tuesdays-workout-ill-make-it-up-tomorrow/); TrainingPeaks, How to handle missed workouts (https://www.trainingpeaks.com/blog/how-to-handle-missed-workouts/) · coaching guidance, not trials
+- Finding: do not stack a missed session onto the next day; protect the next key session and recovery; a key workout may move a few days or be partly carried only when the schedule has room.
+- Certainty low (expert opinion) · Fit high · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury
