@@ -226,6 +226,10 @@
   {
    "id": "lift_extra_vary",
    "status": "beta"
+  },
+  {
+   "id": "week_circles",
+   "status": "alpha"
   }
  ]
 }

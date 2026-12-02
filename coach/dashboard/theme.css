@@ -491,3 +491,15 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 /* the label on its own small line so a long name keeps the full row (no cut) */
 #dash-root .ck .mx-nextt{grid-template-columns:minmax(0,1fr) auto;row-gap:0}
 #dash-root .ck .mx-nextt .ck-eyebrow{grid-column:1/-1}
+
+/* @change week_circles (the athlete, Dec 2, 2026, option A, "use the same color as the infill, just like ... the key sessions"): the
+   non-key days on the This week path are silver circles, the tier under the gold key diamonds, one silver for the edge and the
+   fill: half filled while some of the day's sessions are done, filled with a check when all are, a pop the first time it shows
+   done. The head's "2 of 7 more" is silver beside the gold key count. weekpath.js (alpha week_circles). */
+#dash-root .ck .td-path-more { color: var(--o-silver); font-weight: 600; }
+#dash-root .ck .td-node.is-nk { border: 2px solid var(--o-silver); color: var(--o-silver); }
+#dash-root .ck .td-node.is-nk.is-part { background: linear-gradient(to top, var(--o-silver) 50%, var(--ck-surface) 50%); }
+#dash-root .ck .td-node.is-nk.is-done { background: var(--o-silver); border-color: var(--o-silver); color: var(--o-panel); }
+#dash-root .ck .td-day:has(.is-nk.is-done) + .td-day.is-done::before, #dash-root .ck .td-day.is-done + .td-day:has(.is-nk.is-done)::before { background: var(--o-silver); }
+@keyframes wc-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); box-shadow: 0 0 0 6px color-mix(in srgb, var(--o-silver) 35%, transparent), 0 0 18px 6px color-mix(in srgb, var(--o-silver) 40%, transparent); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) { #dash-root .ck .td-node.is-nk.is-new { animation: wc-pop .7s cubic-bezier(.3, 1.6, .5, 1) .3s both; } }

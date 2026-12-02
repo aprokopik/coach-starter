@@ -735,31 +735,8 @@
   function hmin(v) { v = Math.round(v); return v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : `${v} min`; }
   // when to pick each size (6.39.0): plain words from push contract B (coach/engine/TEAM.md), shown before today's check-in
   const PICK_WHEN = [['Min', 'Short on time, tired, or something hurts. Still counts as done.'], ['Plan', 'You feel normal.'], ['Max', 'Energy and legs 4 or better, slept 6.5 h or more, nothing hurts.']];
-  // the week path (direction G; Sprint Review pick 1, Nov 15: nodes on one line, key sessions are diamonds, the line fills as
-  // days are done, today glows softly): one node a day, Mon to Sun; a key session shows its number (1 to 3), a done session is filled
-  // (week_view status done, fallback or swapped), today is ringed; the head counts key sessions done
-  const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  function renderPath() {
-    const ol = $('t-path'); ol.replaceChildren(); const m0 = dayN(monday(TODAY)), wv = rowsOk('week_view') || [];
-    let keys = 0, keysDone = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = isoN(m0 + i), rs = dayRows().filter((r) => r.date === d);
-      const offDay = d === TODAY && !!state.off; // Stressed: today reads as rest (ready.js)
-      const key = offDay ? null : rs.find((r) => truthy(r.key) || N(r.pillar) !== null);
-      const restKey = !!key && key.type === 'rest';
-      const done = (restKey && d < TODAY) || wv.some((r) => r.date === d && r.kind === 'plan' && ['done', 'fallback', 'swapped'].includes(r.status));
-      const planned = !offDay && rs.some((r) => r.type !== 'rest'), n = rs.filter((r) => r.type !== 'rest').length;
-      const sg = el('span', 'td-nw-sg'); sg.setAttribute('aria-hidden', 'true'); // a symbol per session, as on Next week (the athlete, Nov 16)
-      if (alpha('day_sessions')) for (const r of byRank(rs)) if (r.type !== 'rest') sg.append(sportIcon(glyphOf(r)));
-      const li = el('li', 'td-day' + (d === TODAY ? ' is-now' : '') + (done ? ' is-done' : '')), nd = el('span', 'td-node' + (key ? ' is-key' : '') + (done ? ' is-done' : '') + (!planned ? ' is-rest' : '') + (d === TODAY ? ' is-now' : ''));
-      nd.append(el('b', null, key ? String(N(key.pillar) !== null ? N(key.pillar) : 'K') : done ? '✓' : planned ? '' : '·')); nd.setAttribute('aria-hidden', 'true');
-      li.append(nd, el('span', 'td-dow', DOW[i]), sg, el('span', 'ck-vh', (key ? `, key session ${N(key.pillar) || ''}` : planned ? ', session' : ', rest') + (n > 1 ? `, ${n} sessions` : '') + (done ? ', done' : '') + (d === TODAY ? ', today' : '')));
-      ol.append(li);
-      if (key || (offDay && rs.some((r) => truthy(r.key) || N(r.pillar) !== null))) { keys++; if (done) keysDone++; } // a session taken off today still counts: it moves, it is not lost
-    }
-    $('t-path-n').textContent = keys ? `${keysDone} of ${keys} key done` : '';
-    if (window.CX.renderDayPick) window.CX.renderDayPick(); // daypick.js: tap a day to see its workout (alpha day_pick)
-  }
+  // the week path (Mon to Sun, key sessions as gold diamonds, non-key ones as silver circles): weekpath.js (6.188.0, app.js is at the store cap)
+  function renderPath() { window.CX.weekPath({ $, el, N, TODAY, state, alpha, truthy, byRank, sportIcon, glyphOf, dayRows, rowsOk, monday, dayN, isoN }); }
   // a later session's own Effort line and More info (the athlete, Nov 16, 2026: "Each should also still have their own more info. And effort");
   // a lift row carries no target_rpe, so its reps in reserve come from its notes
   // More info in the Week tab's labelled lines (Plan, Fallback, Food, When; wkLines), not a text block, with Effort said once
