@@ -76,7 +76,7 @@ def run_tests():
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
-PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"))
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"))
 
 
 def page_files(rows):

@@ -56,3 +56,4 @@ Tab ids: `today`, `checkins`, `week`, `lifts`, `trends` (Fitness), `goals` (Heal
 For every variant: build `index-<variant>.html` for `default` (no `--variant`) and each of `pain allstatus error empty nocheckins liftphase fresh planmissing keydone` into one folder with `--out`, then `sh run-all.sh <pages dir> <data dir> <renders dir>` and `aggregate.js`.
 
 Generated pages, PNGs and reports stay out of git (`.gitignore`); put them outside the repo.
+- Race track tap: `node racetap.js <page.html>`: taps every stop on the Next race track (touch), redraws Today, and checks the name shows, survives the redraw, clears on a second tap and ends after 5 s; exit 1 on a failure. Run by safe_push.py (6.186.1).

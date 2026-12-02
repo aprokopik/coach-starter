@@ -682,10 +682,12 @@
     else lab.append(el('span', null, 'race day'));
     trk.append(line, lab);
     card.querySelector('.ck-race-main').after(trk);
+    if (p === 't' && window.CX.raceTrack) window.CX.raceTrack(trk, line, lab, on, end, { state, daysTo, dayN, TN, kind, el, $ });
     const key = kind('day').filter((d) => d.type !== 'rest' && (truthy(d.key) || N(d.pillar) !== null) && dayN(d.date) >= TN).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : (x.order || 0) - (y.order || 0)))[0];
     const kl = $(p + '-race-key'); kl.replaceChildren(); kl.hidden = !key;
     if (key) { const kw = `kind=day&date=${key.date}&order=${key.order}`; kl.append('Next key session: ', mark(el('b', null, key.title), 'coach', 'title', kw), ' · ', mark(el('span', null, daysTo(key.date) === 0 ? 'today' : fDow(P(key.date))), 'coach', null, kw, 'weekday')); }
   }
+  // Next race track on Today: names, tiers, test squares and the tap are drawn with the track by racetrack.js (6.186.1)
   // Coach's call on the plan tile (Phase 6 round 4, the athlete's pick C-A, Nov 5: today's call and today's plan read as two things).
   // The call tile keeps readiness; the Call line sits at the top of the Why panel (index.html), and the decision heads the plan
   // tile in words from the today row: a swap in the row's own words when it carries one (swap), else expected.completion (the

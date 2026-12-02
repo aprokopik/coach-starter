@@ -98,49 +98,9 @@
   const ribbon = () => { const a = document.getElementById('cx-asof'), f = document.querySelector('#cx-top .cx-fresh-s'); if (!a || !f) return;
     f.hidden = false; if (a.scrollWidth > a.clientWidth + 1 || f.scrollWidth > f.clientWidth + 1) f.hidden = true; };
   window.addEventListener('resize', ribbon);
-  // Next race track in tier colours (the athlete, Nov 30, 2026: "show all races and tests. Using the heirarchy colors", then of a list
-  // "I liked how simple the original version was. Too many words"): the original track keeps its dots, coloured by tier (tag()
-  // sets data-pri), a race not booked yet is a hollow ring, and the tests (milestone rows named a test or a check) join as small
-  // grey squares. No new words.
-  const raceTrack = () => {
-    const a = app(); if (!a || !a.kind) return;
-    document.querySelectorAll('#t-race .ck-race-track').forEach((trk) => {
-      const line = trk.querySelector('.ck-rt-line'), w = line && line.getAttribute('data-where'), endId = w && w.split('race_id=')[1];
-      const races = a.kind('race'), end = races.find((r) => r.race_id === endId); if (!end || line.dataset.oTr) return;
-      line.dataset.oTr = '1'; const endN = Math.max(1, a.dayN(end.date) - a.TN), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const fd = (d) => M[+d.slice(5, 7) - 1] + ' ' + +d.slice(8), short = (n) => String(n).replace('IRONMAN 70.3 ', '').split(/ \(|: /)[0];
-      const on = races.filter((x) => x.status !== 'done' && a.dayN(x.date) >= a.TN && a.dayN(x.date) <= a.dayN(end.date)).sort((x, y) => (x.date < y.date ? -1 : 1));
-      const dl = (d) => { const n = a.dayN(d) - a.TN; return n === 0 ? 'today' : n === 1 ? '1 day' : n + ' days'; };
-      line.querySelectorAll('.ck-rt-stop').forEach((st, i) => { const r = on[i]; if (!r) return; st.dataset.name = short(r.name) + ' · ' + fd(r.date) + ' · ' + dl(r.date); if (!/registered/i.test(r.status || '')) st.classList.add('is-open'); });
-      for (const m of a.kind('milestone')) {
-        if (!m.date || a.dayN(m.date) < a.TN || a.dayN(m.date) > a.dayN(end.date) || !/\b(test|check)\b/i.test(m.name || '')) continue;
-        const st = document.createElement('i'); st.className = 'ck-rt-stop is-test'; st.dataset.pri = 'T'; st.dataset.name = short(m.name) + ' · ' + fd(m.date) + ' · ' + dl(m.date);
-        st.style.left = Math.max(0, Math.min(100, ((a.dayN(m.date) - a.TN) / endN) * 100)).toFixed(1) + '%'; line.append(st);
-      }
-      // the only words are the next race (the card head) and the next A race (the athlete, Nov 30, 2026: "the only text I want to see is
-      // the next one and the next A tier race"): the label row keeps just "a 70.3 in 28 wk" under the diamond
-      const lab = trk.querySelector('.ck-rt-lab'), right = lab && lab.lastElementChild;
-      if (right && right.firstChild && right.firstChild.nodeType === 3 && /^Main race: /.test(right.firstChild.textContent)) right.firstChild.remove();
-      // the A race's date beside its name (the athlete, Nov 30, 2026: "add the date for a 70.3"): "a 70.3 · Jun 13 · 28 wk"
-      if (right) for (const n of right.childNodes) if (n.nodeType === 3 && n.textContent === ' in ') { n.textContent = ' · ' + fd(end.date) + ' · '; break; }
-      // tap a stop: its name, date and days left take the label row for 5 s, nothing shows until then (the athlete, Nov 30, 2026)
-      if (lab && !trk.dataset.oTap) {
-        trk.dataset.oTap = '1'; const pick = document.createElement('span'); pick.className = 'o-rt-pick'; lab.append(pick); let tm;
-        // the A race at the end is the one the label names, so it looks selected until a tap picks another (the athlete, Nov 30, 2026)
-        const endSt = line.querySelector('.ck-rt-stop.is-end');
-        const clear = () => { lab.classList.remove('is-picked'); trk.querySelectorAll('.ck-rt-stop.is-picked').forEach((x) => x.classList.remove('is-picked')); if (endSt) endSt.classList.add('is-picked'); };
-        clear();
-        trk.addEventListener('click', (e) => {
-          const st = [...line.querySelectorAll('.ck-rt-stop')].filter((x) => x.dataset.name); if (!st.length) return;
-          const near = st.reduce((b, x) => { const r = x.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - e.clientX); return d < b[0] ? [d, x] : b; }, [1e9, null])[1];
-          if (lab.classList.contains('is-picked') && near.classList.contains('is-picked')) { clear(); return; }
-          clear(); if (endSt && near !== endSt) endSt.classList.remove('is-picked'); near.classList.add('is-picked'); pick.textContent = near.dataset.name; pick.dataset.pri = near.dataset.pri || ''; lab.classList.add('is-picked');
-          clearTimeout(tm); tm = setTimeout(clear, 5000);
-        });
-      }
-    });
-  };
-  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); less(); watch(); badges(); ribbon(); raceTrack(); }, 50); };
+  // Next race track on Today (names, test squares, the tap that shows a stop's name) is drawn by app.js raceTrackTap since
+  // 6.186.1: as a post-draw patch here a redraw dropped the pick and the live page could miss it (the athlete, Dec 2, 2026).
+  let t; const later = () => { clearTimeout(t); t = setTimeout(() => { tag(); kinds(); togs(); subs(); yoga(); skills(); less(); watch(); badges(); ribbon(); }, 50); };
   if (window.MutationObserver) new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
   later();
 })();
