@@ -268,8 +268,8 @@ def unmatched_rows(rows=None):
     """{typed name: [dates]} for logged sets whose typed name has no exercise id yet."""
     out = {}
     for r in rows if rows is not None else read_log():
-        if r.get("typed") and not r.get("exercise_id"):
-            ds = out.setdefault(r["typed"], [])
+        if (r.get("typed") or re.fullmatch(r"o\d+", r.get("ex") or "")) and not r.get("exercise_id"):
+            ds = out.setdefault(r.get("typed") or "(no name)", [])
             if r["date"] not in ds:
                 ds.append(r["date"])
     return out

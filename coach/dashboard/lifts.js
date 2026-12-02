@@ -86,8 +86,8 @@
   function withTyped(m) {
     const T = Object.entries(typedFor(date)); if (!T.length) return m;
     const add = T.map(([k, t], i) => { const lib = libByName(m, t);
-      return lib ? { busy: false, ...lib, ex: k, id: lib.id, block: 'O', order: 200 + i, routine: m.routine.routine, typed: t }
-        : { ex: k, id: 'typed:' + normN(t), name: t, block: 'O', order: 200 + i, routine: m.routine.routine, sets: 3, lo: null, hi: null, unit: 'reps', load: 'lb', typed: t, free: true }; });
+      return lib ? { busy: false, ...lib, ex: k, id: lib.id, block: 'O', order: 200 + i, routine: m.routine.routine, typed: true, tname: t }
+        : { ex: k, id: t ? 'typed:' + normN(t) : 'typed:' + k, name: t || 'New lift', block: 'O', order: 200 + i, routine: m.routine.routine, sets: 3, lo: null, hi: null, unit: 'reps', load: 'lb', typed: true, tname: t, free: true }; });
     return { ...m, ex: [...m.ex, ...add], blocks: [...m.blocks, { block: 'O', order: 199, label: 'Other', note: '', routine: m.routine.routine, typed: true }] };
   }
   function model0() {
@@ -352,7 +352,12 @@
         // ", ...", and the qualifier leads the i tip; coach/tests/live/test_lift_names.py holds every short name to LIFT_NAME_MAX
         const [nm, qual] = nameParts(e.name);
         const main = el('span', 'ck-row-main');
-        if (e.typed) main.append(mk('span', 'ck-row-t', e.free ? e.name : nm, null, null, null, 'store:lift_log typed'), mk('span', 'ck-row-s lx-dose', e.free ? 'Your own lift' : doseTxt(e), null, null, null, e.free ? 'typed' : 'store:lift_log typed, library dose'));
+        if (e.typed) { // the title is the name box (option C on the Dec 1, 2026 card): free text, edited in place, saved with the sets
+          const nb = el('input', 'ck-input lx-oname'); nb.type = 'text'; nb.maxLength = 40; nb.value = e.tname; nb.placeholder = 'Name this lift'; nb.name = 'lift-name'; nb.autocomplete = 'off'; nb.setAttribute('autocorrect', 'off'); nb.setAttribute('data-1p-ignore', ''); nb.setAttribute('aria-label', 'Lift name'); nb.dataset.o = e.ex;
+          nb.addEventListener('input', () => { typedNew = { ...typedNew, [date]: { ...typedFor(date), [e.ex]: nb.value.replace(/\s+/g, ' ').trimStart().slice(0, 40) } }; });
+          nb.addEventListener('change', () => { nb.value = nb.value.trim(); typedNew = { ...typedNew, [date]: { ...typedFor(date), [e.ex]: nb.value } }; edited(); }); // no rebuild, so the next box keeps focus
+          nb.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const f = row.querySelector('.lx-sets input'); if (f) f.focus(); else nb.blur(); } }); // Enter (Go) moves to set 1
+          main.append(nb, mk('span', 'ck-row-s lx-dose', e.free ? 'Your own lift' : doseTxt(e), null, null, null, e.free ? 'typed' : 'store:lift_log typed, library dose')); }
         else main.append(mk('span', 'ck-row-t', nm, 'coach', qual ? null : 'name', ew, qual ? 'name, qualifier moved to the i tip' : null), mk('span', 'ck-row-s lx-dose', doseTxt(e), 'coach', null, ew, 'dose'));
         if (gt && gt.off) main.append(el('span', 'ck-chip lx-offchip', 'Not this phase')); // a dimmed leg lift says so in a word, read with the row (the dimming is ink, not opacity)
         const end = el('span', 'ck-row-end'); end.append(ok);
@@ -456,22 +461,51 @@
   // + Other exercise: one line that opens a name box (library names offered as you type, any name allowed)
   function otherBox(m) {
     const w = el('div', 'lx-other'), b = el('button', 'ck-btn ck-btn--secondary lx-otherbtn', '+ Other exercise'); b.type = 'button';
-    b.addEventListener('click', () => {
-      const f = el('form', 'lx-otherf'), inp = el('input', 'ck-input lx-othern'), dl = el('datalist'), ok = el('button', 'ck-btn ck-btn--primary ck-btn--sm', 'Add'), no = el('button', 'ck-btn ck-btn--secondary ck-btn--sm', 'Cancel');
-      dl.id = 'lx-xnames'; for (const x of m.xlib.values()) if (x.name) dl.append(Object.assign(document.createElement('option'), { value: x.name }));
-      inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Exercise name'; inp.setAttribute('list', dl.id); inp.setAttribute('aria-label', 'Exercise name'); inp.autocomplete = 'off';
-      ok.type = 'submit'; no.type = 'button'; no.addEventListener('click', () => { w.replaceChildren(b); b.focus(); });
-      f.addEventListener('submit', (ev) => { ev.preventDefault(); addTyped(inp.value); });
-      f.append(inp, dl, ok, no); w.replaceChildren(f); inp.focus();
-    });
+    // Add a lift panel (the athlete, Dec 1, 2026: picked D, a panel with "a ton of space at the top" to pick from; matches shown as
+    // rows with last time and the usual sets, option 4 on the card). The iPhone datalist covered the box on Nov 30, so the
+    // panel draws its own matches and has no name-like field hints. Free text always wins: Add saves what is typed.
+    b.addEventListener('click', () => openAdd(m, w, b));
     w.append(b); return w;
   }
+  // In the page flow, not position: fixed (inside .cx a fixed box scrolls with the page on iPhone, test_chat_button.py): the
+  // panel takes the place of the button, as tall as the screen above the keyboard, and scrolls to fill it.
+  function openAdd(m, w, b) {
+    const sh = el('div', 'lx-sheet'), hd = el('div', 'lx-shd'), list = el('div', 'lx-slist'), ft = el('form', 'lx-sft');
+    const inp = el('input', 'ck-input lx-sin'), ok = el('button', 'ck-btn ck-btn--primary ck-btn--sm', 'Add'), no = el('button', 'ck-btn ck-btn--secondary ck-btn--sm', 'Cancel');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Add a lift'); hd.append(el('b', null, 'Add a lift'), no);
+    inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Type any lift'; inp.name = 'lift-q'; inp.autocomplete = 'off'; inp.setAttribute('autocorrect', 'off'); inp.setAttribute('data-1p-ignore', ''); inp.setAttribute('aria-label', 'Lift name');
+    ok.type = 'submit'; ft.append(inp, ok); sh.append(hd, list, ft);
+    const vv = window.visualViewport, fit = () => { sh.style.height = Math.max(320, (vv ? vv.height : window.innerHeight) - 12) + 'px'; sh.scrollIntoView({ block: 'end' }); };
+    const close = () => { if (vv) vv.removeEventListener('resize', fit); w.replaceChildren(b); b.focus(); };
+    const pick = (n) => { close(); addTyped(n); };
+    const lib = [...m.xlib.values()].filter((x) => x.name).map((x) => { const l = lastBefore(x.id, date + 'z'); return { x, l }; });
+    const draw = () => {
+      const q = normN(inp.value), words = q.split(' ').filter(Boolean), raw = inp.value.trim(); list.replaceChildren();
+      if (raw) { const own = el('button', 'lx-sown'); own.type = 'button'; own.textContent = `+ Add \u201c${raw}\u201d as you typed it`; own.addEventListener('click', () => pick(raw)); list.append(own); }
+      const hit = lib.filter(({ x }) => words.every((k) => normN(x.name).includes(k))).filter(({ l }) => words.length || l)
+        .sort((a, c) => (c.l ? c.l.date : '').localeCompare(a.l ? a.l.date : '') || a.x.name.localeCompare(c.x.name)).slice(0, 30);
+      if (!words.length && hit.length) list.append(el('p', 'lx-shint', 'Recent lifts'));
+      for (const { x, l } of hit) {
+        const r = el('button', 'lx-srow'), nm = el('span', 'lx-snm2'), t = nameParts(x.name)[0], i = words.length ? t.toLowerCase().indexOf(words[0]) : -1; r.type = 'button';
+        if (i >= 0) nm.append(t.slice(0, i), el('b', null, t.slice(i, i + words[0].length)), t.slice(i + words[0].length)); else nm.textContent = t;
+        const top = l ? [...l.sets].sort((a, c) => ((N(c.lb) ?? 0) - (N(a.lb) ?? 0)) || ((N(c.reps) ?? 0) - (N(a.reps) ?? 0)))[0] : null;
+        r.append(nm, el('span', 'lx-ssub', (top ? `Last ${fD(l.date)}: ${setTxt(x, top)}` : 'Not logged yet') + ` \u00b7 ${doseTxt(x)}`));
+        r.addEventListener('click', () => pick(x.name)); list.append(r);
+      }
+      if (words.length && !hit.length) list.append(el('p', 'lx-shint', 'No library match. Add saves it as typed; the coach matches it later.'));
+    };
+    inp.addEventListener('input', (ev) => { ev.stopPropagation(); draw(); });
+    ft.addEventListener('submit', (ev) => { ev.preventDefault(); if (inp.value.trim()) pick(inp.value); });
+    no.type = 'button'; no.addEventListener('click', close);
+    sh.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+    w.replaceChildren(sh); draw(); inp.focus({ preventScroll: true }); fit(); if (vv) vv.addEventListener('resize', fit);
+  }
   function addTyped(name) {
-    const t = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!t) return;
+    const t = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     const m0 = model(); if (!m0) return; const cur = { ...typedFor(date) };
     const n = 1 + Math.max(0, ...Object.keys(cur).map((k) => Number(k.slice(1)) || 0)), k = 'o' + n;
     cur[k] = t; typedNew = { ...typedNew, [date]: cur }; retype(m0);
-    const i = document.querySelector(`#l-ex input[data-ex="${k}"]`); if (i) i.focus();
+    const i = document.querySelector(t ? `#l-ex input[data-ex="${k}"]` : `#l-ex .lx-oname[data-o="${k}"]`); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); }
   }
   function dropTyped(k) {
     const m0 = model(); if (!m0) return; const cur = { ...typedFor(date) }; delete cur[k];
