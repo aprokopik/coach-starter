@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.190.4 (2026-12-03)
+- Changes to the original athlete's own coaching only; nothing in the shared engine.
+
 ## 6.190.3 (2026-12-03)
 - Tools fix, Feature: none. safe_push.py runs the full plan check before a plan edit reaches main (the kit maker, Dec 3, 2026: "Fix dont log"). Root cause: the Dec 2 Rothrock edit changed plan.json and CURRENT-STATE.md and went straight to main with a lighter week missing its reason and a History line missing its sweep; safe_push only checked week.json's More info texts, CI does not run key_check, so only the nightly fixer found it (finding 20261203-keycheck-rothrock-plan). Now any push that changes plan.json, week.json, CURRENT-STATE.md, block_briefs.json or today.json runs `key_check.py` and stops on the problems it adds; problems already on main never hold a scheduled run (compared in a worktree of the base). The same PR fixes the two problems: the scheduled Mar 8 to 14 lighter week is dropped (it was the March 50K taper; deloads come from RULES 3 signals) and the Dec 2 History line names its sweep. Tests: test_safe_push PlanTexts.
 
