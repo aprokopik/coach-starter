@@ -1,0 +1,15 @@
+{
+ "about": "Finish line for the next A race triathlon (alpha finish_line; the athlete picked it Dec 2, 2026 from three rendered proposals). coach/tools/finish_line.py reads this file; every number here is a model assumption with a LIBRARY.md evidence map row. The bike uses the same power and speed model as markers.py (CDA, CRR, RHO, bike mass, drivetrain), so the race estimate and the Fitness tiles never disagree.",
+ "bike_share_of_ftp": 0.72,
+ "run_riegel_exponent": 1.06,
+ "run_off_bike": 1.12,
+ "wind_bike": 1.10,
+ "transitions_min": 10,
+ "levers": [
+  {"key": "aero", "label": "Aero position", "change": "hoods to aero bars", "cda": 0.28},
+  {"key": "ftp", "label": "FTP", "add_w": 10},
+  {"key": "run", "label": "5K", "faster_s": 30},
+  {"key": "swim", "label": "Swim", "faster_s_per_100": 5},
+  {"key": "weight", "label": "Weight", "to": "profile target_hi"}
+ ]
+}

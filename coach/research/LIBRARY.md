@@ -314,6 +314,21 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: training programs that vary the exercises for a muscle gave similar or better regional hypertrophy and similar strength compared with fixed exercises; constant, random switching may blunt strength and growth.
 - Certainty low to moderate (small trials, abstract level) · Fit medium · New
 
+### TR-58 Riegel 1981: athletic records and human endurance
+- Riegel PS. American Scientist 1981;69(3):285-290 · analysis of world records · SEC
+- Finding: time grows with distance as T2 = T1 x (D2 / D1)^1.06 for running events from about 3.5 to 230 min; the exponent is a fit to records, slower runners often slow a little more.
+- Certainty low to moderate (records, not trials) · Fit medium · New
+
+### TR-59 Martin et al. 1998: validation of a mathematical model for road cycling power
+- Martin JC, Milliken DL, Cobb JE, McFadden KL, Coggan AR. J Appl Biomech 1998;14(3):276-291. https://doi.org/10.1123/jab.14.3.276 · validation study · SEC
+- Finding: power = air drag (0.5 x air density x CdA x speed cubed) plus rolling resistance and drivetrain losses predicted measured road power with R squared 0.97; drag is most of the power on a flat road, so position (CdA) moves speed more than mass does.
+- Certainty moderate (validated model) · Fit medium · New
+
+### TR-60 Allen and Coggan 2010: training stress score and the performance manager
+- Allen H, Coggan A. Training and Racing with a Power Meter, 2nd ed. VeloPress 2010 · expert method (book) · SEC
+- Finding: training stress = hours x intensity factor squared x 100, so an hour at threshold scores 100; chronic (42 day) and acute (7 day) exponentially weighted averages track fitness and fatigue, their difference form (after Banister, IR-46). Heart rate based versions use the same shape when there is no power.
+- Certainty low (expert method, widely used) · Fit medium · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

@@ -374,6 +374,16 @@ rows.extend(checkin_tasks.rows())  # the Check-ins card (tasks.js): which check-
 import meal_guide  # noqa: E402
 rows.extend(meal_guide.build(datetime.now(TZ).date()))
 
+# Finish line and Fitness and fatigue (the athlete picked both Dec 2, 2026, "A and B"; 6.190.0): the next A race triathlon's
+# estimate with the levers that move it (finish_line.py), and fitness, fatigue and form on one scale for every sport,
+# done and planned to the next A race (fitness_load.py). Behind their switches until the athlete moves them on.
+import finish_line  # noqa: E402
+import fitness_load  # noqa: E402
+if alpha.on("finish_line"):
+    rows.extend(finish_line.rows(datetime.now(TZ).date(), rows, "."))
+if alpha.on("fitness_load"):
+    rows.extend(fitness_load.rows(datetime.now(TZ).date(), "."))
+
 # Units (A coach for any person, Nov 16, 2026): numbers and words in the person's own units, at this one edge.
 import units  # noqa: E402
 rows = units.rows(rows)

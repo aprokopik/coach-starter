@@ -1,0 +1,9 @@
+{
+ "about": "Fitness and fatigue (alpha fitness_load; the athlete picked it Dec 2, 2026 from three rendered proposals, then asked for one scale for every sport because Garmin's training load counted an hour of running 2 to 3 times an hour of riding). coach/tools/fitness_load.py reads this file. Each activity scores hours x intensity squared x 100, so an hour at threshold is 100 in any sport: rides with power by normalized power over FTP (TSS), the rest by heart rate reserve against the sport's threshold heart rate (bottom of zone 5 in coach/zones.json). Fitness and fatigue are exponentially weighted averages of the daily score (the Banister model, as TrainingPeaks CTL and ATL); form is fitness minus fatigue. Each number has a LIBRARY.md evidence map row.",
+ "fitness_days": 42,
+ "fatigue_days": 7,
+ "load_per_hour_weeks": 12,
+ "history_days": 183,
+ "sample_days": 3,
+ "jump_days": 7
+}

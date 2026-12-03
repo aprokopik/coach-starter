@@ -475,9 +475,13 @@
           <div class="ck-tile-head ck-vh"><h2 class="ck-h3" id="w-load-h">Hours by week</h2></div>
           <div class="ck-state" data-state="loading" data-slot aria-busy="true"><span class="ck-vh">Loading</span><span class="ck-skel ck-skel--lg" aria-hidden="true"></span><span class="ck-skel" aria-hidden="true"></span></div>
           <div class="wk-body" data-body hidden>
+            <!-- Hours / Load switch (alpha fitness_load, 6.191.0; the athlete, Dec 3, 2026, picked "A. Hours / Load switch"): on the Hours
+                 done tab the chart can show training load on one scale for every sport; fitload.js owns the switch and #w-fz -->
+            <fieldset class="ck-seg fz-seg" id="w-fz-seg" hidden><legend class="ck-vh">Chart shows</legend></fieldset>
             <div class="chart" id="c-load" style="--h:190px" data-source="weekly week_view"></div>
             <div class="legend" id="c-load-legend" data-source="weekly" hidden></div>
             <p class="ck-note" id="c-load-note">Mon–Sun weeks; walks and sauna not counted. Tap a week to open it.</p>
+            <div class="fz-body" id="w-fz" hidden></div>
           </div>
         </article>
       </div>
@@ -680,6 +684,9 @@
         <p class="ck-race-line" id="r-race-key" hidden></p>
       </div>
     </article>
+    <!-- Finish line (alpha finish_line, 6.191.0; the athlete picked it Dec 2, 2026): the next A race triathlon's estimate, the tightest
+         cutoff and what moves it most; finishline.js fills it from coach rows finish_est and finish_lever -->
+    <article class="ck-tile fl-card" id="r-fl" aria-labelledby="r-fl-h" hidden></article>
     <!-- Status panels (the athlete, Nov 2, 2026): Current block, Season so far, Hall of fame and Badges, all folded by default; choosing one opens
          it, choosing the open one again folds it away (open panel kept per viewer in localStorage cx-season-tab) -->
     <article class="ck-tile sn-status" id="r-st" aria-label="Season summary">
@@ -796,6 +803,8 @@
 <script src="block.js"></script>
 <script src="change.js"></script>
 <script src="review.js"></script>
+<script src="finishline.js"></script>
+<script src="fitload.js"></script>
 <script src="tasks.js"></script>
 <script src="chat.js"></script>
 <script src="theme.js"></script>

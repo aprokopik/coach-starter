@@ -259,6 +259,7 @@
   function renderRaces() {
     renderSeasonStale();
     const r0 = nextRace(); renderRaceTile(r0, 'r', 'No race booked yet. Races appear here once one is on the calendar.');
+    if (window.CX.renderFinish) window.CX.renderFinish(); // finishline.js (alpha finish_line)
     renderSoFar(); if (window.CX.renderRecords) window.CX.renderRecords(); if (window.CX.renderSeasonTabs) window.CX.renderSeasonTabs();
     const races = kind('race').sort((a, b) => (a.date < b.date ? -1 : 1));
     const cst = dsState('coach');
@@ -295,6 +296,7 @@
   let rwOpen = false;
   try { rwOpen = localStorage.getItem('cx-raceweek-open') === '1'; } catch (e) { /* per-viewer convenience only */ }
   function renderRaceWeek(wk) {
+    if (window.CX.renderFitLoad) window.CX.renderFitLoad(); // fitload.js (alpha fitness_load), drawn with the week
     const box = $('w-race'); const r = raceWeekRace();
     const on = !!r && (wk === monday(TODAY) || wk === monday(r.date));
     box.hidden = !on; if (!on) return;
