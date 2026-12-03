@@ -374,3 +374,57 @@ def strength_order(rows):
             r = {**r, "rank": STRENGTH_ORDER.index(r["key"]) + 1}
         out.append(r)
     return out
+
+
+def _shown(ex, x, bw):
+    """A reading in the chart's unit: a weighted pull-up as its estimated best single with body weight (lb), a body weight
+    move as reps, a loaded lift as its estimated best single (lb). Pure."""
+    import strength_norms as sn
+    gp = ex.get("gp") or {}
+    if gp.get("std") in sn.REPS:
+        return bw * (1 + x / 30.0) if ex.get("load") == "lb_added" and bw else x
+    return x * float(gp.get("k", 1.0))
+
+
+def slot_charts(figs, exercises, log_rows, g, bw, age):
+    """Rows for the Strength panels' level chart, the same chart as Run pace (alpha strength_chart; the athlete picked option A,
+    Dec 2, 2026, renders coach-runs/strength-chart-dec2/): for each placed slot row a page-only marker (section calc, so no
+    list or skill picks it up) keyed <tile>_s<i>, with tiers at the real level edges among the row's stage, and one mpt
+    point per session (its top set). A row past Trained also gets <tile>_s<i>_e, the edges among everyone, for the Everyone
+    coin. Pure."""
+    import strength_norms as sn
+    import vo2_norms
+    lib = {r["id"]: r for r in exercises or [] if r.get("id")}
+    bands = vo2_norms.FIT_BANDS
+    out = []
+    for key, f in figs.items():
+        for i in range(1, int(f.get("s_n") or 1) + 1):
+            eid, stage = f.get(f"s{i}_id"), int(f.get(f"s{i}_stage") or 1)
+            ex = {**(lib.get(eid) or {}), "name": f.get(f"s{i}_ex")}
+            std = (ex.get("gp") or {}).get("std")
+            if not eid or not f.get(f"s{i}_level") or not std or not g or not g.get("sex") or not bw:
+                continue
+            ss = sessions(log_rows, eid)
+            unit = "reps" if std in sn.REPS and ex.get("load") != "lb_added" else "lb"
+            how = ("Dots: each session's best set as an estimated best single" + (", body weight included" if ex.get("load") == "lb_added" else "")
+                   if unit == "lb" else "Dots: each session's best set in reps")
+            who = (g.get("label") or "adults")
+            for suf, stg in (("", stage),) + ((("_e", 1),) if stage >= 2 else ()):
+                mk = f"{key}_s{i}{suf}"
+                pop = "people who lift" if stg >= 2 else "everyone"
+                tiers = []
+                for name, lo, hi in bands:
+                    vlo = None if lo is None else round(_shown(ex, sn.value_at(lo, std, g["sex"], bw, age, stg), bw), 1)
+                    vhi = None if hi is None else round(_shown(ex, sn.value_at(hi, std, g["sex"], bw, age, stg), bw), 1)
+                    span = (f"under {vhi:g}" if vlo is None else f"{vlo:g} and up" if vhi is None else f"{vlo:g} to {vhi:g}")
+                    pct = (f"under the {round(hi)}th percentile" if lo is None else f"past the {lo:g}th percentile" if hi is None else f"{round(lo)}th to {round(hi)}th percentile")
+                    note = f"{span} {unit}: {pct} of {who}, {pop}"
+                    tiers.append(f"{name}|{'' if vlo is None else vlo}|{'' if vhi is None else vhi}|{note}|research")
+                out.append({"kind": "marker", "section": "calc", "order": 0, "key": mk, "label": f"{f.get('name')} · {f.get(f's{i}_plane') or ''}".rstrip(' ·'),
+                            "value": "", "unit": unit, "sub": "", "status": "", "why": "", "how": how, "ev": "Estimated", "chart": "line", "better": 1,
+                            "tiers": ";".join(reversed(tiers)), "basis": "research"})
+                for d in sorted(ss):
+                    load, reps = sn.top_set(ss[d])
+                    out.append({"kind": "mpt", "key": mk, "date": d.isoformat(), "value": round(_shown(ex, sn.reading(ex, load, reps, bw), bw), 1),
+                                "extra": f"{sn.load_word(ex, load) or 'BW'} × {reps:g}"})
+    return out

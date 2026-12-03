@@ -329,6 +329,7 @@ def manual_training_days(root="."):
 def rows(root=".", today=None):
     """Dashboard rows: the categories, the inputs with their unlock steps, and every metric with its state (and, for a
     simple metric that is ready, its figure)."""
+    lift_chart = []  # alpha strength_chart: the Strength panels' level chart rows (key_lifts.slot_charts)
     cat = load(root)
     layout = read_json(os.path.join(root, LAYOUT), {"rows": []})
     profile = read_json(os.path.join(root, PROFILE), {})
@@ -384,6 +385,8 @@ def rows(root=".", today=None):
         for key, f in key_lifts.slot_figures(srows, exlib, slog, grp, bw, age, today, pins={r.get('key'): r.get('pin') for r in layout.get('rows', []) if r.get('pin')},
                                                 keeps={r.get('key'): r.get('pin_keep') for r in layout.get('rows', []) if r.get('pin_keep')}).items():
             fig[key] = f
+        if alpha.on("strength_chart", os.path.join(root, "coach", "ops", "alpha.json")):
+            lift_chart = key_lifts.slot_charts({k: v for k, v in fig.items() if k.startswith("lift_")}, exlib, slog, grp, bw, age)
     lifts = (read_json(os.path.join(root, LIFTS), {}) or {}).get("rows", [])
     lev = ladders.levels(cat, profile, acts, lifts, summ, plan_on_record(root), (read_json(os.path.join(root, RACES), {}) or {}).get("rows", []), today, fig, train_days=manual_training_days(root), walker=ladders.walks_are_training(root),
                          plan_n=ladders.plan_sessions((read_json(os.path.join(root, WEEK), {}) or {}).get("rows", [])))
@@ -398,7 +401,7 @@ def rows(root=".", today=None):
                     "state": s["state"], "shown": s["shown"] and not (fig.get(m["key"]) or {}).get("hide"), "step": m.get("step", ""), "ladder": m.get("ladder", ""),
                     "ladder_label": (lad.get(m.get("ladder")) or {}).get("label", ""), "rule": (lad.get(m.get("ladder")) or {}).get("rule", ""),
                     **({**{k: v for k, v in fig.get(m["key"], {}).items() if k not in ("baseline", "weekly", "wait", "num", "scale", "n", "name", "hide")}, **lev.get(m["key"], {})} if s["state"] == "ready" else {})})
-    return out
+    return out + lift_chart
 
 
 def apply_picks(cat, layout, picks):

@@ -234,6 +234,10 @@
   {
    "id": "strength_any_lift",
    "status": "beta"
+  },
+  {
+   "id": "strength_chart",
+   "status": "alpha"
   }
  ]
 }

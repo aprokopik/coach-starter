@@ -151,7 +151,7 @@
     const A = CX.app; const dl = el('dl', 'ft-kv'); const ws = A.sentences(m.what);
     const row = (lab, txt, fld, d) => { if (txt) A.kvRow(dl, lab, mark(el('span', null, txt), 'coach', d ? null : fld, mw(m), d)); };
     row('What', ws[0], 'what', ws.length > 1 ? 'what-first' : null); row('Why', ws.slice(1).join(' '), 'what', 'what-rest');
-    row('Next', m.next, (m.fld || {}).next || 'next'); row(m.ladder === 'ready' ? 'Latest' : 'Counts', m.note, 'note');
+    if (m.now) row('Now', m.now, null, 'level-percentile'); row('Next', m.next, (m.fld || {}).next || 'next'); row(m.ladder === 'ready' ? 'Latest' : 'Counts', m.note, 'note');
     if (dl.childNodes.length) f.append(dl);
     if (m.rule) { const h = A.section('How ' + String(has(m.s1_ex) ? 'these levels' : m.ladder_label || 'these levels').replace(/\s*\(.*\)/, '').toLowerCase() + ' work'); const ul = el('ul', 'ft-howl');
       A.sentences(m.rule).forEach((x) => ul.append(el('li', null, x))); mark(ul, 'coach', 'rule', mw(m)); h.body.append(ul); f.append(h.dt); }
@@ -162,14 +162,20 @@
     if (ev) m = { ...m, [sl + '_level']: m[sl + '_level1'], [sl + '_next']: '', ladder_label: String(m.ladder_label || '').replace('people who lift', 'everyone') };
     if (sl && m[sl + '_plane']) m = { ...m, name: `${m.name} · ${m[sl + '_plane']}`, level: m[sl + '_level'] || '', next: m[sl + '_next'] || m[sl + '_why'] || '', fld: { next: m[sl + '_next'] ? sl + '_next' : sl + '_why' } }; // one plane's own level (nested readings)
     const p = el('div', 'ft-expand mx-unlock mx-ladder'); p.id = 'mx-ladder'; if (m.ladder === 'reps') p.dataset.sport = CX.sportTok(m.sport); // the rep boxes take the tile's sport colour p.setAttribute('role', 'region'); p.setAttribute('aria-label', 'Levels for ' + m.name);
-    p.append(el('h3', 'ck-h3', m.name)); if (sl) { const lp = liftPinBox(m, sl); if (lp) p.append(lp); } if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } p.append(ladderBody(m));
+    p.append(el('h3', 'ck-h3', m.name)); if (sl) { const lp = liftPinBox(m, sl); if (lp) p.append(lp); } if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } // alpha strength_chart (the athlete picked A, Dec 2, 2026): the row's sets on its level bands, the same chart and zoom as Run pace
+    // (key_lifts.slot_charts writes a page-only marker <tile>_s<i>, _e for the edges among everyone); the list of levels goes
+    const A0 = CX.app || {}; const smk = sl && alpha('strength_chart') && A0.kind ? A0.kind('marker').find((x) => x.key === `${m.key}_${sl}${ev ? '_e' : ''}`) : null;
+    if (smk && A0.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '200px'); box.dataset.source = 'coach'; p.append(box, el('p', 'ck-sub', `Bands: ${m.ladder_label || 'levels'}. ${smk.how || ''}.`));
+      requestAnimationFrame(() => { if (box.isConnected) { try { A0.drawMarker(smk, box, null, null, false); } catch (e) { box.replaceChildren(el('p', 'ck-note', 'The chart could not draw.')); } } }); }
+    const pc = smk && Number(m[sl + (ev ? '_pctl1' : '_pctl')]); // the percentages beside the bands (the athlete, Dec 2, 2026: "level lines and percentages")
+    p.append(ladderBody(smk ? { ...m, rungs: '', now: `${m[sl + '_value'] || ''}, ${m[sl + '_level'] || ''}${pc ? `, ${Math.round(pc)}th percentile` : ''}` } : m));
     // a habit that had its own chart keeps it inside the panel (Consistency, the training days per week bars; 6.47.0, back from 6.40.0)
     const A = CX.app || {}; const mk = A.kind ? A.kind('marker').find((x) => x.key === m.key && x.chart) : null;
     if (mk && A.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '170px'); box.dataset.source = 'coach'; p.append(box);
       requestAnimationFrame(() => { if (box.isConnected) { try { A.drawMarker(mk, box, null, null, false); } catch (e) { box.replaceChildren(el('p', 'ck-note', 'The chart could not draw.')); } } }); }
     // the slot's lift over time (lifts.js liftChart), under its levels (the athlete, Nov 16, 2026, "Both")
     const lid = sl && m[sl + '_id'];
-    if (lid && CX.liftChart) { const ch = CX.liftChart(lid); if (ch) { const kv = p.querySelector('.ft-kv'); const h = el('h4', 'ck-h3 mx-lifth', `${m[sl + '_ex']} over time`); if (kv) kv.after(h, ch); else p.append(h, ch); } }
+    if (lid && CX.liftChart && !smk) { const ch = CX.liftChart(lid); if (ch) { const kv = p.querySelector('.ft-kv'); const h = el('h4', 'ck-h3 mx-lifth', `${m[sl + '_ex']} over time`); if (kv) kv.after(h, ch); else p.append(h, ch); } }
     return p;
   }
   // Which lift a Strength row tracks (the athlete, Dec 2, 2026: "It should look at any lifts ... A user can be prompted to select
