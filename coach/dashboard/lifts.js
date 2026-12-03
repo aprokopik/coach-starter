@@ -262,13 +262,11 @@
   // under the finger, in the window or the scrolling box that holds it, for a few frames while the page settles
   // The kinds' lists differ in length, so the Time for more box keeps its tallest height while the switch is used: a shorter
   // list at the foot of the page would otherwise shrink the page and pull it down
-  function holdSpot(sel, i, redraw) {
-    const o = document.querySelectorAll(sel)[i], top = o ? o.getBoundingClientRect().top : null, ob = o && o.closest('.lx-more'), r0 = ob && ob.querySelector('.lx-more3'), h = r0 ? r0.offsetHeight : 0; redraw();
-    { const nb = document.querySelectorAll(sel)[i], b = nb && nb.closest('.lx-more'), r = b && b.querySelector('.lx-more3'); if (r && h > r.offsetHeight) { r.style.minHeight = h + 'px'; r.style.alignContent = 'start'; } }
-    const box = (n) => { for (let e = n.parentElement; e; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; return document.scrollingElement; };
-    const put = () => { const n = document.querySelectorAll(sel)[i]; if (!n || top == null) return n; const d = n.getBoundingClientRect().top - top; if (Math.abs(d) > 2) box(n).scrollTop += d; return n; };
-    const n = put(); if (n) n.focus({ preventScroll: true });
-    const end = performance.now() + 600, again = () => { put(); if (performance.now() < end) requestAnimationFrame(again); }; requestAnimationFrame(again);
+  function holdSpot(sel, i, redraw) { // the switch holds still (6.187.2); the scroll part is shared, CX.holdSpot (hold.js, 6.190.1)
+    const o = document.querySelectorAll(sel)[i], ob = o && o.closest('.lx-more'), r0 = ob && ob.querySelector('.lx-more3'), h = r0 ? r0.offsetHeight : 0;
+    window.CX.holdSpot(() => document.querySelectorAll(sel)[i], () => { redraw();
+      const nb = document.querySelectorAll(sel)[i], b = nb && nb.closest('.lx-more'), r = b && b.querySelector('.lx-more3'); if (r && h > r.offsetHeight) { r.style.minHeight = h + 'px'; r.style.alignContent = 'start'; } });
+    const n = document.querySelectorAll(sel)[i]; if (n) n.focus({ preventScroll: true });
   }
   const kindHas = (dp, c) => !dp.kinds || dp.kinds.length < 2 || (dp.kinds[xKind] || dp.kinds[0]).codes.includes(c);
   // Minus and plus (alpha lift_time; the athlete, Nov 16, 2026, option 1C): the minutes rebuild the session. About 1.25 min a set

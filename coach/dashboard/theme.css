@@ -506,3 +506,6 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .ck .td-day:has(.is-nk.is-done) + .td-day.is-done::before, #dash-root .ck .td-day.is-done + .td-day:has(.is-nk.is-done)::before { background: var(--o-silver); }
 @keyframes wc-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); box-shadow: 0 0 0 6px color-mix(in srgb, var(--o-silver) 35%, transparent), 0 0 18px 6px color-mix(in srgb, var(--o-silver) 40%, transparent); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) { #dash-root .ck .td-node.is-nk.is-new { animation: wc-pop .7s cubic-bezier(.3, 1.6, .5, 1) .3s both; } }
+/* the Strength panel names its lift beside the title (6.190.1) */
+#dash-root .ck .mx-lifttitle { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#dash-root .ck .mx-liftname { font-size: 15px; font-weight: 600; color: var(--o-silver); text-align: right; }

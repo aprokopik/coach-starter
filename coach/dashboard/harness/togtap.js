@@ -12,7 +12,7 @@ const { chromium } = require('./pw'); const path = require('path');
   await p.addInitScript(() => { window.__liveData = true; });
   await p.goto(file); await p.waitForTimeout(1500);
   await p.click('#tab-trends'); await p.waitForTimeout(600);
-  const tap = async (sel) => { const e = await p.$(sel); if (!e) return false; await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(300); return true; };
+  const tap = async (sel) => { const e = await p.$(sel); if (!e) return false; await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(700); return true; }; // 700 ms: past the switch hold (hold.js, 600 ms)
   const ids = await p.$$eval('.ft-tile.nx', (a) => a.filter((t) => t.querySelector(':scope > .ft-tog')).map((t) => t.id));
   let n = 0;
   for (const id of ids) { const o = await p.evaluate((id) => { const t = document.getElementById(id), g = t.querySelector(':scope > .ft-tog'); const tr = t.getBoundingClientRect(), gr = g.getBoundingClientRect();

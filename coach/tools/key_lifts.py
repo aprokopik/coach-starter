@@ -420,7 +420,7 @@ def slot_charts(figs, exercises, log_rows, g, bw, age):
                     pct = (f"under the {round(hi)}th percentile" if lo is None else f"past the {lo:g}th percentile" if hi is None else f"{round(lo)}th to {round(hi)}th percentile")
                     note = f"{span} {unit}: {pct} of {who}, {pop}"
                     tiers.append(f"{name}|{'' if vlo is None else vlo}|{'' if vhi is None else vhi}|{note}|research")
-                out.append({"kind": "marker", "section": "calc", "order": 0, "key": mk, "label": f"{f.get('name')} · {f.get(f's{i}_plane') or ''}".rstrip(' ·'),
+                out.append({"kind": "marker", "section": "calc", "order": 0, "key": mk, "label": ex.get("name") or f.get("name"),  # the chart line names the lift (the athlete, Dec 2, 2026)
                             "value": "", "unit": unit, "sub": "", "status": "", "why": "", "how": how, "ev": "Estimated", "chart": "line", "better": 1,
                             "tiers": ";".join(reversed(tiers)), "basis": "research"})
                 for d in sorted(ss):
