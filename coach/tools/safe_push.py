@@ -57,15 +57,47 @@ def needs_tests(rows):
     return any(st == "A" or not frozen.is_live(p) for st, p in rows)
 
 
-def plan_text_problems(rows):
-    """6.184.1: a push that changes coach/week.json must leave every session's Min, Plan and Max More info text in place
-    (key_check.size_text_problems). Dec 1, 2026: More info showed the Plan notes for every pick; a thread that rewrites the
-    plan later is held to the same rule as the morning run."""
-    if not any(p == "coach/week.json" and st != "D" for st, p in rows):
+PLAN_FILES = ("coach/plan.json", "coach/week.json", "coach/CURRENT-STATE.md", "coach/block_briefs.json",
+              "coach/today.json")
+
+
+def key_check_lines(root):
+    """The problem lines key_check.py prints for the checkout at root ([] when it says ok)."""
+    r = subprocess.run([sys.executable, os.path.join("coach", "tools", "key_check.py")], cwd=root,
+                       capture_output=True, text=True)
+    out = [l for l in (r.stdout or "").splitlines() if l.strip() and l.strip() != "ok"]
+    if r.returncode != 0 and not out:
+        out = ["key_check.py crashed: " + ((r.stderr or "").strip().splitlines() or ["no output"])[-1]]
+    return out
+
+
+def new_problems(head, base):
+    """Lines key_check reports at HEAD that it did not report on the base branch."""
+    seen = set(base)
+    return [l for l in head if l not in seen]
+
+
+def plan_text_problems(rows, base="origin/main"):
+    """6.190.3: a push that changes a plan file runs the full key_check (plan, week, history sweep, lighter week
+    reasons, More info texts) and stops on problems the push adds. Dec 3, 2026: the Dec 2 Rothrock plan edit went
+    straight to main with a lighter week missing its reason and a History line missing its sweep; only the nightly
+    fixer found it (the athlete: "Fix dont log"). Problems already on main never block, so a scheduled run is not held for
+    someone else's breakage; the nightly fixer still reports those. Replaces the week.json-only More info check
+    (6.184.1), which is part of key_check."""
+    if not any(p in PLAN_FILES and st != "D" for st, p in rows):
         return []
-    sys.path.insert(0, os.path.join(ROOT, "coach", "tools"))
-    import key_check
-    return key_check.size_text_problems(key_check._load("coach/week.json"))
+    head = key_check_lines(ROOT)
+    if not head:
+        return []
+    tmp = tempfile.mkdtemp(prefix="keycheck-base-")
+    wt = os.path.join(tmp, "base")
+    if git("worktree", "add", "-q", "--detach", wt, base, check=False).returncode != 0:
+        return head  # no base to compare with: every problem counts
+    try:
+        before = key_check_lines(wt)
+    finally:
+        git("worktree", "remove", "--force", wt, check=False)
+    return new_problems(head, before)
 
 
 def run_tests():
@@ -162,12 +194,12 @@ def main(argv=None):
     if plan:
         print("\n".join(plan))
         if a.check or not to_main:
-            print("FAILED: week.json session rows lack their More info texts; fix before pushing")
+            print("FAILED: key_check.py finds new plan problems; fix before pushing")
             return 1
         hold = "hold/" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%MZ")
         pushed, err = push(hold)
-        print(f"HELD: week.json More info texts missing, pushed to {hold} for the nightly fixer, main untouched" if pushed
-              else f"FAILED: week.json texts missing and the hold push failed too ({err})")
+        print(f"HELD: key_check.py finds new plan problems, pushed to {hold} for the nightly fixer, main untouched" if pushed
+              else f"FAILED: new plan problems and the hold push failed too ({err})")
         return 2 if pushed else 1
     if page_files(rows):
         ok, text = run_page_checks()
