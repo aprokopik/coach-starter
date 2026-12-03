@@ -228,7 +228,7 @@
     for (let i = 1; i <= (Number(m.s_n) || 1); i++) {
       const f = (k) => m[`s${i}_${k}`], F = (k) => `s${i}_${k}`;
       if (!has(f('ex'))) continue;
-      if (f('plane')) { const ln = el('span', 'ft-barname'); ln.dataset.r = 's' + i; ln.append(mark(el('b', null, f('plane')), 'coach', F('plane'), w), mark(el('b', null, f('value') ? `${f('value')}${f('unit') || ''}` : '—'), 'coach', F('value'), w)); b.append(ln); }
+      if (f('plane')) { const ln = el('span', 'ft-barname'); ln.dataset.r = 's' + i; ln.append(mark(el('b', null, f('plane')), 'coach', F('plane'), w), f('value') ? mark(el('b', null, `${f('value')}${f('unit') || ''}`), 'coach', F('value'), w) : mark(el('b', 'ft-none', has(f('none')) ? 'Not logged yet' : 'No data yet'), 'coach', has(f('none')) ? F('none') : null, w, 'empty-row')); b.append(ln); } // a row with no set says so in words (the athlete, Dec 2, 2026: "Not even no data")
       else if (f('value')) { const fig = el('span', 'ck-big ft-fig'); fig.append(mark(el('span', null, String(f('value'))), 'coach', F('value'), w)); if (f('unit')) fig.append(mark(el('span', 'ck-unit', f('unit')), 'coach', F('unit'), w)); b.append(fig); }
       if (!f('plane') && !f('value')) b.append(el('span', 'ck-big ft-fig', '—'));
       b.append(mark(el('span', 'ck-sub ft-subl', f('ex')), 'coach', F('ex'), w));

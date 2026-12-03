@@ -39,8 +39,12 @@
     let g = t.querySelector(':scope > .ft-tog');
     if (!g) { g = document.createElement('span'); g.className = 'ft-tog'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Measure');
       cards.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = ((c.querySelector('.ft-barname b') || {}).textContent || 'Measure ' + (i + 1)).trim();
-        b.addEventListener('click', (e) => { e.stopPropagation(); pick.set(t.id, i); togs(); }); g.append(b); });
+        b.addEventListener('click', (e) => { e.stopPropagation(); pick.set(t.id, i); const cs = [...t.querySelectorAll(':scope > .nx-card')];
+          // the open panel follows the switch (the athlete, Dec 2, 2026: the panel still read "Pull · Vertical" on Horizontal); the card's own tap redraws it
+          if (cs.some((c) => c.classList.contains('is-open')) && cs[i] && !cs[i].classList.contains('is-open')) cs[i].click(); else togs(); }); g.append(b); });
       (t.querySelector(':scope > .ck-tile-head') || t).after(g); }
+    if (!g.dataset.fit && g.clientWidth) { g.dataset.fit = '1'; g.classList.toggle('is-tight', [...g.children].some((b) => b.scrollWidth > b.clientWidth + 1)); } // a narrow tile or wide font steps the words down a size, never cut
+    const op = cards.findIndex((c) => c.classList.contains('is-open')); if (op >= 0) pick.set(t.id, op); // the switch shows the reading the panel shows
     const on = Math.min(pick.get(t.id) || 0, cards.length - 1);
     cards.forEach((c, i) => { if (c.classList.contains('is-on') !== (i === on)) c.classList.toggle('is-on', i === on); });
     [...g.children].forEach((b, i) => { const v = String(i === on); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); });

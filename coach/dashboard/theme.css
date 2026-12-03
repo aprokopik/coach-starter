@@ -177,8 +177,11 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .ck .ft-tile.nx > .nx-card.is-on { display: grid; gap: 6px; padding: 0; margin: 0; background: none; box-shadow: none; border: 0; border-radius: 0; position: static; overflow: visible; text-align: left; color: inherit; font: inherit; }
 #dash-root .ck .ft-tile.nx > .nx-card.is-on .ft-barname { display: block; }
 #dash-root .ck .ft-tile.nx > .nx-card.is-on .ft-barname b:first-child { display: none; }
+#dash-root .ck .ft-tile .nx-card.is-on .ft-barname b.ft-none { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; white-space: normal; color: var(--o-grey); } /* a row with nothing logged says so (Dec 2, 2026) */
 #dash-root .ck .ft-tile.nx > .nx-card.is-on > .ft-steps { position: absolute; top: 0; bottom: auto; left: 0; right: 0; height: 8px; gap: 2px; }
-#dash-root .ck .ft-tile > .ft-tog { position: absolute; top: 38px; left: 12px; height: 22px; box-sizing: border-box; }
+#dash-root .ck .ft-tile > .ft-tog { position: absolute; top: 38px; left: 12px; right: 12px; display: flex; height: 22px; box-sizing: border-box; } /* the tile's width, never past its edge (Dec 2, 2026: Horizontal cut off on the Pull tile) */
+#dash-root .ck .ft-tile > .ft-tog button { flex: 1 1 auto; min-width: 0; padding: 0 4px; }
+#dash-root .ck .ft-tile > .ft-tog.is-tight button { font-size: 11px; padding: 0 2px; letter-spacing: -.01em; }
 #dash-root .ck .ft-tog { display: inline-flex; gap: 2px; padding: 2px; max-width: 100%; border-radius: 999px; background: color-mix(in srgb, var(--o-silver) 10%, transparent); }
 #dash-root .ck .ft-tog button { position: relative; min-height: 20px; padding: 0 9px; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; color: var(--o-grey); font: 600 12px/1 inherit; cursor: pointer; }
 #dash-root .ck .ft-tog button::after { content: ""; position: absolute; inset: -12px 0; }

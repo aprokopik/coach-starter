@@ -58,3 +58,4 @@ For every variant: build `index-<variant>.html` for `default` (no `--variant`) a
 Generated pages, PNGs and reports stay out of git (`.gitignore`); put them outside the repo.
 - Race track tap: `node racetap.js <page.html>`: taps every stop on the Next race track (touch), redraws Today, and checks the name shows, survives the redraw, clears on a second tap and ends after 5 s; exit 1 on a failure. Run by safe_push.py (6.186.1).
 - Time for more kinds: `node xkind.js <page.html>`: on a lift day with kinds, taps each kind on the Time for more switch mid page and at the foot of the page; each kind must list its own lifts and the switch must not move; exit 1 on a failure. Run by safe_push.py (6.187.2).
+- Measure switches: `node togtap.js <page.html>`: on Fitness, every tile switch shows its own reading with visible text (a row with nothing logged says so), and with the tile's panel open the panel moves with the switch; exit 1 on a failure. Run by safe_push.py (6.189.1).
