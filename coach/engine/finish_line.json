@@ -1,10 +1,12 @@
 {
- "about": "Finish line for the next A race triathlon (alpha finish_line; the athlete picked it Dec 2, 2026 from three rendered proposals). coach/tools/finish_line.py reads this file; every number here is a model assumption with a LIBRARY.md evidence map row. The bike uses the same power and speed model as markers.py (CDA, CRR, RHO, bike mass, drivetrain), so the race estimate and the Fitness tiles never disagree.",
+ "about": "Finish line for every A race (all A races from 6.193.0: the athlete, Dec 3, 2026, 'a utility used for all A series races'). First built for the next A race triathlon (alpha finish_line; the athlete picked it Dec 2, 2026 from three rendered proposals). coach/tools/finish_line.py reads this file; every number here is a model assumption with a LIBRARY.md evidence map row. The bike uses the same power and speed model as markers.py (CDA, CRR, RHO, bike mass, drivetrain), so the race estimate and the Fitness tiles never disagree.",
  "bike_share_of_ftp": 0.72,
  "run_riegel_exponent": 1.06,
  "run_off_bike": 1.12,
  "wind_bike": 1.10,
  "transitions_min": 10,
+ "full": {"about": "A full distance triathlon (bike leg of min_bike_mi or more) takes these over the 70.3 numbers above. Set by hand, Estimated: a longer day is ridden and run at a lower share.", "min_bike_mi": 100, "bike_share_of_ftp": 0.68, "run_off_bike": 1.20, "transitions_min": 15},
+ "trail": {"about": "A trail race is their longest finished trail race, in whole-day minutes per effort km (km + climb m / 100), carried to the race's effort km by Riegel's rule: a steady day at run_riegel_exponent, a hard fade at fade_exponent (set by hand, Estimated). The margin to the cutoff is stated on the hard fade day.", "fade_exponent": 1.15},
  "levers": [
   {"key": "aero", "label": "Aero position", "change": "hoods to aero bars", "cda": 0.28},
   {"key": "ftp", "label": "FTP", "add_w": 10},

@@ -540,6 +540,19 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .ck .fl-since small { grid-column: 1 / -1; color: var(--ck-fg-2); font-size: 12px; }
 .ck .fl-track { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--ck-line); overflow: hidden; }
 .ck .fl-track i { display: block; height: 100%; border-radius: 3px; background: var(--ck-bike); }
+/* All A races (6.193.0): the list inside the opened Finish line card, and the one-bar trail day */
+.ck .fl-ar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-top: 1px solid var(--ck-line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ck .fl-ar-n { min-width: 0; } .ck .fl-ar-n small, .ck .fl-ar-f { color: var(--ck-fg-2); font-size: 12px; }
+.ck .fl-ar-t { display: flex; align-items: center; gap: 4px; font-size: 20px; font-variant-numeric: var(--ck-num); }
+.ck .fl-ar-bar { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--ck-line); overflow: hidden; }
+.ck .fl-ar-bar i { position: absolute; top: 0; bottom: 0; }
+.ck .fl-ar-cut { width: 2px; background: var(--ck-fg); }
+.ck .fl-ar-f { grid-column: 1 / -1; font-variant-numeric: var(--ck-num); }
+.ck .fl-trail { background: var(--o-trail); }  /* the athlete, Dec 4, 2026: "trail ultras should use trail ultra color" */ .ck .fl-over { background: var(--ck-watch); }
+.ck .fl-seg.fl-one { border-radius: 7px; }
+.ck .fl-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ck-fg-2); font: inherit; font-size: var(--ck-t2); cursor: pointer; align-self: flex-start; }
+.ck .fl-back .ck-chev { transform: rotate(90deg); } .ck .fl-ar .ck-chev { transform: rotate(-90deg); }
+.ck .fl-ar-n small { white-space: nowrap; }
 .ck .fz-chart { display: block; margin-top: 2px; }
 .ck .fz-seg { margin-bottom: 8px; }
 .ck .wk-body.fz-on > #c-load, .ck .wk-body.fz-on > #c-load-legend, .ck .wk-body.fz-on > #c-load-note { display: none; }

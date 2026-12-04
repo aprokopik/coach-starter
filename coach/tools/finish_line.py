@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finish line: what the next A race triathlon would take today, and what moves it most (alpha finish_line, 6.191.0).
+"""Finish line: what every A race would take today, and what moves it most (alpha finish_line, 6.191.0; all A races 6.193.0).
 
 the athlete picked it Dec 2, 2026 ("A and B") from three proposals rendered on the real page. It answers two questions with his
 own latest numbers: how far inside the cutoffs he is, and which change buys the most race time (bike is his main
@@ -13,9 +13,17 @@ Model (coach/engine/finish_line.json; each number has a LIBRARY.md evidence map 
 - transitions_min for T1 and T2 together
 - levers: each one change on its own (aero position, +FTP, a faster 5K, a faster swim, the weight target), as minutes saved
 
+All A races (the athlete, Dec 3, 2026: "Id like finishline to be a utility used for all A series races"; he picked "B. List of A
+races"): one finish_est per A race with a model, nearest first, and every finish_cut and finish_lever row carries its race_id.
+- a full distance triathlon (bike leg of 100 mi or more) takes the "full" numbers in the rule file over the 70.3 ones
+- a trail race: his longest finished trail race (races.json stats), as whole-day minutes per effort km (km + climb m / 100),
+  carried to the race's effort km by Riegel's rule; a steady day uses run_riegel_exponent, a hard fade trail.fade_exponent.
+  The margin is stated on the hard fade day, as the triathlon states it on the windy day (RULES 10).
+- an A race with no model (an adventure race) gets no rows
+
     python3 coach/tools/finish_line.py          print the estimate and the levers as JSON
-Rows for coach.json come from rows(today, rows_so_far, root): kind finish_est (one), finish_cut (one per cutoff, the margin on a
-windy day; RULES 10) and finish_lever (one per lever).
+Rows for coach.json come from rows(today, rows_so_far, root): kind finish_est (one per race), finish_cut (one per cutoff, the
+margin on the slower day; RULES 10) and finish_lever (one per lever, triathlons only).
 Standard library only.
 """
 import csv
@@ -27,6 +35,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import markers  # noqa: E402
+import race_rows  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 RULE = "coach/engine/finish_line.json"
@@ -65,11 +74,81 @@ def legs(distance):
     return out if len(out) == 3 else None
 
 
-def next_a_tri(today, root):
+def a_races(today, root):
+    """Every A race from today on, nearest first."""
     rows = (_load("coach/races.json", root, {}) or {}).get("rows", [])
-    tris = [r for r in rows if r.get("kind") == "race" and r.get("priority") == "A" and str(r.get("sport", "")).lower() == "triathlon"
-            and str(r.get("date", "")) >= today.isoformat() and legs(r.get("distance"))]
-    return sorted(tris, key=lambda r: r["date"])[0] if tris else None
+    return sorted((r for r in rows if r.get("kind") == "race" and r.get("priority") == "A" and str(r.get("date", "")) >= today.isoformat()),
+                  key=lambda r: r["date"])
+
+
+def tri_rule(rule, race_legs):
+    """The 70.3 numbers, with the "full" ones over them when the bike leg is a full distance one."""
+    full = rule.get("full") or {}
+    if race_legs["bike"] >= full.get("min_bike_mi", 1e9) * MI:
+        return {**rule, **{k: v for k, v in full.items() if k != "min_bike_mi"}}
+    return rule
+
+
+def course(race):
+    """(effort km, where it came from) for a trail race: the course on file, else '110 km, about 7,200 m climb' read from
+    the distance text. None when neither reads."""
+    if race.get("course_km"):
+        return race_rows.effort_km({"km": float(race["course_km"]), "gain_m": float(race.get("course_gain_m") or 0)}), "course on file"
+    d = str(race.get("distance") or "")
+    km, up = re.search(r"([\d.]+)\s*km", d), re.search(r"([\d,]+)\s*m\s+(?:of\s+)?climb", d)
+    if km and up:
+        return race_rows.effort_km({"km": float(km.group(1)), "gain_m": float(up.group(1).replace(",", ""))}), "read from the race's distance line"
+    return None
+
+
+def trail_ref(today, root):
+    """His longest finished trail race with a distance, climb and finish time on file: {name, date, effort_km, min}."""
+    out = []
+    for r in (_load("coach/races.json", root, {}) or {}).get("rows", []):
+        if r.get("status") != "done" or str(r.get("sport", "")).lower() != "trail run" or str(r.get("date", "")) > today.isoformat():
+            continue
+        st = {u.strip(): v.strip() for v, u in (p.split("|", 1) for p in str(r.get("stats") or "").split(";") if "|" in p)}
+        try:
+            ekm = float(st["mi"].replace(",", "")) * MI / 1000 + float(st["ft climbed"].replace(",", "")) * 0.3048 / 100
+        except (KeyError, ValueError):
+            continue
+        m = clock(st.get("finish", "") + ":00")
+        if m:
+            out.append({"name": r.get("name"), "date": r["date"], "effort_km": ekm, "min": m, "finish": st["finish"]})
+    return max(out, key=lambda x: x["effort_km"]) if out else None
+
+
+def trail_rows(today, race, rule, root):
+    """finish_est and finish_cut rows for one trail race; [] without a course, a finish cutoff or a finished trail race."""
+    c, ref, tr = course(race), trail_ref(today, root), rule.get("trail") or {}
+    cuts = [m for leg, m in cutoffs(race) if leg == "finish"]
+    if not (c and ref and cuts and tr.get("fade_exponent")):
+        return []
+    ekm, src = c
+    steady = ref["min"] * (ekm / ref["effort_km"]) ** rule["run_riegel_exponent"]
+    fade = ref["min"] * (ekm / ref["effort_km"]) ** tr["fade_exponent"]
+    cut, sp = cuts[-1], cuts[-1] - fade
+    rid = race.get("race_id")
+    est = {"kind": "finish_est", "sport": "trail", "race_id": rid, "race": race.get("name"), "date": race["date"],
+           "days": (dt.date.fromisoformat(race["date"]) - today).days,
+           "calm": hm(steady), "wind": hm(fade), "calm_min": round(steady, 1), "wind_min": round(fade, 1),
+           "lo_label": "steady day", "hi_label": "with a hard fade",
+           "effort_km": round(ekm, 1), "course_src": src, "pace": mss(steady / ekm), "pace_fade": mss(fade / ekm), "need_pace": mss(cut / ekm),
+           "ref": ref["name"], "ref_date": ref["date"], "ref_finish": ref["finish"], "ref_effort_km": round(ref["effort_km"], 1),
+           "ref_pace": mss(ref["min"] / ref["effort_km"]),
+           "basis": "Estimated: your longest finished trail race carried to this course by effort km; a model, not a goal",
+           **last_cut(cut, sp)}
+    return [est, {"kind": "finish_cut", "race_id": rid, "order": 1, "leg": "finish", "cut": hm(cut), "cut_min": cut, **spare(sp), "tightest": True}]
+
+
+def spare(sp):
+    """A margin for the page: the time to spare, or the time over when the estimate is past the cutoff."""
+    return {"spare": hm(abs(sp)), "spare_min": round(sp, 1), "over": sp < 0}
+
+
+def last_cut(cut, sp):
+    """The finish cutoff on the estimate row itself, for the list of A races."""
+    return {"cut": hm(cut), "cut_min": cut, **spare(sp)}
 
 
 def latest_result(key, root):
@@ -215,17 +294,29 @@ def levers(inp, rule, race_legs, base, root):
 
 
 def rows(today, rows_so_far, root=ROOT):
-    """coach.json rows: one finish_est and the finish_lever rows; [] with no A race triathlon or a missing input."""
+    """coach.json rows for every A race with a model, nearest first; [] with none."""
     rule = _load(RULE, root)
-    race = next_a_tri(today, root)
-    inp = inputs(today, rows_so_far, root) if race and rule else None
-    if not inp:
+    if not rule:
         return []
+    inp, out = inputs(today, rows_so_far, root), []
+    for race in a_races(today, root):
+        sport = str(race.get("sport", "")).lower()
+        if sport == "triathlon" and inp and legs(race.get("distance")):
+            out += tri_rows(today, race, inp, rule, root)
+        elif sport == "trail run":
+            out += trail_rows(today, race, rule, root)
+    return out
+
+
+def tri_rows(today, race, inp, rule, root):
     rl = legs(race["distance"])
+    rule = tri_rule(rule, rl)
+    rid = race.get("race_id")
     e = estimate(inp, rule, rl)
     cuts = margins(race, e)
     wb = e["bike"] + (e["wind"] - e["calm"])
-    est = {"kind": "finish_est", "race_id": race.get("race_id"), "race": race.get("name"), "date": race["date"],
+    est = {"kind": "finish_est", "sport": "tri", "race_id": rid, "race": race.get("name"), "date": race["date"],
+           "lo_label": "calm day", "hi_label": "with wind",
            "days": (dt.date.fromisoformat(race["date"]) - today).days,
            "calm": hm(e["calm"]), "wind": hm(e["wind"]), "calm_min": round(e["calm"], 1), "wind_min": round(e["wind"], 1),
            "swim_min": round(e["swim"], 1), "t_min": round(e["t"], 1), "bike_min": round(e["bike"], 1), "run_min": round(e["run"], 1),
@@ -236,18 +327,18 @@ def rows(today, rows_so_far, root=ROOT):
            "bike_wind": hm(wb), "w_swim_end": round(e["swim"], 1), "w_bike_start": round(e["swim"] + e["t"] / 2, 1),
            "w_bike_end": round(e["swim"] + e["t"] / 2 + wb, 1), "w_run_start": round(e["swim"] + e["t"] + wb, 1),
            "basis": "Estimated: flat course power model, Riegel run, the newest tests; a model, not a goal",
-           **since_block(today, inp, rule, rl, e, root)}
+           **(last_cut(cuts[-1][1], cuts[-1][2]) if cuts else {}), **since_block(today, inp, rule, rl, e, root)}
     least = min((c[2] for c in cuts), default=None)
-    cut_rows = [{"kind": "finish_cut", "order": n, "leg": leg, "cut": hm(m), "cut_min": m, "spare": hm(max(0, sp)), "spare_min": round(sp, 1),
+    cut_rows = [{"kind": "finish_cut", "race_id": rid, "order": n, "leg": leg, "cut": hm(m), "cut_min": m, **spare(sp),
                  "tightest": sp == least} for n, (leg, m, sp) in enumerate(cuts, 1)]
-    return [est] + cut_rows + [{"kind": "finish_lever", **lv} for lv in levers(inp, rule, rl, e, root)]
+    return [est] + cut_rows + [{"kind": "finish_lever", "race_id": rid, **lv} for lv in levers(inp, rule, rl, e, root)]
 
 
 def main():
     tz = (_load("coach/athlete/profile.json", ROOT, {}) or {}).get("timezone") or "America/New_York"
     from zoneinfo import ZoneInfo
     today = dt.datetime.now(ZoneInfo(tz)).date()
-    cj = __import__("coach_json").decode((_load("coach/dashboard/coach.json", ROOT, {}) or {}).get("rows", []))  # words put back (6.192.0)
+    cj = __import__("coach_json").decode((_load("coach/dashboard/coach.json", ROOT, {}) or {}).get("rows", []))  # words put back (6.193.0)
     print(json.dumps(rows(today, cj), indent=1))
 
 

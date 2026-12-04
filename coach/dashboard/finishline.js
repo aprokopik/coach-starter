@@ -4,19 +4,26 @@
 // placements); a tap opens the full card under it. The line and the card show the change since the block began.
 // coach/tools/finish_line.py writes the rows (finish_est, finish_cut, finish_lever) from coach/engine/finish_line.json;
 // the page only draws them. season.js renderRaces calls CX.renderFinish.
+// All A races (6.193.0; the athlete, Dec 3, 2026: "Id like finishline to be a utility used for all A series races", and he picked
+// "B. List of A races"): the opened card lists every A race with a model, each bar its slower day against its finish cutoff
+// (a triathlon's bar split by sport: the athlete, Dec 4, 2026, "I still like thag sport break down though for the tri s"); a tap on
+// a race opens its full card, and "All A races" goes back. The Next race line stays on the nearest A race.
 (function () {
   const A = () => window.CX.app;
-  let open = false;
+  let open = false, pick = null;  // module state: the redraw wipes anything kept on the page
+  const short = (n) => String(n).replace('IRONMAN 70.3 ', '').replace(/\s*\(.*\)$/, '');
+  const setMark = (n, f, w, how, rule) => { n.setAttribute('data-source', 'coach'); n.setAttribute('data-field', f); n.setAttribute('data-where', w); n.setAttribute('data-derived', how); n.setAttribute('data-rule', rule); return n; };
   // "+10" gained reads "−10 min" (faster), a loss "+3 min"
   const delta = (m) => (m > 0 ? '−' : m < 0 ? '+' : '') + Math.abs(m) + ' min';
   function renderFinish() {
     const { $, el, kind, mark, ruleSpan, alpha, icon, fDay, P } = A();
     const card = $('r-fl'); if (!card) return;
-    const est = kind('finish_est')[0];
+    const ests = kind('finish_est').slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    let est = ests[0];
     const on = !!(alpha('finish_line') && est), race = $('r-race');
     let line = $('r-fl-line');
     if (!on) { card.hidden = true; if (line) line.remove(); return; }
-    const sw = 'kind=finish_est', gain = est.since_min != null ? (est.since_min >= 0 ? 'fl-ok' : 'fl-tight') : '';
+    const sw = `kind=finish_est&race_id=${est.race_id}`, gain = est.since_min != null ? (est.since_min >= 0 ? 'fl-ok' : 'fl-tight') : '';
     if (!line && race) {
       line = el('button', 'fl-line'); line.id = 'r-fl-line'; line.type = 'button'; line.setAttribute('aria-controls', 'r-fl');
       line.addEventListener('click', () => { open = !open; renderFinish(); });
@@ -24,7 +31,7 @@
     }
     if (line) {
       const tx = el('span', 'fl-line-t');
-      tx.append(mark(el('span', null, String(est.race).replace('IRONMAN 70.3 ', '')), 'coach', null, sw, 'formatted'), ' finish ', mark(el('b', null, est.calm), 'coach', 'calm', sw));
+      tx.append(mark(el('span', null, short(est.race)), 'coach', null, sw, 'formatted'), ' finish ', mark(el('b', null, est.calm), 'coach', 'calm', sw));
       if (est.since_min != null) {
         const g = el('span', gain); g.append(mark(el('b', null, delta(est.since_min)), 'coach', null, sw, 'formatted'));
         tx.append(' · ', g, ' since ', mark(el('span', null, fDay(P(est.since_date))), 'coach', null, sw, 'formatted'));
@@ -33,15 +40,41 @@
     }
     card.hidden = !open;
     if (card.hidden) return;
-    const w = 'kind=finish_est', fig = (txt, f, wh) => mark(el('b', null, txt), 'coach', f, wh || w);
     card.replaceChildren();
     const head = el('div', 'ck-tile-head'), h = el('h2', 'ck-eyebrow'); h.id = 'r-fl-h'; h.append(icon('flag'), 'Finish line');
-    const sub = mark(el('span', 'ck-sub', fDay(P(est.date))), 'coach', null, w, 'formatted'); head.append(h, sub);
     const body = el('div', 'fl-body');
-    const lead = el('p', 'fl-lead'); lead.append('If you raced ', mark(el('span', null, est.race), 'coach', 'race', w), ' today');
+    const many = ests.length > 1, chosen = many ? ests.find((e) => e.race_id === pick) : est;
+    if (!chosen) {
+      // the list: every A race if raced today, its slower day against its finish cutoff
+      head.append(h); body.append(el('p', 'fl-lead', 'Every A race, if you raced it today'));
+      for (const e of ests) {
+        const ew = `kind=finish_est&race_id=${e.race_id}`, b = el('button', 'fl-ar'); b.type = 'button';
+        b.addEventListener('click', () => { pick = e.race_id; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-fl-line'), renderFinish); else renderFinish(); });
+        const nm = el('span', 'fl-ar-n'); nm.append(mark(el('b', null, short(e.race)), 'coach', null, ew, 'formatted'), ' ', mark(el('small', null, fDay(P(e.date))), 'coach', null, ew, 'formatted'));
+        const tm = el('span', 'fl-ar-t'); tm.append(mark(el('b', null, e.calm), 'coach', 'calm', ew), icon('chevron', 'ck-chev'));
+        const bar = el('span', 'fl-ar-bar'), span = Math.max(e.cut_min || 0, e.wind_min || 0) || 1, pc = (m) => `${(m / span * 100).toFixed(2)}%`;
+        const seg = (cls, from, to, f) => { const i = el('i', cls); i.style.left = pc(from); i.style.width = pc(to - from); bar.append(setMark(i, f, ew, 'position', 'finishline.js: left and width = minutes / the finish cutoff')); };
+        if (e.sport === 'tri') { seg('fl-swim', 0, e.w_swim_end, 'w_swim_end'); seg('fl-bike', e.w_bike_start, e.w_bike_end, 'w_bike_end'); seg('fl-run', e.w_run_start, e.wind_min, 'wind_min'); }
+        else { seg('fl-trail', 0, Math.min(e.wind_min, e.cut_min), 'wind_min'); if (e.over) seg('fl-over', e.cut_min, e.wind_min, 'wind_min'); }  // trail colour to the cutoff, the time over in the watch colour
+        if (e.over) { const c = el('i', 'fl-ar-cut'); c.style.left = pc(e.cut_min); bar.append(setMark(c, 'cut_min', ew, 'position', 'finishline.js: left = the cutoff / the slower day')); }
+        const ft = el('span', 'fl-ar-f'); ft.append(e.sport === 'tri' ? 'Windy day ' : 'Hard fade ', mark(el('span', null, e.wind), 'coach', 'wind', ew), ' · ');
+        const sp = el('span', e.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('b', null, e.spare), 'coach', 'spare', ew), e.over ? ' over' : ' inside'); ft.append(sp, ' the ', mark(el('span', null, e.cut), 'coach', 'cut', ew), ' cutoff');
+        b.append(nm, tm, bar, ft); body.append(b);
+      }
+      body.append(el('p', 'fl-src', 'Tap a race for its full day. Each bar is the slower day against the finish cutoff. A model, not a goal.'));
+      card.append(head, body); return;
+    }
+    est = chosen;
+    const w = `kind=finish_est&race_id=${est.race_id}`, cw0 = `kind=finish_cut&race_id=${est.race_id}`;
+    const sub = mark(el('span', 'ck-sub', fDay(P(est.date))), 'coach', null, w, 'formatted'); head.append(h, sub);
+    if (many) {
+      const back = el('button', 'fl-back'); back.type = 'button'; back.append(icon('chevron', 'ck-chev'), 'All A races');
+      back.addEventListener('click', () => { pick = null; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-fl-line'), renderFinish); else renderFinish(); }); body.append(back);
+    }
+    const lead = el('p', 'fl-lead'); lead.append('If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
     const top = el('div', 'fl-top');
     top.append(mark(el('span', 'fl-big', est.calm), 'coach', 'calm', w));
-    const side = el('span', 'fl-side'); side.append('calm day', el('br'), mark(el('span', null, est.wind), 'coach', 'wind', w), ' with wind'); top.append(side);
+    const side = el('span', 'fl-side'); side.append(est.lo_label || 'calm day', el('br'), mark(el('span', null, est.wind), 'coach', 'wind', w), ' ' + (est.hi_label || 'with wind')); top.append(side);
     body.append(lead, top);
     if (est.since_min != null) {
       const s = el('div', 'fl-since'), l = el('span'), d = el('small');
@@ -53,7 +86,28 @@
     const row = (k, v, cls) => { const r = el('div', 'fl-row' + (cls ? ' ' + cls : '')); r.append(k, v); return r; };
     // the windy day drawn against every cutoff (the athlete, Dec 2, 2026, picked "B. Race day timeline" from four looks): one bar
     // from the start to the last cutoff, a dashed line at each cutoff, and the room to spare under it (RULES 10)
-    const cuts = kind('finish_cut').slice().sort((x, y) => x.order - y.order), end = Math.max(0, ...cuts.map((c) => c.cut_min || 0));
+    const mine = (r) => !r.race_id || r.race_id === est.race_id;
+    if (est.sport === 'trail') {
+      // a trail race has one cutoff and no legs: the hard fade day against it, then the pace the cutoff needs beside his own
+      const span = Math.max(est.cut_min, est.wind_min), pc = (m) => `${(m / span * 100).toFixed(2)}%`, tl = el('div', 'fl-tl');
+      body.append(el('p', 'ck-eyebrow fl-eb', 'A hard fade against the cutoff'));
+      tl.setAttribute('role', 'img'); tl.setAttribute('aria-label', `Hard fade day ${est.wind}; finish cutoff ${est.cut}, ${est.spare} ${est.over ? 'over' : 'to spare'}`);
+      const s = el('i', 'fl-seg fl-one fl-trail'); s.style.left = '0'; s.style.width = pc(est.wind_min);
+      if (est.over) s.style.background = `linear-gradient(90deg, var(--o-trail) ${pc(est.cut_min)}, var(--ck-watch) ${pc(est.cut_min)})`;
+      const x = el('div', 'fl-cut fl-cut-last'), xs = el('span'); x.style.left = est.over ? pc(est.cut_min) : 'calc(100% - 2px)';
+      xs.append('Finish ', mark(el('span', null, est.cut), 'coach', 'cut', w)); x.append(xs);
+      const l = el('span', 'fl-lbl'); l.style.left = '0'; l.append('Hard fade ', mark(el('span', null, est.wind), 'coach', 'wind', w), ' · ');
+      const sp = el('span', est.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('b', null, est.spare), 'coach', 'spare', w), est.over ? ' over' : ' to spare'); l.append(sp);
+      tl.append(el('div', 'fl-trk'), setMark(s, 'wind_min', w, 'position', 'finishline.js: width = minutes / the longer of the cutoff and the slower day'), x, l); body.append(tl);
+      body.append(el('p', 'ck-eyebrow fl-eb', 'Pace per effort km, whole day'));
+      const g = el('div', 'fl-cells');
+      const cell = (k, f, cls, note) => { const c = el('div', 'fl-cell'); c.append(el('span', 'fl-cell-k', k), mark(el('b', cls, est[f]), 'coach', f, w), el('small', null, note)); g.append(c); };
+      cell('Cutoff needs', 'need_pace', '', 'or faster'); cell('Steady day', 'pace', est.calm_min <= est.cut_min ? 'fl-ok' : 'fl-tight', 'yours'); cell('Hard fade', 'pace_fade', est.over ? 'fl-tight' : 'fl-ok', 'yours');
+      body.append(g);
+      const src = el('p', 'fl-src'); src.append('Estimated from ', mark(el('span', null, est.ref), 'coach', 'ref', w), ' (', fDay(P(est.ref_date)), '): ', mark(el('span', null, est.ref_finish), 'coach', 'ref_finish', w), ' over ', mark(el('span', null, String(est.ref_effort_km)), 'coach', 'ref_effort_km', w), ' effort km, carried to ', mark(el('span', null, String(est.effort_km)), 'coach', 'effort_km', w), ' effort km (', mark(el('span', null, est.course_src), 'coach', 'course_src', w), '). An effort km is a km plus 1 for every 100 m climbed. Aid stops and night are in the pace. A model, not a goal.');
+      body.append(src); card.append(head, body); return;
+    }
+    const cuts = kind('finish_cut').filter(mine).sort((x, y) => x.order - y.order), end = Math.max(0, ...cuts.map((c) => c.cut_min || 0));
     if (cuts.length && end && est.w_bike_end != null) {
       body.append(el('p', 'ck-eyebrow fl-eb', 'Your windy day against the cutoffs'));
       const pc = (m) => `${Math.min(100, m / end * 100).toFixed(2)}%`, tl = el('div', 'fl-tl');
@@ -62,7 +116,7 @@
       const seg = (cls, from, to, f) => { const s = el('i', 'fl-seg ' + cls); s.style.left = pc(from); s.style.width = pc(to - from);
         s.setAttribute('data-source', 'coach'); s.setAttribute('data-field', f); s.setAttribute('data-where', w); s.setAttribute('data-derived', 'position'); s.setAttribute('data-rule', 'finishline.js: left and width = minutes / the last cutoff'); tl.append(s); };
       seg('fl-swim', 0, est.w_swim_end, 'w_swim_end'); seg('fl-bike', est.w_bike_start, est.w_bike_end, 'w_bike_end'); seg('fl-run', est.w_run_start, est.wind_min, 'wind_min');
-      cuts.forEach((c, n) => { const cw = `kind=finish_cut&leg=${c.leg}`, x = el('div', 'fl-cut' + (n === cuts.length - 1 ? ' fl-cut-last' : '')), s = el('span');
+      cuts.forEach((c, n) => { const cw = `${cw0}&leg=${c.leg}`, x = el('div', 'fl-cut' + (n === cuts.length - 1 ? ' fl-cut-last' : '')), s = el('span');
         x.style.left = n === cuts.length - 1 ? 'calc(100% - 2px)' : pc(c.cut_min);
         s.append(({ swim: 'Swim', bike: 'Bike', run: 'Finish' }[c.leg] || c.leg) + ' ', mark(el('span', null, c.cut), 'coach', 'cut', cw)); x.append(s); tl.append(x); });
       const lbl = (name, f, at) => { const l = el('span', 'fl-lbl'); l.style.left = pc(at); l.append(name + ' ', mark(el('span', null, est[f]), 'coach', f, w)); tl.append(l); };
@@ -70,17 +124,17 @@
       body.append(tl);
       const g = el('div', 'fl-cells');
       for (const c of cuts) {
-        const cw = `kind=finish_cut&leg=${c.leg}`, leg = { swim: 'Swim', bike: 'Bike', run: 'Finish' }[c.leg] || c.leg;
+        const cw = `${cw0}&leg=${c.leg}`, leg = { swim: 'Swim', bike: 'Bike', run: 'Finish' }[c.leg] || c.leg;
         const x = el('div', 'fl-cell'); x.append(el('span', 'fl-cell-k', leg), mark(el('b', c.tightest ? 'fl-tight' : 'fl-ok', c.spare), 'coach', 'spare', cw), el('small', null, 'to spare')); g.append(x);
       }
       body.append(g);
     }
-    const levers = kind('finish_lever').slice().sort((a, b) => a.order - b.order);
+    const levers = kind('finish_lever').filter(mine).sort((a, b) => a.order - b.order);
     if (levers.length) {
       body.append(el('p', 'ck-eyebrow fl-eb', 'What moves it most'));
       const most = Math.max(...levers.map((l) => l.save_min || 0)) || 1;
       for (const l of levers) {
-        const lw = `kind=finish_lever&key=${l.key}`, k = el('span');
+        const lw = `kind=finish_lever&race_id=${est.race_id}&key=${l.key}`, k = el('span');
         k.append(mark(el('span', null, l.label), 'coach', 'label', lw), ' ', mark(el('span', 'fl-k', l.change), 'coach', 'change', lw));
         const save = l.save_min >= 1 ? String(Math.round(l.save_min)) : window.CX.fixed(l.save_min, 1);
         const v = el('span'); v.append('−', mark(el('b', null, save), 'coach', 'save_min', lw), ' min');
