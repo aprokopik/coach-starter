@@ -26,11 +26,12 @@
   // Nearby levels / All levels switch): a tap on any switch-like control (a radio or its label, a pressed-state button, a tab, a
   // dropdown) holds that control where it was while the page redraws, with no code at the control itself. The control is found
   // again after the redraw by its nearest ancestor with an id and its place among the same controls inside it. The tile switch and
-  // Time for more call CX.holdSpot themselves and are left to it.
+  // Time for more call CX.holdSpot themselves and are left to it, except a tap on the one already picked (6.193.6): their own code
+  // ignores that tap, so it was held by nobody and the app's box threw the page (harness/switchhold.js, Dec 4, 2026).
   const SW = 'input[type=radio], input[type=checkbox], label.ck-seg-opt, [aria-pressed], [role=tab], select';
   const where = (c) => { const a = c.parentElement && c.parentElement.closest('[id]'); if (!a) return null; const tag = c.matches('label') ? 'label.ck-seg-opt' : c.matches('select') ? 'select' : c.matches('input') ? 'input[type=' + c.type + ']' : '[aria-pressed], [role=tab]';
     const i = [...a.querySelectorAll(tag)].indexOf(c); return i < 0 ? null : () => { const b = document.getElementById(a.id); return b ? b.querySelectorAll(tag)[i] : null; }; };
-  const hold = (e) => { const c = e.target && e.target.closest && e.target.closest(SW); if (!c || c.closest('.ft-tog, .lx-xsw') || (e.type === 'click') === c.matches('select')) return;
+  const hold = (e) => { const c = e.target && e.target.closest && e.target.closest(SW); if (!c || (c.closest('.ft-tog, .lx-xsw') && c.getAttribute('aria-pressed') !== 'true') || (e.type === 'click') === c.matches('select')) return;
     const f = where(c); if (f) CX.holdSpot(f, () => {}); };
   window.addEventListener('click', hold, true); window.addEventListener('change', hold, true);
 })();
