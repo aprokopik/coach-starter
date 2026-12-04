@@ -2,16 +2,37 @@
 // every tile with a measure switch: each switch button must show its own reading with visible words or a figure (a row with
 // nothing logged says so), the switch stays inside its tile with no word cut, and with the tile's panel open, the switch must move the panel to that reading (the panel read
 // "Pull · Vertical" on Horizontal). Runs with window.__liveData. Exit 1 on a failure. A safe_push.py page check (6.189.1).
+// Every tile that should have a switch has one (the athlete, Dec 4, 2026: "Ability to toggle is lost": 16 days after the last Zwift ride
+// the Bike tile's level chip read Out of date and its Power row, and so its switch, never went in). Runs twice: on today's data,
+// and with the clock set 3 days after the last bike marker ride, so both the fresh and the Out of date bike tile are walked (6.192.1).
 // node togtap.js [index.html]
 const { chromium } = require('./pw'); const path = require('path');
 (async () => {
   const file = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, 'index.html'));
   const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }); const bad = [];
-  p.on('pageerror', (e) => bad.push('page error: ' + e.message));
+  const bad = []; const runs = [];
+  // the second run's clock comes from the first: the Bike tile names its last power ride; the other state is 3 days or 20 days after it
+  const clocks = [null]; let last = null;
+  for (let ci = 0; ci < clocks.length; ci++) { const clock = clocks[ci];
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }); const tag = clock ? `[clock ${clock.toISOString().slice(0, 10)}] ` : '';
+  p.on('pageerror', (e) => bad.push(tag + 'page error: ' + e.message));
+  if (clock) await p.clock.setFixedTime(clock);
   await p.addInitScript(() => { window.__liveData = true; });
   await p.goto(file); await p.waitForTimeout(1500);
   await p.click('#tab-trends'); await p.waitForTimeout(600);
+  // tiles that should have a switch: any tile still carrying two or more readings un-nested, and Bike whenever its Speed reading exists
+  const miss = await p.evaluate(() => { const out = [];
+    for (const t of document.querySelectorAll('#f-tiles .ft-tile:not([hidden])')) {
+      const rows = [...t.children].filter((c) => c.classList.contains('ft-barname') && c.dataset.r);
+      if (!t.classList.contains('nx') && rows.length >= 2) out.push(`${t.id}: ${rows.length} readings but no switch`);
+    }
+    const bk = document.getElementById('f-bike'), sp = document.getElementById('f-bikespeed');
+    if (bk && sp && !bk.querySelector(':scope > .ft-tog')) out.push(`f-bike: no Power / Speed switch (${bk.querySelector('.ft-old') ? 'Out of date' : 'fresh'})`);
+    return out; });
+  bad.push(...miss.map((m) => tag + m));
+  if (!clock) { last = await p.evaluate(() => { const s = document.querySelector('#f-bike .ft-subl'), m = s && s.textContent.match(/Last \S+ ride ([A-Z][a-z]{2} \d{1,2})/), y = new Date().getFullYear();
+      if (!m) return null; let d = new Date(`${m[1]}, ${y} 12:00`); if (d > new Date()) d = new Date(`${m[1]}, ${y - 1} 12:00`); return { t: d.getTime(), old: !!document.querySelector('#f-bike .ft-old') }; });
+    if (last) clocks.push(new Date(last.t + (last.old ? 3 : 20) * 864e5)); else bad.push('f-bike: no last ride date to set the second clock'); }
   const tap = async (sel) => { const e = await p.$(sel); if (!e) return false; await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(700); return true; }; // 700 ms: past the switch hold (hold.js, 600 ms)
   const ids = await p.$$eval('.ft-tile.nx', (a) => a.filter((t) => t.querySelector(':scope > .ft-tog')).map((t) => t.id));
   let n = 0;
@@ -41,6 +62,9 @@ const { chromium } = require('./pw'); const path = require('path');
     }
     await tap(`#${id} > .nx-card.is-on`); // close
   }
-  console.log(JSON.stringify({ tiles: ids, taps: n, bad }, null, 1)); if (bad.length || !ids.length) process.exitCode = 1;
+  runs.push({ clock: clock ? clock.toISOString().slice(0, 10) : 'today', tiles: ids, taps: n }); if (!ids.length) bad.push(tag + 'no tile has a switch');
+  await p.close();
+  }
+  console.log(JSON.stringify({ runs, bad }, null, 1)); if (bad.length) process.exitCode = 1;
   await b.close();
 })();

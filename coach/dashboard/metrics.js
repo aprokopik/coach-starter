@@ -311,7 +311,9 @@
     if (!p || !s) return;
     s.hidden = true; const lb = p.querySelector('.ft-label > span:last-child'); if (lb) { lb.textContent = lb.textContent.replace(/power /i, ''); lb.removeAttribute('data-field'); lb.setAttribute('data-derived', 'pair-name'); }
     const row = (name, fig, k) => { const r = el('span', 'ft-barname'); r.dataset.r = k; const v = el('b'); for (const n of fig.childNodes) v.append(n.cloneNode(true)); r.append(el('b', null, name), v); return r; };
-    const pf = p.querySelector('.ft-fig'), sf = s.querySelector('.ft-fig'), lv = p.querySelector('.ft-lvrow, .ft-chip'), sub = p.querySelector('.ft-subl');
+    const pf = p.querySelector('.ft-fig'), sf = s.querySelector('.ft-fig'), lv = p.querySelector('.ft-lvrow, .ft-chip, .ft-old'), sub = p.querySelector('.ft-subl');
+    // Power keeps its row when its level chip reads Out of date (the athlete, Dec 4, 2026: "Ability to toggle is lost" 16 days after the
+    // last Zwift ride; the row only went in before a level chip, so the tile had one reading and no switch)
     if (pf && lv) { lv.before(row('Power', pf, 'bike')); pf.hidden = true; }
     if (sf) { const add = [row('Speed', sf, 'bikespeed'), ...['.ft-chip', '.ft-steps'].map((q) => s.querySelector(q)).filter(Boolean).map((n) => n.cloneNode(true))]; if (sub) sub.before(...add); else p.append(...add); }
     p.setAttribute('aria-label', p.getAttribute('aria-label').replace(/^Bike power/, 'Bike') + `, speed ${sf ? sf.textContent.trim() : 'none yet'}`);
