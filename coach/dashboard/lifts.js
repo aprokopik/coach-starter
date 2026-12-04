@@ -296,8 +296,15 @@
   const codes = (v) => String(v || '').split(/[;,\s]+/).filter(Boolean);
   function dayPlan(m) {
     const A = window.CX.app; if (!A) return null;
-    const r = A.kind('day').filter((x) => x.date === date && x.type === 'strength').sort((a, b) => (a.order || 0) - (b.order || 0))[0];
-    if (!r) return null;
+    const days = A.kind('day'), r0 = days.filter((x) => x.date === date && x.type === 'strength').sort((a, b) => (a.order || 0) - (b.order || 0))[0];
+    // A day with no lift planned (6.193.3; the athlete, Dec 4, 2026, on a ride day: "Why nothing here?"): Time for more had no extras,
+    // so +5, +10 and +15 all read "More rest between sets". The day's own `lifts_extra_off` (lift_extras.py) gives the full
+    // routine its extras; failing that, the nearest lift day's list, so Time for more never falls back to rest only.
+    const near = (f) => days.filter(f).sort((a, b) => Math.abs(Date.parse(a.date) - Date.parse(date)) - Math.abs(Date.parse(b.date) - Date.parse(date)) || (a.date < b.date ? 1 : -1))[0];
+    let r = r0;
+    if (!r) { const o = near((x) => x.date === date && x.lifts_extra_off) || near((x) => x.type === 'strength' && x.lifts_extra);
+      if (!o) return null; r = { date, order: 0, title: '', minutes: N(m.routine.minutes) || 25, off: true, lifts_extra: o.date === date ? o.lifts_extra_off : o.lifts_extra }; }
+    else if (!String(r.lifts_extra || '').trim()) { const o = near((x) => x.type === 'strength' && x.lifts_extra && x.date !== date); if (o) r = { ...r, lifts_extra: o.lifts_extra }; }
     const own = new Set(m.ex.map((e) => e.ex)), pick = (v) => codes(v).filter((c) => own.has(c));
     let full = pick(r.lifts); if (!full.length && /upper/i.test(r.title || '')) full = m.ex.filter((e) => !e.legs).map((e) => e.ex);
     // Extra time (the athlete, Nov 21, 2026: an upper day had nothing to add, so Time for more showed no buttons; he picked "Coach
@@ -307,7 +314,7 @@
     const ok = (c) => m.xlib.has(c) || own.has(c);
     const kinds = String(r.lifts_extra || '').split('|').map((t) => { const km = /^\s*([^:;]+):/.exec(t); return { name: km ? km[1].trim() : '', codes: codes(km ? t.slice(km[0].length) : t).filter(ok) }; }).filter((k) => k.codes.length);
     const extra = [...new Set(kinds.flatMap((k) => k.codes))];
-    return { r, full, busy: pick(r.lifts_busy), extra, kinds };
+    return { r, full, busy: pick(r.lifts_busy), extra, kinds, off: !!r.off };
   }
   function build(m) {
     const box = $('l-ex'); box.replaceChildren(); box.classList.remove('dash-skeleton');
@@ -319,15 +326,15 @@
     const has = (e) => !!(saved && saved.sets && Array.isArray(saved.sets[e.ex]) && saved.sets[e.ex].length) || doneSet.has(e.ex) || skipSet.has(e.ex);
     const inDay = (e) => e.typed || !want || !want.length || dayView === 'all' || want.includes(e.ex) || has(e);
     if (tm) {
-      const pr = el('div', 'lx-day lx-time'), lab = (dp ? (date === TODAY ? 'Today: ' : fWD(date) + ': ') + dp.r.title : 'Time you have');
+      const pr = el('div', 'lx-day lx-time'), lab = (dp && !dp.off ? (date === TODAY ? 'Today: ' : fWD(date) + ': ') + dp.r.title : 'Time you have');
       const st = (d, t) => { const b = el('button', 'ck-btn ck-btn--secondary lx-tbtn', t); b.type = 'button'; b.setAttribute('aria-label', (d > 0 ? 'Add' : 'Take off') + ' 5 minutes');
         b.disabled = d > 0 ? dayMins >= 60 : dayMins <= 10; b.addEventListener('click', () => { flush(); dayMins += d; build(m); const nb = document.querySelector(`.lx-tbtn[aria-label^="${d > 0 ? 'Add' : 'Take'}"]`); if (nb) nb.focus(); }); return b; };
       const mn = el('b', 'lx-tmin', dayMins + ' min'); mn.setAttribute('aria-live', 'polite'); mn.setAttribute('aria-label', 'Time you have: ' + dayMins + ' min');
       const row = el('div', 'lx-trow'); row.append(st(-5, '−'), mn, st(5, '+'));
       if (CL()) { // UI pass (the athlete, Nov 17, 2026, 12:06 AM: "I still prefer the plus and minus on time"; 12:23 AM, A): one joined − | TIME 25 min | + bar
         pr.classList.add('lx-tclean'); pr.append(el('span', 'ck-sub', 'Time'), row);
-      } else pr.append(mk('span', 'ck-sub', lab, dp ? 'coach' : null, null, dp ? `kind=day&date=${dp.r.date}&order=${dp.r.order}` : null, 'plan'), row); box.append(pr);
-    } else if (dp) {
+      } else pr.append(mk('span', 'ck-sub', lab, dp && !dp.off ? 'coach' : null, null, dp && !dp.off ? `kind=day&date=${dp.r.date}&order=${dp.r.order}` : null, 'plan'), row); box.append(pr);
+    } else if (dp && !dp.off) {
       const pr = mk('div', 'lx-day', null, 'coach', null, `kind=day&date=${dp.r.date}&order=${dp.r.order}`, 'plan');
       const busy = dayView === 'busy' && dp.busy.length, mins = busy ? N(dp.r.fallback_minutes) : N(dp.r.minutes);
       pr.append(el('b', null, (date === TODAY ? 'Today: ' : fWD(date) + ': ') + (busy ? 'busy version' : dp.r.title) + (mins ? `, ${mins} min` : '')));

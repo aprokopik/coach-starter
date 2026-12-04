@@ -47,6 +47,7 @@ EITHER_OR = re.compile(r"\bor\b", re.I)
 LEGS_FROM = date(2026, 11, 30)
 EXTRA_FROM = date(2026, 11, 30)  # Time for more varies by day (6.187.0)
 EXTRA_ALL_FROM = date(2026, 12, 7)  # and every lift day has a list (6.187.1)
+EXTRA_OFF_FROM = date(2026, 12, 7)  # and every day with no lift has `lifts_extra_off` (6.193.3)
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 HARD_STOP = re.compile(r"\b(ill|illness|sick|injur\w*|pain|recover\w*|taper|race)\b", re.I)
 
@@ -346,6 +347,18 @@ def extra_problems(week_rows):
             out.append(f"{r['date']}: lifts_extra repeats {seen[key]}'s; run coach/tools/lift_extras.py --write so each lift day differs")
         else:
             seen[key] = r["date"]
+    # 6.193.3 (the athlete, Dec 4, 2026, Lifts tab on a ride day: "Why nothing here?"): a day with no lift row still offers Time for
+    # more lifts when he lifts anyway, from `lifts_extra_off` on the day's first row
+    days = {}
+    for r in week_rows:
+        if r.get("kind") == "day" and r.get("date"):
+            days.setdefault(r["date"], []).append(r)
+    for dd, rs in sorted(days.items()):
+        wk = d(dd) - timedelta(days=d(dd).weekday())
+        if wk < EXTRA_OFF_FROM or any(r.get("type") == "strength" for r in rs):
+            continue
+        if not any(str(r.get("lifts_extra_off") or "").strip() for r in rs):
+            out.append(f"{dd}: no lift that day and no lifts_extra_off; run coach/tools/lift_extras.py --write")
     return out
 
 

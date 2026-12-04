@@ -1,7 +1,7 @@
 // Time for more kinds (the athlete, Dec 2, 2026: "bike leg and running leg are actually the same workout" and "selecting seems to jump
 // the screen upward"). On Lifts, taps each kind on the Time for more switch: each kind must list its own lifts (no two kinds the
 // same), and the switch must stay where it was on screen, mid page and at the very foot of the page. Exit 1 on a failure.
-// A safe_push.py page check (6.187.2).  node xkind.js [index.html]
+// A safe_push.py page check (6.187.2). From 6.193.3 it also fails when +5, +10 and +15 add no lifts at all.  node xkind.js [index.html]
 const { chromium } = require('./pw'); const path = require('path');
 (async () => {
   const file = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, 'index.html'));
@@ -11,8 +11,12 @@ const { chromium } = require('./pw'); const path = require('path');
   await p.addInitScript(() => { window.__liveData = true; });
   await p.goto(file); await p.waitForTimeout(1500);
   if (await p.$('#tab-lifts')) { await p.click('#tab-lifts'); await p.waitForTimeout(500); }
+  // 6.193.3 (the athlete, Dec 4, 2026, on a ride day: "Why nothing here?"): every + button reading only "More rest between sets"
+  // is a failure on any day, lift day or not (this check passed on that day by finding no switch)
+  const tm = await p.$$eval('#l-ex .lx-more3 .lx-tmb', (a) => a.map((x) => x.innerText.replace(/\s+/g, ' ')));
+  if (tm.length && tm.every((t) => /More rest between sets/.test(t))) bad.push('Time for more adds no lifts: ' + tm.join(' | '));
   const n = await p.$$eval('#l-ex .lx-xsw button', (a) => a.length);
-  if (n < 2) { console.log('no Time for more switch today (not a lift day with kinds): nothing to check'); await b.close(); return; }
+  if (n < 2) { console.log(bad.length ? bad.join('\n') : 'no Time for more switch today (no kinds): + buttons add lifts'); await b.close(); process.exit(bad.length ? 1 : 0); }
   const lists = {};
   for (const where of ['mid', 'foot']) {
     for (let i = 0; i < n; i++) {

@@ -10,6 +10,9 @@ nine lifts. This tool writes it from one rule file, coach/engine/lift_extras.jso
 - inside a kind, the lifts offered least this week and last lift day come first, so two lift days never match
 - never a lift already in the day's session; only lifts the day's kit holds (hotel or home)
 - legs (RULES 4): no leg kind on an upper day; the day before a hard key only leg lifts logged in the last 28 days
+- a day with no lift planned (6.193.3; the athlete, Dec 4, 2026, Lifts tab on a ride day: "Why nothing here?"): its first row gets
+  `lifts_extra_off`, picked the same way for the full routine, so lifting on any day still offers new lifts. These picks
+  never count for the rotation (the planned lift days keep theirs).
 
   python3 coach/tools/lift_extras.py            print the picks for every lift row from this week on
   python3 coach/tools/lift_extras.py --write    write them into coach/week.json (rows from today on; earlier rows of
@@ -90,7 +93,8 @@ def weights(rule, root=ROOT):
 
 
 def pick(rows, start=None, root=ROOT):
-    """{(date, order): "Name: a;b;c | ..."} for every strength row from `start` on, in date order."""
+    """{(date, order): "Name: a;b;c | ..."} for every strength row from `start` on, in date order, and for the first row of
+    every day with no strength row (written as `lifts_extra_off`; see off_days())."""
     rule = _load(RULE, root)
     lib = {e["id"]: e for e in _load("coach/exercises.json", root)["rows"]}
     slots = slot_ids(root)
@@ -98,16 +102,16 @@ def pick(rows, start=None, root=ROOT):
     hard = set(rule["hard_intensity"])
     lifts = sorted((r for r in rows if r.get("kind") == "day" and r.get("type") == "strength"
                     and (start is None or _date(r["date"]) >= start)), key=lambda r: (r["date"], r.get("order", 0)))
-    out, prev_kinds, prev_lifts, week, wk_kinds, wk_lifts = {}, set(), set(), None, {}, {}
-    for r in lifts:
+
+    def choose(r, off, prev_kinds, prev_lifts, wk_kinds, wk_lifts):
         d = _date(r["date"])
-        if monday(d) != week:
-            week, wk_kinds, wk_lifts = monday(d), {}, {}
-        title = str(r.get("title") or "").lower()
+        # a day with no lift: the kit from any of the day's titles ("hotel" anywhere that day), the full routine, not upper
+        title = " ".join(str(x.get("title") or "") for x in rows if x.get("kind") == "day" and x.get("date") == r["date"]).lower() \
+            if off else str(r.get("title") or "").lower()
         kit = next((v for k, v in rule["kit_from_title"].items() if k in title), rule["kit_default"])
         have = set(rule["kits"][kit])
-        own = day_lifts(r, slots)
-        upper = "upper" in title or "legs light" in title
+        own = day_lifts({} if off else r, slots)
+        upper = not off and ("upper" in title or "legs light" in title)
         gap = days_to_next_hard(rows, d, hard)
         familiar = logged_since(d - dt.timedelta(days=rule["familiar_days"]), root)
 
@@ -148,14 +152,47 @@ def pick(rows, start=None, root=ROOT):
             lk = next(((k, [i for i in c if i not in used]) for s, k, c in scored if k["legs"]), None)
             if lk and len(lk[1]) >= rule["min_lifts_per_kind"]:
                 used.difference_update(chosen[-1][1]); chosen[-1] = lk; used.update(lk[1])
+        return chosen, used
+
+    out, picked, prev_kinds, prev_lifts, week, wk_kinds, wk_lifts = {}, [], set(), set(), None, {}, {}
+    weeks = {}  # monday -> (kind counts, lift counts) of its lift days
+    for r in lifts:
+        d = _date(r["date"])
+        if monday(d) != week:
+            week, wk_kinds, wk_lifts = monday(d), {}, {}
+            weeks[week] = (wk_kinds, wk_lifts)
+        chosen, used = choose(r, False, prev_kinds, prev_lifts, wk_kinds, wk_lifts)
         out[(r["date"], r.get("order", 0))] = " | ".join(f"{k['name']}: {';'.join(c)}" for k, c in chosen)
+        picked.append((d, {k["id"] for k, _ in chosen}, set(used)))
         prev_kinds = {k["id"] for k, _ in chosen}
         prev_lifts = set(used)
         for k, c in chosen:
             wk_kinds[k["id"]] = wk_kinds.get(k["id"], 0) + 1
             for i in c:
                 wk_lifts[i] = wk_lifts.get(i, 0) + 1
-    return out
+    # days with no lift, after the lift days: steer clear of the lift days either side and of the week's picks, and never
+    # move the rotation (the planned lift days keep theirs)
+    for r in off_days(rows, start):
+        d = _date(r["date"])
+        before = [p for p in picked if p[0] < d][-1:]
+        after = [p for p in picked if p[0] > d][:1]
+        pk = set().union(*[p[1] for p in before + after]) if before + after else set()
+        pl = set().union(*[p[2] for p in before + after]) if before + after else set()
+        wk_k, wk_l = weeks.get(monday(d), ({}, {}))
+        chosen, _ = choose(r, True, pk, pl, wk_k, wk_l)
+        out[(r["date"], r.get("order", 0))] = " | ".join(f"{k['name']}: {';'.join(c)}" for k, c in chosen)
+    return dict(sorted(out.items()))
+
+
+def off_days(rows, start=None):
+    """The first row (lowest order) of every day from `start` on that has no strength row: where `lifts_extra_off` goes."""
+    days = {}
+    for r in rows:
+        if r.get("kind") != "day" or not r.get("date") or (start is not None and _date(r["date"]) < start):
+            continue
+        days.setdefault(r["date"], []).append(r)
+    return [min(rs, key=lambda x: x.get("order", 0)) for d, rs in sorted(days.items())
+            if not any(x.get("type") == "strength" for x in rs)]
 
 
 def main(argv):
@@ -173,8 +210,13 @@ def main(argv):
     if "--write" in argv:
         for r in doc["rows"]:
             k = (r.get("date"), r.get("order", 0))
-            if k in picks and r.get("type") == "strength" and r.get("kind") == "day" and _date(r["date"]) >= today:
+            if k not in picks or r.get("kind") != "day" or _date(r["date"]) < today:
+                continue
+            if r.get("type") == "strength":
                 r["lifts_extra"] = picks[k]
+                r.pop("lifts_extra_off", None)
+            else:
+                r["lifts_extra_off"] = picks[k]
         with open(path, "w") as fh:
             json.dump(doc, fh, indent=1, ensure_ascii=False)
             fh.write("\n")
