@@ -2725,7 +2725,7 @@
     if (note) note.textContent = withWhy ? [m.why, m.how].filter(Boolean).join(' ') : (m.how || '');
     if (!m.chart || allPts.length < 1) { CKC().clear(box); box.replaceChildren(el('p', 'ck-note', !m.chart ? 'This marker is a status, not a measurement over time, so it has no chart.' : 'No data points yet: the chart starts with the first one.')); return; }
     if (!pts.length) { const lp = allPts[allPts.length - 1]; CKC().clear(box); const p0 = el('p', 'ck-note'); p0.append(`Nothing in ${spanName()}: the latest point is from `, mark(el('span', null, `${fDay(P(lp.date))}, ${lp.date.slice(0, 4)}`), 'coach', null, `kind=mpt&key=${m.key}&date=${lp.date}`, 'date'), '. Pick a longer range above.'); box.replaceChildren(p0); return; }
-    const col = /^swim/.test(m.key) ? 'swim' : /^t\d+(k|mi)$/.test(m.key) ? 'series-1' : m.key === 'vo2' || RT(m.key) ? 'run' : 'series-1';
+    const col = /^swim/.test(m.key) ? 'swim' : /^bike/.test(m.key) ? 'bike' : /^t\d+(k|mi)$/.test(m.key) ? 'series-1' : m.key === 'vo2' || RT(m.key) ? 'run' : 'series-1';
     if (m.chart === 'bars') {
       // script-held (CHARTS.md): Good 3 (research), Better 4 and Best 5 (coach), the 3-day fill rule, the 0 to 7 scale
       const TL = [[3, 'Good 3 (research)'], [4, 'Better 4 (coach)'], [5, 'Best 5 (coach)']];

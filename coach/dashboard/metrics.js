@@ -165,11 +165,13 @@
     { const h = el('h3', 'ck-h3 mx-lifttitle', m.name); const lx = sl && !has(m[sl + '_none']) && m[sl + '_ex']; // the lift beside the title (the athlete, Dec 2, 2026: "more easily able to identify the lift")
       if (lx) h.append(CX.ck.mark(el('span', 'mx-liftname', lx), 'coach', sl + '_ex', mw(m))); p.append(h); } if (sl) { const lp = liftPinBox(m, sl); if (lp) p.append(lp); } if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } // alpha strength_chart (the athlete picked A, Dec 2, 2026): the row's sets on its level bands, the same chart and zoom as Run pace
     // (key_lifts.slot_charts writes a page-only marker <tile>_s<i>, _e for the edges among everyone); the list of levels goes
-    const A0 = CX.app || {}; const smk = sl && alpha('strength_chart') && A0.kind ? A0.kind('marker').find((x) => x.key === `${m.key}_${sl}${ev ? '_e' : ''}`) : null;
+    const A0 = CX.app || {}; const smk = !A0.kind ? null : sl ? (alpha('strength_chart') ? A0.kind('marker').find((x) => x.key === `${m.key}_${sl}${ev ? '_e' : ''}`) : null)
+      : alpha('panel_standard') ? A0.kind('marker').find((x) => x.key === `${m.key}_c`) || null : null; // every ranked panel draws the level chart, not the list (the athlete, Dec 4, 2026: "this should be a standard"; Bike speed first, catalog.py bike_speed.chart_rows)
     if (smk && A0.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '200px'); box.style.minHeight = '230px'; box.dataset.source = 'coach'; p.append(box, el('p', 'ck-sub', `Bands: ${m.ladder_label || 'levels'}. ${smk.how || ''}.`));
       requestAnimationFrame(() => { if (box.isConnected) { try { A0.drawMarker(smk, box, null, null, false); } catch (e) { box.replaceChildren(el('p', 'ck-note', 'The chart could not draw.')); } } }); }
-    const pc = smk && Number(m[sl + (ev ? '_pctl1' : '_pctl')]); // the percentages beside the bands (the athlete, Dec 2, 2026: "level lines and percentages")
-    p.append(ladderBody(smk ? { ...m, rungs: '', now: `${m[sl + '_value'] || ''}, ${m[sl + '_level'] || ''}${pc ? `, ${Math.round(pc)}th percentile` : ''}` } : m));
+    const pc = smk && sl && Number(m[sl + (ev ? '_pctl1' : '_pctl')]); // the percentages beside the bands (the athlete, Dec 2, 2026: "level lines and percentages")
+    const nowV = sl ? m[sl + '_value'] || '' : [m.value, m.unit].filter(Boolean).join(' '), nowL = sl ? m[sl + '_level'] || '' : m.level || '';
+    p.append(ladderBody(smk ? { ...m, rungs: '', now: `${nowV}, ${nowL}${pc ? `, ${Math.round(pc)}th percentile` : ''}` } : m));
     // a habit that had its own chart keeps it inside the panel (Consistency, the training days per week bars; 6.47.0, back from 6.40.0)
     const A = CX.app || {}; const mk = A.kind ? A.kind('marker').find((x) => x.key === m.key && x.chart) : null;
     if (mk && A.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '170px'); box.dataset.source = 'coach'; p.append(box);
@@ -320,7 +322,7 @@
     const sp = ui.open === 'bikespeed'; if (sp) p.setAttribute('aria-expanded', 'true');
     // the open panel goes back under its own row (the athlete, Nov 15)
     { const op = box.querySelector(':scope > #mx-ladder, :scope > #mx-unlock'), ot = box.querySelector(':scope > .ft-tile[aria-expanded="true"]:not([hidden])'); if (op && ot && !sp) afterRow(box, ot, op); }
-    if (sp) { const pn = document.getElementById('mx-ladder'); if (pn) { const top = p.offsetTop; let last = p; for (const t of box.querySelectorAll(':scope > .ft-tile:not([hidden])')) if (Math.abs(t.offsetTop - top) < 2) last = t; last.after(pn); const c = el('div', 'chart'); c.id = 'c-bikespeed'; c.style.setProperty('--h', '190px'); c.setAttribute('data-source', 'coach'); pn.prepend(c); const m = metrics().find((x) => x.key === 'bikespeed'); if (m && CX.app.speedChart) CX.app.speedChart(c, m); } }
+    if (sp) { const pn = document.getElementById('mx-ladder'); if (pn) { const top = p.offsetTop; let last = p; for (const t of box.querySelectorAll(':scope > .ft-tile:not([hidden])')) if (Math.abs(t.offsetTop - top) < 2) last = t; last.after(pn); const c = el('div', 'chart'); c.id = 'c-bikespeed'; c.style.setProperty('--h', '190px'); c.setAttribute('data-source', 'coach'); if (!pn.querySelector('.mx-ladder-chart')) { pn.prepend(c); const m = metrics().find((x) => x.key === 'bikespeed'); if (m && CX.app.speedChart) CX.app.speedChart(c, m); } } } // the old line chart only while panel_standard is off
     else if (CX.state.fit === 'bike') { const c = document.getElementById('c-fit'), w = metrics().find((x) => x.key === 'bike'); if (w && w.what) { const n = el('p', 'ck-note ft-segnote'); n.id = 'f-bknote'; n.append(CX.ck.mark(el('span', null, w.what), 'coach', 'what', mw(w))); if (c) c.before(n); } }
   };
 

@@ -97,10 +97,47 @@ def scale(g, anchor, kg=None):
         return None
     norm = {"breakpoints": [[round(markers.speed_for_watts(w) * MPS_TO_MPH, 2), p] for w, p in n["breakpoints"]], "better": 1}
     rungs = [[lab, -1000.0 if lo is None else round(fit_ladder.value_at(norm, lo)[0], 2)] for lab, lo, _hi in vo2_norms.FIT_BANDS]
-    return {"rungs": rungs, "unit": "mph", "sign": 1, "label": f"{g['label'].capitalize()}, general population (modelled)",
+    # each level's speed edges, for the panel's level chart (chart_rows)
+    edges = [[lab, None if lo is None else round(fit_ladder.value_at(norm, lo)[0], 2), None if hi is None else round(fit_ladder.value_at(norm, hi)[0], 2), lo, hi]
+             for lab, lo, hi in vo2_norms.FIT_BANDS]
+    return {"rungs": rungs, "edges": edges, "who": g["label"], "unit": "mph", "sign": 1, "label": f"{g['label'].capitalize()}, general population (modelled)",
             "rule": (f"Where your speed at {anchor} bpm sits among {g['label']}: the same modelled adults as Bike power at {anchor} bpm "
                      f"(FRIEND fitness tests, ACSM equations), turned into speed on a flat road with no wind with the power model Bike time uses "
                      f"(road bike on the hoods). Real roads with wind and corners read a little slower. Estimated.")}
+
+
+def chart_rows(fig, sc, today=None, key="bikespeed_c"):
+    """Rows for the Bike speed panel's level chart, the same chart as Bike power and every other Fitness panel (the athlete, Dec 4,
+    2026: "bike speed at heart rate does not share the same styling as the other graphs and detailed info. this should be a
+    standard"; alpha panel_standard): a page-only marker (section calc, so no list or skill picks it up) with tiers at the
+    scale's speed edges, and one mpt point per counted ride, the 28-day average up to it (the figure the level reads), the
+    ride's own speed in extra; with today past the last ride, a last point today at the tile's figure, so the chart ends where
+    the tile reads. [] without a figure or a scale. Pure."""
+    if not fig or not sc or not sc.get("edges"):
+        return []
+    rs = []
+    for part in str(fig.get("rides") or "").split("|"):
+        d, _, v = part.partition(" ")
+        try:
+            rs.append((date.fromisoformat(d), float(v)))
+        except ValueError:
+            continue
+    if not rs:
+        return []
+    who, tiers = sc.get("who") or "adults", []
+    for name, vlo, vhi, plo, phi in sc["edges"]:
+        span = f"under {vhi:.1f}" if vlo is None else f"{vlo:.1f} and up" if vhi is None else f"{vlo:.1f} to {vhi:.1f}"
+        pc = lambda x: f"{x:g}" if x in (99.5, 99, 95, 90, 80, 50, 20, 10) else f"{round(x)}"
+        pct = (f"under the {pc(phi)}th percentile" if plo is None else f"past the {pc(plo)}th percentile" if phi is None else f"{pc(plo)}th to {pc(phi)}th percentile")
+        tiers.append(f"{name}|{'' if vlo is None else vlo}|{'' if vhi is None else vhi}|{span} mph: {pct} of {who}, general population (modelled)|coach")
+    out = [{"kind": "marker", "section": "calc", "order": 0, "key": key, "label": "Bike speed", "value": "", "unit": "mph", "sub": "", "status": "", "why": "", "how": "Dots: the 28-day average at each flat outdoor ride",
+            "ev": "Estimated", "chart": "line", "better": 1, "tiers": ";".join(reversed(tiers)), "basis": "coach"}]
+    for d, v in rs:
+        w = [x for dd, x in rs if d - timedelta(days=27) <= dd <= d]
+        out.append({"kind": "mpt", "key": key, "date": d.isoformat(), "value": round(sum(w) / len(w), 2), "extra": f"ride {v:.1f} mph"})
+    if today and today > rs[-1][0] and fig.get("value"):
+        out.append({"kind": "mpt", "key": key, "date": today.isoformat(), "value": float(fig["value"]), "extra": "28 days to today"})
+    return out
 
 
 def figure(rs, today, anchor):

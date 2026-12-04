@@ -344,6 +344,8 @@ def rows(root=".", today=None):
     if bs:
         bs["scale"] = bike_speed.scale(grp, anc["bike"])
         fig["bikespeed"] = bs
+        if alpha.on("panel_standard", os.path.join(root, "coach", "ops", "alpha.json")):
+            lift_chart += bike_speed.chart_rows(bs, bs["scale"], today)  # alpha panel_standard: the Bike speed panel's level chart
     ss = swim_speed.figure(swim_speed.swims(acts, summ, anc), today, anc["swim"])
     if ss:
         # wrist heart rate in water is rough: no level from fewer than MIN_SWIMS swims, against any scale
@@ -386,7 +388,7 @@ def rows(root=".", today=None):
                                                 keeps={r.get('key'): r.get('pin_keep') for r in layout.get('rows', []) if r.get('pin_keep')}).items():
             fig[key] = f
         if alpha.on("strength_chart", os.path.join(root, "coach", "ops", "alpha.json")):
-            lift_chart = key_lifts.slot_charts({k: v for k, v in fig.items() if k.startswith("lift_")}, exlib, slog, grp, bw, age)
+            lift_chart += key_lifts.slot_charts({k: v for k, v in fig.items() if k.startswith("lift_")}, exlib, slog, grp, bw, age)
     lifts = (read_json(os.path.join(root, LIFTS), {}) or {}).get("rows", [])
     lev = ladders.levels(cat, profile, acts, lifts, summ, plan_on_record(root), (read_json(os.path.join(root, RACES), {}) or {}).get("rows", []), today, fig, train_days=manual_training_days(root), walker=ladders.walks_are_training(root),
                          plan_n=ladders.plan_sessions((read_json(os.path.join(root, WEEK), {}) or {}).get("rows", [])))

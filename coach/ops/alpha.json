@@ -258,6 +258,10 @@
   {
    "id": "band_steps_mine",
    "status": "beta"
+  },
+  {
+   "id": "panel_standard",
+   "status": "alpha"
   }
  ]
 }
