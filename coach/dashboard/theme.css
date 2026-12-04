@@ -536,9 +536,7 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .ck .fl-ok { color: var(--ck-good); } .ck .fl-tight { color: var(--ck-watch); }
 .ck .fl-k, .ck .fz-k { color: var(--ck-fg-2); font-size: var(--ck-t2); }
 .ck .fl-eb { margin: 12px 0 2px; }
-.ck .fl-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--ck-line); background: none; color: inherit; font: inherit; font-size: var(--ck-t2); line-height: var(--ck-l2); text-align: left; cursor: pointer; }
-.ck .fl-line-t { flex: 1; min-width: 0; }
-.ck .fl-line b, .ck .fl-since b { font-variant-numeric: var(--ck-num); }
+.ck .fl-since b { font-variant-numeric: var(--ck-num); }
 .ck .fl-since { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; padding: 6px 0 2px; }
 .ck .fl-since > span:last-of-type { white-space: nowrap; }
 .ck .fl-since small { grid-column: 1 / -1; color: var(--ck-fg-2); font-size: 12px; }
@@ -546,17 +544,14 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .ck .fl-track i { display: block; height: 100%; border-radius: 3px; background: var(--ck-bike); }
 /* All A races (6.193.0): the list inside the opened Finish line card, and the one-bar trail day */
 .ck .fl-ar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-top: 1px solid var(--ck-line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ck .fl-ar-n { min-width: 0; } .ck .fl-ar-n small, .ck .fl-ar-f { color: var(--ck-fg-2); font-size: 12px; }
+.ck .fl-ar-n { min-width: 0; } .ck .fl-ar-n small { color: var(--ck-fg-2); font-size: 12px; }
 .ck .fl-ar-t { display: flex; align-items: center; gap: 4px; font-size: 20px; font-variant-numeric: var(--ck-num); }
-.ck .fl-ar-bar { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--ck-line); overflow: hidden; }
-.ck .fl-ar-bar i { position: absolute; top: 0; bottom: 0; }
-.ck .fl-ar-cut { width: 2px; background: var(--ck-fg); }
-.ck .fl-ar-f { grid-column: 1 / -1; font-variant-numeric: var(--ck-num); }
 .ck .fl-trail { background: var(--o-trail); }  /* the athlete, Dec 4, 2026: "trail ultras should use trail ultra color" */ .ck .fl-over { background: var(--ck-watch); }
 .ck .fl-seg.fl-one { border-radius: 7px; }
 .ck .fl-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ck-fg-2); font: inherit; font-size: var(--ck-t2); cursor: pointer; align-self: flex-start; }
 .ck .fl-back .ck-chev { transform: rotate(90deg); } .ck .fl-ar .ck-chev { transform: rotate(-90deg); }
-.ck .fl-ar-n small { white-space: nowrap; }
+.ck .fl-ar-n small { display: block; font-variant-numeric: var(--ck-num); }
+.ck .fl-ar { padding: 6px 0; }
 .ck .fz-chart { display: block; margin-top: 2px; }
 .ck .fz-seg { margin-bottom: 8px; }
 .ck .wk-body.fz-on > #c-load, .ck .wk-body.fz-on > #c-load-legend, .ck .wk-body.fz-on > #c-load-note { display: none; }

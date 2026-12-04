@@ -684,9 +684,6 @@
         <p class="ck-race-line" id="r-race-key" hidden></p>
       </div>
     </article>
-    <!-- Finish line (alpha finish_line, 6.191.0; the athlete picked it Dec 2, 2026): the next A race triathlon's estimate, the tightest
-         cutoff and what moves it most; finishline.js fills it from coach rows finish_est and finish_lever -->
-    <article class="ck-tile fl-card" id="r-fl" aria-labelledby="r-fl-h" hidden></article>
     <!-- Status panels (the athlete, Nov 2, 2026): Current block, Season so far, Hall of fame and Badges, all folded by default; choosing one opens
          it, choosing the open one again folds it away (open panel kept per viewer in localStorage cx-season-tab) -->
     <article class="ck-tile sn-status" id="r-st" aria-label="Season summary">
@@ -728,6 +725,9 @@
         </div>
       </div>
     </article>
+    <!-- Finish line (alpha finish_line, 6.191.0; the athlete picked it Dec 2, 2026): every A race if raced today, in its own card under
+         the summary buttons (6.195.0); finishline.js fills it from coach rows finish_est and finish_lever -->
+    <article class="ck-tile fl-card" id="r-fl" aria-labelledby="r-fl-h" hidden></article>
     <article class="ck-tile sn-tl" id="r-tl" aria-labelledby="r-tl-h">
       <div class="ck-tile-head sn-head"><h2 class="ck-h3" id="r-tl-h"><svg class="ck-i" aria-hidden="true"><use href="#cx-season"/></svg> The season ahead</h2><span class="ck-sub" id="r-tl-cap" data-source="coach" data-where="kind=block" data-derived="formatted"></span></div>
       <div class="ck-state" data-state="loading" data-slot aria-busy="true"><span class="ck-vh">Loading</span><span class="ck-skel ck-skel--lg" aria-hidden="true"></span><span class="ck-skel" aria-hidden="true"></span></div>
