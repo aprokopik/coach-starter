@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.191.0",
+ "version": "6.192.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -109,6 +109,7 @@
   "coach/dashboard/theme.css",
   "coach/dashboard/theme.js",
   "coach/dashboard/weekpath.js",
+  "coach/dashboard/words.js",
   "coach/elite_records.json",
   "coach/engine/BLOCK-BRIEF.md",
   "coach/engine/KEY-SESSIONS.md",
@@ -168,6 +169,7 @@
   "coach/tools/catalog.py",
   "coach/tools/checkin_tasks.py",
   "coach/tools/checkins.py",
+  "coach/tools/coach_json.py",
   "coach/tools/compare.py",
   "coach/tools/day_change.py",
   "coach/tools/drift_check.py",

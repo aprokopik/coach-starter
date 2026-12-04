@@ -247,7 +247,7 @@ def main():
     tz = (_load("coach/athlete/profile.json", ROOT, {}) or {}).get("timezone") or "America/New_York"
     from zoneinfo import ZoneInfo
     today = dt.datetime.now(ZoneInfo(tz)).date()
-    cj = (_load("coach/dashboard/coach.json", ROOT, {}) or {}).get("rows", [])
+    cj = __import__("coach_json").decode((_load("coach/dashboard/coach.json", ROOT, {}) or {}).get("rows", []))  # words put back (6.192.0)
     print(json.dumps(rows(today, cj), indent=1))
 
 

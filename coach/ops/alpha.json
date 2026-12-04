@@ -246,6 +246,10 @@
   {
    "id": "fitness_load",
    "status": "alpha"
+  },
+  {
+   "id": "shared_words",
+   "status": "beta"
   }
  ]
 }

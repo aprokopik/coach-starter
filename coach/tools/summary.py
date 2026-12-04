@@ -156,6 +156,6 @@ if __name__ == "__main__":
     a = ap.parse_args()
     from zoneinfo import ZoneInfo
     d = _day(a.date) if a.date else datetime.now(_person_tz()).date()
-    cj = _json("coach/dashboard/coach.json", {"rows": []}).get("rows", [])
+    cj = __import__("coach_json").decode(_json("coach/dashboard/coach.json", {"rows": []}).get("rows", []))  # words put back (6.192.0)
     for r in build(d, cj):
         print(json.dumps(r))

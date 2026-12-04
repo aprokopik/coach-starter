@@ -1647,7 +1647,7 @@ def new_scale_flags(today):
     """A comparison that first showed on a Fitness tile today or yesterday (markers.py first_seen; alpha race_toggles, 6.124.0):
     one line, said once, so a new race field or a filed norms table never arrives unannounced."""
     try:
-        rows = read_json("coach/dashboard/coach.json", {}).get("rows", [])
+        rows = __import__("coach_json").decode(read_json("coach/dashboard/coach.json", {}).get("rows", []))  # words put back (6.192.0)
         y = (today - timedelta(days=1)).isoformat()
         out = []
         for m in rows:

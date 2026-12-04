@@ -389,9 +389,9 @@ import units  # noqa: E402
 rows = units.rows(rows)
 
 os.makedirs("coach/dashboard", exist_ok=True)
+import coach_json  # noqa: E402
 with open("coach/dashboard/coach.json", "w") as fh:
-    json.dump({"rows": rows}, fh, indent=0, ensure_ascii=False)
-    fh.write("\n")
+    coach_json.dump(rows, fh)  # compact, one row per line (loop finding 20261130-size-coach-json)
 
 counts = {}
 for r in rows:

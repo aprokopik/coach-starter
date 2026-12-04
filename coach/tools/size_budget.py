@@ -64,6 +64,55 @@ def measure(root=ROOT):
     }
 
 
+# Growth (6.192.0; the athlete, Dec 4, 2026, "add on" to the trims he picked): coach.json went from 92% on Nov 30 to 96% on
+# Dec 4 and the first warning came at 96%. The trend line says how fast each data budget grows over the last week and
+# when it reaches 90% and 100%, and warns while 100% is under SOON days away, so a trim is due before the 90% line.
+# It reads the sizes a week back from git history, so it needs the commits (the nightly fixer fetches them first); a
+# shallow clone, as in CI, prints no trend.
+TREND = {"coach.json": ["coach/dashboard/coach.json"], "garmin csv": ["data/summary.csv", "data/activities.csv"]}
+DAYS = 7
+SOON = 21
+
+
+def _git(root, *args):
+    import subprocess
+    try:
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def size_back(paths, days=DAYS, root=ROOT):
+    """(days between, bytes) of paths in the last commit at least `days` before HEAD's, or None without that history."""
+    head = _git(root, "log", "-1", "--format=%ct", "HEAD")
+    if not head:
+        return None
+    rev = _git(root, "rev-list", "-1", f"--before={int(head) - days * 86400}", "HEAD")
+    if not rev:
+        return None
+    when = _git(root, "log", "-1", "--format=%ct", rev)
+    total = 0
+    for p in paths:
+        n = _git(root, "cat-file", "-s", f"{rev}:{p}")
+        if not n.isdigit():
+            return None
+        total += int(n)
+    return (int(head) - int(when)) / 86400, total
+
+
+def trend(name, size, cap, back):
+    """One line: growth a day and days to 90% and 100%; (line, soon) or None when there is no history."""
+    if not back or back[0] <= 0:
+        return None
+    per_day = (size - back[1]) / back[0]
+    if per_day <= 0:
+        return f"{name}: {per_day / 1000:+.1f} KB a day over {back[0]:.0f} days, not growing", False
+    to = lambda frac: max(0.0, (cap * frac - size) / per_day)  # noqa: E731
+    warn = "past 90%" if size >= cap * WARN else f"90% in about {to(WARN):.0f} days"
+    return (f"{name}: +{per_day / 1000:.1f} KB a day over {back[0]:.0f} days; {warn}, "
+            f"100% in about {to(1.0):.0f} days"), to(1.0) < SOON
+
+
 def state(size, cap, warn=WARN):
     if size > cap:
         return "over"
@@ -86,6 +135,11 @@ def main(root=ROOT):
             print(f"::warning::{line}: past {int(WARN * 100)}%, trim before it fails (the nightly fixer picks this up)")
         else:
             print(line)
+    sizes = {name: size for name, size, *_ in rows}
+    for name, paths in TREND.items():
+        t = trend(name, sizes[name], CAP[name], size_back(paths, root=root)) if name in sizes else None
+        if t:
+            print(f"::warning::{t[0]}: trim before it gets there" if t[1] else t[0])
     return 1 if any(st == "over" for *_, st in rows) else 0
 
 

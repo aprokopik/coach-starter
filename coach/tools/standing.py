@@ -78,7 +78,7 @@ def standing(rows):
 def main(argv):
     path = argv[0] if argv else "coach/dashboard/coach.json"
     try:
-        rows = json.load(open(path)).get("rows", [])
+        rows = __import__("coach_json").decode(json.load(open(path)).get("rows", []))  # words put back (6.192.0)
     except (OSError, ValueError):
         print("No built dashboard rows yet: run python3 coach/tools/build_dashboard.py first.")
         return 1

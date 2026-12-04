@@ -161,7 +161,7 @@ def main(argv):
         return 0
     if len(argv) >= 1 and argv[0] == "gaps":
         try:
-            built = json.load(open("coach/dashboard/coach.json"))
+            built = __import__("coach_json").load("coach/dashboard/coach.json", default={"rows": []})  # words put back (6.192.0)
         except (OSError, ValueError):
             print("build the dashboard first (coach/tools/build_dashboard.py)")
             return 1

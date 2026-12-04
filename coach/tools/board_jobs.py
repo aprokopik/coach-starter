@@ -244,7 +244,7 @@ def report_draft(today, root=".", weeks=None, markers=None, now=None):
     cur = _shares([w for w in weeks if inside(w, start, end)])
     prev = _shares([w for w in weeks if inside(w, pstart, pend)])
     if markers is None:
-        markers = [r for r in _json(os.path.join(root, "coach/dashboard/coach.json"), {"rows": []}).get("rows", [])
+        markers = [r for r in __import__("coach_json").decode(_json(os.path.join(root, "coach/dashboard/coach.json"), {"rows": []}).get("rows", []))
                    if r.get("kind") == "marker"]
     act = [m.get("label") or m.get("key") for m in markers if m.get("status") == "act"]
     watch = [m.get("label") or m.get("key") for m in markers if m.get("status") == "watch"]

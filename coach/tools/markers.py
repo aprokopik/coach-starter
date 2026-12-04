@@ -1134,7 +1134,7 @@ def build(today, rows_so_far):
     # build or a new tile is not news). The page tags a scale New for 14 days; the morning check-in names it once.
     PREV_SEEN = {}
     try:
-        for _m in json.load(open("coach/dashboard/coach.json")).get("rows", []):
+        for _m in __import__("coach_json").load("coach/dashboard/coach.json").get("rows", []):  # words put back (6.192.0)
             if _m.get("kind") == "marker":
                 _ss = json.loads(_m["scales"]) if _m.get("scales") else [{"id": _m.get("compare") or "general"}]
                 PREV_SEEN[_m["key"]] = {x["id"]: x.get("first_seen", "") for x in _ss}

@@ -1,0 +1,35 @@
+// words.js 6.192.0: puts back the words coach.json keeps once (the athlete, Dec 4, 2026: "No limit raise", picked A and B).
+// coach.json holds each repeated text once in its first row {kind: 'words', list} and writes §<n> in its place, in the
+// kinds norm, mpt, lab_marker and marker only (coach/tools/coach_json.py, the one home). This wraps dash.data before
+// calc.js and every page file read a row, so each reader sees every field as built. The runtime's own calcs never read
+// those kinds (calc.js reads plan, day, feel, weight, alpha, hr_anchor and steady_run rows). Loaded after store.js.
+(() => {
+  const MARK = String.fromCharCode(167), TOKEN = new RegExp(MARK + '(\\d+)', 'g');
+  const SHARED = new Set(['norm', 'mpt', 'lab_marker', 'marker']);
+  // the runtime hands nested fields over as JSON text (DASHBOARD.md), so the list can arrive as a string
+  const listOf = (w) => {
+    if (!w) return null; if (Array.isArray(w.list)) return w.list;
+    try { const l = JSON.parse(w.list); return Array.isArray(l) ? l : null; } catch (e) { return null; }
+  };
+  const decode = (rows) => {
+    const list = listOf(rows.find((r) => r && r.kind === 'words')); if (!list) return rows;
+    const put = (v) => (typeof v === 'string' && v.indexOf(MARK) >= 0 ? v.replace(TOKEN, (m, n) => (list[+n] !== undefined ? list[+n] : m)) : v);
+    const out = [];
+    for (const r of rows) {
+      if (!r || r.kind === 'words') continue;
+      if (!SHARED.has(r.kind)) { out.push(r); continue; }
+      const c = {}; for (const k in r) c[k] = put(r[k]); out.push(c);
+    }
+    return out;
+  };
+  try {
+    const raw = dash.data.bind(dash); let seen = null, done = null;
+    dash.data = (id) => {
+      const d = raw(id);
+      if (id !== 'coach' || !d || d.status !== 'ok' || !Array.isArray(d.data)) return d;
+      if (d.data !== seen) { seen = d.data; done = decode(d.data); }
+      return Object.assign({}, d, { data: done });
+    };
+  } catch (e) { /* the runtime's dash object is fixed: rows stay as written */ }
+  (window.CX = window.CX || {}).words = decode;
+})();
