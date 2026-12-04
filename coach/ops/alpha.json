@@ -250,6 +250,10 @@
   {
    "id": "shared_words",
    "status": "beta"
+  },
+  {
+   "id": "effort_mix_target",
+   "status": "beta"
   }
  ]
 }

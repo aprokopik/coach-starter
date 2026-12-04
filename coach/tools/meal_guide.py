@@ -63,7 +63,7 @@ def extras_for(rules_hit, catalog, day=None):
              "evidence": x.get("evidence", "")}
             for x in catalog if x.get("status") == "active" and x.get("when") in rules_hit
             and not (day and x.get("active_from") and day.isoformat() < x["active_from"])]
-HARD = ("quality", "long", "test", "race")
+HARD = ("quality", "hard", "long", "test", "race")
 CARB_KG = {"moderate": (3, 5), "quality": (5, 7), "long": (6, 8)}
 LB_PER_KG = 2.20462
 
@@ -110,8 +110,8 @@ def plan_weight_kg(plan, day):
 def day_type(rows):
     if not rows:
         return "unplanned"
-    kinds = [r.get("intensity") or r.get("type") for r in rows]
-    for k in ("race", "test", "long", "quality"):
+    kinds = ["quality" if k == "hard" else k for k in (r.get("intensity") or r.get("type") for r in rows)]  # hard = quality (RULES 4)
+    for k in ("race", "test", "long", "quality"):  # "hard" is read as quality above
         if k in kinds:
             return k
     if any(r.get("key") for r in rows if r.get("type") != "rest"):
@@ -191,7 +191,7 @@ def build(today, root=".", now=None):
             hit.add("lift_or_hills")
         if any(r.get("type") == "bike" and (r.get("minutes") or 0) >= 90 for r in live):
             hit.add("ride_90")
-        if any(r.get("type") == "bike" and (r.get("key") or r.get("intensity") in ("quality", "test")) for r in live):
+        if any(r.get("type") == "bike" and (r.get("key") or r.get("intensity") in ("quality", "hard", "test")) for r in live):
             hit.add("trial_key_bike")
         out.append({
             "kind": "meal_guide",

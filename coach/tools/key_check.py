@@ -139,6 +139,14 @@ def legs_problems(week_rows, legs):
 
 
 HARD_INTENSITY = ("hard", "quality", "test", "race")
+# Every day row's intensity is one of these (6.193.2): the dashboard's Effort mix ring (app.js PLAN_EFFORT, RULES.md 4
+# "Planned effort mix") counts the plan by them, and an unknown word counted easy and read "estimated" for a whole week.
+INTENSITIES = ("rest", "easy", "long", "recovery", "steady", "quality", "hard", "race", "test")
+
+
+def intensity_problems(week_rows):
+    return [f"{r.get('date')}: intensity {r.get('intensity')!r} is not one of {', '.join(INTENSITIES)} (the Effort mix ring cannot count it)"
+            for r in week_rows if r.get("kind") == "day" and str(r.get("intensity") or "") not in INTENSITIES]
 
 
 def _topup_params(root=ROOT):
@@ -348,6 +356,7 @@ def main():
     probs += topup_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
     probs += extra_problems(_load("coach/week.json"))
+    probs += intensity_problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})

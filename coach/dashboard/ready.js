@@ -231,7 +231,7 @@
     const isKey = (x) => truthy(x.key) || N(x.pillar) !== null, fixedT = (x) => !!x && ['test', 'race'].some((w) => x.type === w || x.intensity === w);
     const main = (i) => { const rs = kind('day').filter((x) => x.date === isoN(TN + i) && x.type !== 'strength').sort((a, b) => (a.order || 0) - (b.order || 0)); return rs.find(isKey) || rs[0] || null; };
     const fixed = (i) => fixedT(main(i)) || fixedT(main(i + 1)); // a test or a race, and the day before it, never move
-    const hard = (i) => { const x = main(i); return !!x && x.type !== 'rest' && (isKey(x) || fixedT(x) || x.intensity === 'long' || x.intensity === 'quality'); };
+    const hard = (i) => { const x = main(i); return !!x && x.type !== 'rest' && (isKey(x) || fixedT(x) || x.intensity === 'long' || x.intensity === 'quality' || x.intensity === 'hard'); };
     const week = (i) => Math.floor((TN + i + 3) / 7), wd = (i) => new Date(isoN(TN + i) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' });
     const say = (t) => { box.append(el('p', null, t)); box.hidden = false; const mb = $('t-nm-btn'); if (mb && mb.parentNode === box.parentNode && box.nextSibling !== mb) mb.before(box); }; // right under the call, above last night
     const mv = window.CX.movedDoc && window.CX.movedDoc();

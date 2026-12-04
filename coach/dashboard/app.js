@@ -174,7 +174,7 @@
     const w = ws[0]; if (!w) return null;
     if (w.mode !== 'deficit') return { chip: w.label, text: w.text };
     const days = kind('day');
-    const keyish = (d) => days.some((r) => r.date === d && r.type !== 'rest' && (r.key === true || r.key === 'true' || ['quality', 'long', 'test', 'race'].includes(r.intensity)));  // a key rest day is not a fuel day (Nov 3)
+    const keyish = (d) => days.some((r) => r.date === d && r.type !== 'rest' && (r.key === true || r.key === 'true' || ['quality', 'hard', 'long', 'test', 'race'].includes(r.intensity)));  // a key rest day is not a fuel day (Nov 3)
     if (keyish(date)) return { chip: 'Maintenance: key day', text: 'Key session today: eat to maintenance, carbs around the session.' };
     if (keyish(isoN(dayN(date) + 1))) return { chip: 'Maintenance: key day tomorrow', text: 'Key session tomorrow: eat to maintenance today.' };
     return { chip: 'Deficit day', text: w.text };
@@ -1424,6 +1424,18 @@
     t.append(` Done counts run to the Garmin pull of ${stamp(b.garmin_pull_utc)}, ${age <= 1 ? 'over a day' : age + ' days'} ago, later than the `, ruleSpan(String(GARMIN_MAX_H), 'coach/ops/data_paths.json garmin max_age_hours: 26'), ' h the pull should take. Later sessions arrive with the next pull.');
   }
 
+  // 6.87.1 (the athlete, Nov 16): a dashboard rating counts in the effort mix before the morning run copies it to the repo.
+  // One helper for the Effort mix ring and the chart under it (6.193.2: the ring read only the repo's ratings, so a
+  // rating made on the page showed in the chart and not in the ring). o holds week, easy/steady/hard in hours and rated.
+  function weekLiveMix() {
+    const repoFeel = new Map(kind('feel_session').map((f) => [String(f.activity_id), f]));
+    const grp = (e) => (e <= 3 ? 'easy' : e < 6 ? 'steady' : 'hard');
+    return (o) => { o.live = 0; if (!window.CX.live || typeof window.CX.live.forEach !== 'function') return;
+      window.CX.live.forEach((d, id) => { const e = N(d && d.rpe), m = N(d && d.minutes); if (e === null || !m || !d.date || monday(String(d.date).slice(0, 10)) !== o.week) return;
+        const old = repoFeel.get(String(id)), oe = old ? N(old.rpe) : null, om = old ? N(old.minutes) : null;
+        if (oe !== null && om) { if (oe === e && om === m) return; o[grp(oe)] -= om / 60; } else o.rated += 1;
+        o[grp(e)] += m / 60; o.live += 1; }); };
+  }
   function renderWeek() {
     const wk = state.week;
     set('w-title', weekTitle(wk)); set('w-range', weekRange(wk));
@@ -1478,7 +1490,9 @@
         // with no grey to fill, and its centre is the easy share. A thin outer line is the week's planned mix: the plan's own
         // minutes summed by each planned session's intensity, as RULES.md 4 "Planned effort mix" says (the athlete picked "Add it as
         // proposed", Nov 15, 2026); PLAN_EFFORT mirrors that line and test_effort_mix.py holds the two together.
-        const ez = wl ? N(wl.easy_min) || 0 : 0, sd = wl ? N(wl.steady_min) || 0 : 0, hd = wl ? N(wl.hard_min) || 0 : 0;
+        const mx = { week: wk, rated: wl ? N(wl.rated) || 0 : 0, easy: wl ? (N(wl.easy_min) || 0) / 60 : 0, steady: wl ? (N(wl.steady_min) || 0) / 60 : 0, hard: wl ? (N(wl.hard_min) || 0) / 60 : 0 };
+        weekLiveMix()(mx); // the chart's own ratings, page ones included (6.193.2)
+        const ez = Math.max(0, mx.easy * 60), sd = Math.max(0, mx.steady * 60), hd = Math.max(0, mx.hard * 60);
         const rated = ez + sd + hd, pc = (x, t) => Math.round(x / t * 100);
         const INT = PLAN_EFFORT;
         const tg = { e: 0, s: 0, h: 0 }; let guess = false;
@@ -1550,7 +1564,7 @@
     }
   }
   // RULES.md 4 "Planned effort mix": a planned session's intensity counts toward easy (e), steady (s) or hard (h) minutes
-  const PLAN_EFFORT = { easy: 'e', long: 'e', recovery: 'e', steady: 's', quality: 'h', race: 'h', test: 'h' };
+  const PLAN_EFFORT = { easy: 'e', long: 'e', recovery: 'e', steady: 's', quality: 'h', hard: 'h', race: 'h', test: 'h' };
   // Week totals rings as tabs (6.81.0): the order of the four rings; state.mode is the one selected
   const WK_MODES = ['hours', 'key', 'load', 'strength'];
   const WK_TITLE = { hours: 'Hours by week', key: 'Key sessions by week', load: 'Effort mix by week', strength: 'Strength sessions by week' };
@@ -1606,14 +1620,7 @@
     const keys = ['bike', 'run', 'swim', 'strength', 'hike', 'other'];
     const hours = state.mode === 'hours';
     const MIX = [['easy', 'Easy', 'seq-1'], ['steady', 'Steady', 'seq-3'], ['hard', 'Hard', 'seq-5'], ['unrated', 'Not rated', 'fg-3']]; // effort mix, Nov 15, 2026
-    // 6.87.1 (the athlete, Nov 16): a dashboard rating counts here before the morning run copies it to the repo
-    const repoFeel = new Map(kind('feel_session').map((f) => [String(f.activity_id), f]));
-    const grp = (e) => (e <= 3 ? 'easy' : e < 6 ? 'steady' : 'hard');
-    const liveMix = (o) => { o.live = 0; if (!window.CX.live || typeof window.CX.live.forEach !== 'function') return;
-      window.CX.live.forEach((d, id) => { const e = N(d && d.rpe), m = N(d && d.minutes); if (e === null || !m || !d.date || monday(String(d.date).slice(0, 10)) !== o.week) return;
-        const old = repoFeel.get(String(id)), oe = old ? N(old.rpe) : null, om = old ? N(old.minutes) : null;
-        if (oe !== null && om) { if (oe === e && om === m) return; o[grp(oe)] -= om / 60; } else o.rated += 1;
-        o[grp(e)] += m / 60; o.live += 1; }); };
+    const liveMix = weekLiveMix(); // 6.87.1: dashboard ratings count before the morning run copies them (the ring reads the same)
     const table = weeks.map((w) => { const o = { week: w }; for (const k of keys) o[k] = by[w] ? N(by[w][k]) || 0 : 0; o.load = by[w] ? N(by[w].load) || 0 : 0; o.rated = by[w] ? by[w].rated : 0; for (const m of ['easy', 'steady', 'hard']) o[m] = by[w] ? (N(by[w][m + '_min']) || 0) / 60 : 0; liveMix(o); o.total = keys.reduce((s, k) => s + o[k], 0); o.unrated = Math.max(0, o.total - o.easy - o.steady - o.hard); o.plan = plannedBy[w] || null; return o; });
     const present = keys.filter((k) => table.some((t) => t[k] > 0));
     const curIn = hours && weeks.includes(cur) && TN - dayN(cur) + 1 < 7 ? { x: cur, days: TN - dayN(cur) + 1, of: 7 } : null;

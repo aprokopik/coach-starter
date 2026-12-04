@@ -860,7 +860,7 @@ def section_week(today, data, prof):
     budget, label = budget_for(today, prof)
     soon = [{"date": x["date"], "type": x.get("type"), "title": x.get("title"), "intensity": x.get("intensity"), "key": bool(x.get("key"))}
             for x in data["week"] if x.get("kind") == "day" and today <= d(x["date"]) <= today + timedelta(days=3)
-            and x.get("type") != "rest" and (x.get("key") or x.get("intensity") in ("long", "race", "quality", "test"))]
+            and x.get("type") != "rest" and (x.get("key") or x.get("intensity") in ("long", "race", "quality", "hard", "test"))]
     try:  # key-session rules (coach/engine/KEY-SESSIONS.md, Nov 2, 2026); never block the check-in
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import key_check
@@ -945,7 +945,7 @@ def lift_days(data, start, end):
 
 MORNING_FOOD_MIN = 90  # sessions this long are not done fasted (research LIBRARY NU-13: fasted only easy and under 60 to 90 min)
 MORNING_TIMES = ("morning", "early")
-FOOD_HARD = ("quality", "long", "test", "race")
+FOOD_HARD = ("quality", "hard", "long", "test", "race")
 
 
 def morning_food(data, day, first_meal):
@@ -1054,7 +1054,7 @@ def section_weight(today, data, prof, th):
         reason = p.get("label")
         for dd in (day, day + timedelta(days=1)):
             for row in plan_rows(data, dd):
-                if row.get("key") or row.get("intensity") in ("quality", "long", "test", "race"):
+                if row.get("key") or row.get("intensity") in ("quality", "hard", "long", "test", "race"):
                     if mode != "maintenance":
                         return "maintenance", f"{p.get('label')} period, but a {row.get('intensity')} session on {iso(dd)} means maintenance"
         if mode == "deficit":
