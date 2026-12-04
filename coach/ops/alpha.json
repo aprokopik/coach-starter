@@ -254,6 +254,10 @@
   {
    "id": "effort_mix_target",
    "status": "beta"
+  },
+  {
+   "id": "band_steps_mine",
+   "status": "beta"
   }
  ]
 }

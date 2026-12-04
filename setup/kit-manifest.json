@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.193.6",
+ "version": "6.193.7",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -50,6 +50,7 @@
   "coach/dashboard/harness/.gitignore",
   "coach/dashboard/harness/README.md",
   "coach/dashboard/harness/aggregate.js",
+  "coach/dashboard/harness/bandsteps.js",
   "coach/dashboard/harness/build.py",
   "coach/dashboard/harness/cilayouts.js",
   "coach/dashboard/harness/cliptext.js",
