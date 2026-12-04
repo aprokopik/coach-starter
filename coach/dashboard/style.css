@@ -1369,9 +1369,8 @@ html.td-lvx-on, html.td-lvx-on body { overflow: hidden; }
 .ck .td-chip[data-s=none] { border-style: dashed; border-color: var(--ck-fg-2); color: var(--ck-fg-2); font-weight: 400; } .ck .td-chip[data-s=none]::before { content: '\2013'; color: inherit; }
 /* Survey and Watch: a tick and the word, green when in, grey when not (the athlete, Nov 18, 2026: "get rid of the chip and just do the check mark and word, gray or green") */
 .ck .td-chips-r { gap: var(--ck-s2); } .ck .td-chips-r .td-chip { border: 0; padding: 0; } .ck .td-chips-r .td-chip[data-s=in] { color: var(--ck-good); } .ck .td-chips-r .td-chip[data-s=none]::before { content: '\2713'; }
-.ck #t-hero[data-lv=primed] .td-ready { background: var(--ck-good); border-color: var(--ck-good); }
-.ck #t-hero[data-lv=stressed] .td-ready { background: var(--ck-act); border-color: var(--ck-act); }
-.ck #t-hero[data-lv=primed] .td-ready > #t-ready, .ck #t-hero[data-lv=stressed] .td-ready > #t-ready { color: var(--ck-surface); }
+/* The Primed and Stressed fill lives in theme.css today-top (Dec 4, 2026: here it lost its fill to the facelift and kept only the
+   surface-coloured word, near black on the green card in dark; harness/readyword.js) */
 /* Pillars, game look round two (option 1; the athlete: "use my structure, but give it a refresh visually"): every part of the row stays;
    the icon sits in a small tile tinted by the pillar's status and a thin status edge runs down the row's left side */
 .ck .hp-p { --pst: var(--ck-line); }
