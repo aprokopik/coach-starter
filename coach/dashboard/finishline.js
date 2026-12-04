@@ -13,6 +13,10 @@
 // see the defult state smaller"): the card sits under the Season summary buttons and the Next race card carries no Finish
 // line, so it matches Today. Default is one short line per A race (name, date, time today, margin to the cutoff); the bars
 // and the full day show after a tap on a race.
+// A summary button (6.197.0; the athlete, Dec 4, 2026: "finishline should replace this blocks goals tab as this is the same information
+// as on the fitness tab but does nto looks as good anymore"): the card of its own is gone; Finish line is the first of the
+// Season summary buttons, in the place of Current block (block.js still draws that card on Fitness), folded until tapped like
+// the others. With the switch off the Current block button stays.
 (function () {
   const A = () => window.CX.app;
   let pick = null;  // module state: the redraw wipes anything kept on the page
@@ -25,13 +29,15 @@
     const card = $('r-fl'); if (!card) return;
     const ests = kind('finish_est').slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     let est = ests[0];
-    const on = !!(alpha('finish_line') && est), old = $('r-fl-line');
-    if (old) old.remove();
+    const on = !!(alpha('finish_line') && est);
+    // the Finish line button takes the Current block button's place (its goals card is also on Fitness)
+    const bFl = $('r-st-fl'), bBk = $('r-st-bk'), pBk = $('r-p-block');
+    if (bFl && bBk) { bFl.hidden = !on; bBk.hidden = on; if (on && pBk) pBk.hidden = true; }
     card.hidden = !on;
     if (!on) return;
     const gain = est.since_min != null ? (est.since_min >= 0 ? 'fl-ok' : 'fl-tight') : '';
     card.replaceChildren();
-    const head = el('div', 'ck-tile-head'), h = el('h2', 'ck-eyebrow'); h.id = 'r-fl-h'; h.append(icon('flag'), 'Finish line');
+    const head = el('div', 'fl-cap'), h = el('h2', 'ck-vh', 'Finish line'); h.id = 'r-fl-h';  // the button above already says Finish line
     const body = el('div', 'fl-body');
     const many = ests.length > 1, chosen = many ? ests.find((e) => e.race_id === pick) : est;
     if (!chosen) {
@@ -40,7 +46,7 @@
       head.append(h, el('span', 'ck-sub', 'If raced today'));
       for (const e of ests) {
         const ew = `kind=finish_est&race_id=${e.race_id}`, b = el('button', 'fl-ar'); b.type = 'button';
-        b.addEventListener('click', () => { pick = e.race_id; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-fl-h'), renderFinish); else renderFinish(); });
+        b.addEventListener('click', () => { pick = e.race_id; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-st-fl'), renderFinish); else renderFinish(); });
         const nm = el('span', 'fl-ar-n'), sub = el('small'); nm.append(mark(el('b', null, short(e.race)), 'coach', null, ew, 'formatted'), sub);
         const tm = el('span', 'fl-ar-t'); tm.append(mark(el('b', null, e.calm), 'coach', 'calm', ew), icon('chevron', 'ck-chev'));
         const sp = el('span', e.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('span', null, e.spare), 'coach', 'spare', ew), e.over ? ' over' : ' inside');
@@ -55,7 +61,7 @@
     const sub = mark(el('span', 'ck-sub', fDay(P(est.date))), 'coach', null, w, 'formatted'); head.append(h, sub);
     if (many) {
       const back = el('button', 'fl-back'); back.type = 'button'; back.append(icon('chevron', 'ck-chev'), 'All A races');
-      back.addEventListener('click', () => { pick = null; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-fl-h'), renderFinish); else renderFinish(); }); body.append(back);
+      back.addEventListener('click', () => { pick = null; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-st-fl'), renderFinish); else renderFinish(); }); body.append(back);
     }
     const lead = el('p', 'fl-lead'); lead.append('If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
     const top = el('div', 'fl-top');

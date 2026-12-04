@@ -229,7 +229,7 @@
   function renderSeasonTabs() {
     const bar = $('r-st-tabs'); if (!bar) return;
     for (const inp of bar.querySelectorAll('input[type=radio]')) {
-      const k = inp.value; const on = stOpen === k; inp.checked = on;
+      const k = inp.value; const on = stOpen === k && !inp.parentNode.hidden; inp.checked = on;  // a button swapped out (Finish line / Current block) never opens
       const panel = $('r-p-' + k); if (panel) panel.hidden = !on;
       if (!inp._wired) {
         inp._wired = true;
@@ -241,8 +241,8 @@
         inp.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && stOpen === k) { e.preventDefault(); setSt(null); } else if (e.key === 'Enter' && stOpen !== k) { e.preventDefault(); setSt(k); } });
       }
     }
-    $('r-st').classList.toggle('is-open', !!stOpen);
-    if (stOpen === 'block') renderBlock($('r-block'));
+    $('r-st').classList.toggle('is-open', !!bar.querySelector('input:checked'));
+    if (stOpen === 'block' && !$('r-p-block').hidden) renderBlock($('r-block'));
   }
   CX.renderSeasonTabs = renderSeasonTabs;
   renderSeasonTabs();

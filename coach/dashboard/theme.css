@@ -552,6 +552,8 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .ck .fl-back .ck-chev { transform: rotate(90deg); } .ck .fl-ar .ck-chev { transform: rotate(-90deg); }
 .ck .fl-ar-n small { display: block; font-variant-numeric: var(--ck-num); }
 .ck .fl-ar { padding: 6px 0; }
+.ck .fl-cap { display: flex; justify-content: flex-end; padding: 0 0 4px; }
+.ck .fl-card { padding-bottom: var(--ck-s2); }
 .ck .fz-chart { display: block; margin-top: 2px; }
 .ck .fz-seg { margin-bottom: 8px; }
 .ck .wk-body.fz-on > #c-load, .ck .wk-body.fz-on > #c-load-legend, .ck .wk-body.fz-on > #c-load-note { display: none; }

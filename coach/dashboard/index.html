@@ -689,11 +689,17 @@
     <article class="ck-tile sn-status" id="r-st" aria-label="Season summary">
       <fieldset class="ck-seg sn-seg" id="r-st-tabs">
         <legend class="ck-vh">Show a summary; choose the open one again to fold it away</legend>
-        <label class="ck-seg-opt"><input class="ck-vh-input" type="radio" name="r-st" value="block" aria-controls="r-p-block"><span>Current block</span></label>
+        <!-- Finish line takes the Current block button's place when alpha finish_line is on (6.197.0; the athlete, Dec 4, 2026: the block's
+             goals are the same information as on the Fitness tab); finishline.js shows one of the two buttons -->
+        <label class="ck-seg-opt" id="r-st-fl" hidden><input class="ck-vh-input" type="radio" name="r-st" value="finish" aria-controls="r-p-finish"><span>Finish line</span></label>
+        <label class="ck-seg-opt" id="r-st-bk"><input class="ck-vh-input" type="radio" name="r-st" value="block" aria-controls="r-p-block"><span>Current block</span></label>
         <label class="ck-seg-opt"><input class="ck-vh-input" type="radio" name="r-st" value="sofar" aria-controls="r-p-sofar"><span>Season so far</span></label>
         <label class="ck-seg-opt"><input class="ck-vh-input" type="radio" name="r-st" value="records" aria-controls="r-p-records"><span>Hall of fame</span></label>
         <label class="ck-seg-opt"><input class="ck-vh-input" type="radio" name="r-st" value="badges" aria-controls="r-p-badges"><span>Badges</span></label>
       </fieldset>
+      <div class="sn-panel" id="r-p-finish" role="region" aria-labelledby="r-fl-h" hidden>
+        <div class="fl-card" id="r-fl" hidden></div>
+      </div>
       <div class="sn-panel" id="r-p-block" role="region" aria-label="Current block" hidden>
         <div class="bk sn-bk" id="r-block" data-source="coach">
           <div class="ck-state" data-state="loading" data-slot aria-busy="true"><span class="ck-vh">Loading</span><span class="ck-skel ck-skel--lg" aria-hidden="true"></span><span class="ck-skel" aria-hidden="true"></span></div>
@@ -725,9 +731,6 @@
         </div>
       </div>
     </article>
-    <!-- Finish line (alpha finish_line, 6.191.0; the athlete picked it Dec 2, 2026): every A race if raced today, in its own card under
-         the summary buttons (6.195.0); finishline.js fills it from coach rows finish_est and finish_lever -->
-    <article class="ck-tile fl-card" id="r-fl" aria-labelledby="r-fl-h" hidden></article>
     <article class="ck-tile sn-tl" id="r-tl" aria-labelledby="r-tl-h">
       <div class="ck-tile-head sn-head"><h2 class="ck-h3" id="r-tl-h"><svg class="ck-i" aria-hidden="true"><use href="#cx-season"/></svg> The season ahead</h2><span class="ck-sub" id="r-tl-cap" data-source="coach" data-where="kind=block" data-derived="formatted"></span></div>
       <div class="ck-state" data-state="loading" data-slot aria-busy="true"><span class="ck-vh">Loading</span><span class="ck-skel ck-skel--lg" aria-hidden="true"></span><span class="ck-skel" aria-hidden="true"></span></div>
