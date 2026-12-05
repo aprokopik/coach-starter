@@ -19,7 +19,7 @@
   const UP = { today: 'today', checkins: 'today', lifts: 'today', week: 'plan', trends: 'progress', goals: 'progress', races: 'progress' };
   const BACK = { lifts: 'today', trends: 'progress', goals: 'progress' }; // pages one tap in, and the tab they go back to
   const NAME = { today: 'Today', plan: 'Plan', progress: 'Progress' };
-  let built = false, busy = false, last = null, ciOpen = false, fin = false, rec = null, wkOpen = false, dirty = true;
+  let built = false, busy = false, last = null, ciOpen = false, fin = false, rec = null, wkOpen = false, dirty = true, hadDue = false;
   const el = (t, c, x) => A().el(t, c, x);
   const icon = (n, c) => CX.ck.icon(n, c);
   const btn = (cls, fn) => { const b = el('button', cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
@@ -61,7 +61,7 @@
     body.append($('t-qc'), fold('t3-sv', 'Surveys', $('ci-sv')), fold('t3-rate', 'Rate a session', $('t-session')));
     grp.append(head, body);
     watch($('t-ci'), { attributes: true, attributeFilter: ['data-n', 'hidden'] }, counts);
-    watch($('fs-act'), { childList: true }, counts);
+    watch($('fs-act'), { childList: true, subtree: true, characterData: true }, counts);
     watch($('ci-surveys'), { childList: true }, counts);
     // Lift: one card under the session, every day
     const lift = btn('ck-tile t3-lift', () => A().show('lifts', true, true)); lift.id = 't3-lift';
@@ -140,6 +140,9 @@
     const sv = document.querySelectorAll('#ci-surveys > article.ci-card').length, n = due + un;
     $('t3-ci-t').textContent = n ? 'Check-ins due' : 'Check-ins'; $('t3-ci-n').textContent = n ? String(n) : 'All done';
     $('t3-ci').classList.toggle('is-due', !!n);
+    // the last one due was just answered: the open group shuts, so the card leaves Today at once (the athlete, Dec 5, 2026)
+    if (!n && hadDue && ciOpen) { ciOpen = false; chrome(); }
+    hadDue = !!n;
     $('t3-sv-n').textContent = sv ? `${sv} due` : 'None due'; $('t3-rate-n').textContent = un ? `${un} not rated` : 'All rated';
     $('t3-dot').hidden = !due;
   }

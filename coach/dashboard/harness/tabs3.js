@@ -82,6 +82,9 @@ const { chromium } = require('./pw'); const path = require('path');
   await p.evaluate(() => window.CX.show('checkins', true)); await p.waitForTimeout(600);
   if ((await page()) !== 'today') bad.push('show("checkins") did not land on Today'); await need('#t3-sv', 'show("checkins")');
   if (!(await p.evaluate(() => !!document.querySelector('#t3-sv #ci-sv')))) bad.push('back on Today the surveys are not in the Check-ins group');
+  // the last one due is answered while the group is open: the card leaves Today at once
+  await p.evaluate(() => { const c = document.getElementById('t-ci'); c.dataset.n = '0'; for (const o of document.getElementById('fs-act').options) if (o.value && o.value !== '__manual' && !/· rated$/.test(o.textContent)) o.textContent += ' · rated'; });
+  await p.waitForTimeout(400); await gone('#t3-ci', 'the last check-in answered');
   const dup = await p.evaluate(() => { const seen = new Set(), d = new Set(); for (const n of document.querySelectorAll('#dash-root [id]')) { if (seen.has(n.id)) d.add(n.id); seen.add(n.id); } return [...d]; });
   if (dup.length) bad.push('ids on the page twice: ' + dup.slice(0, 8).join(', '));
 
