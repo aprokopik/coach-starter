@@ -259,6 +259,7 @@ def main():
 <body>
 <div class="cds-root" id="cds-root">
 <script>(function(){{var m=/[?&]datamode=(dark|light|system)/.exec(location.search);if(m)document.getElementById('cds-root').setAttribute('data-mode',m[1]);}})();</script>
+<script>if(!/[?&]tabs=3/.test(location.search))document.documentElement.dataset.tabs='7';</script>
 <div class="host-toolbar" aria-hidden="true">Harness toolbar (48 px host strip): {host_note}{', ' + variant + ' variant' if variant else ''}</div>
 <div id="dash-root" data-dash-state="loading">
 {frag}

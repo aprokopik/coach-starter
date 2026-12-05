@@ -569,3 +569,69 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 /* the Strength panel names its lift beside the title (6.190.1) */
 #dash-root .ck .mx-lifttitle { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #dash-root .ck .mx-liftname { font-size: 15px; font-weight: 600; color: var(--o-silver); text-align: right; }
+
+/* ---------- Three tabs: Today, Plan, Progress (tabs3.js, alpha three_tabs, 6.198.0). Step 1 of the build plan is the
+   structure; the looks pass is step 2. Everything here sits under .t3, which only tabs3.js sets. ---------- */
+.t3 #dash-root .cx-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.t3 #dash-root .cx-tabs button[id^="tab-"], .t3 #t-ci, .t3 #t-race, .t3 #w-keys, .t3 #t-feel, .t3 #ci-due, .t3 #r-st-tabs, .t3 .t3-fold #ci-sv-h, .t3 #t3-blk { display: none; }
+.t3 #dash-root .cx-tabs .t3-tab { font-size: 14px; }
+.t3 .t3-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--ck-act, #d93025); vertical-align: middle; }
+.t3 .t3-dot[hidden] { display: none; }
+.t3 .t3-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer; }
+.t3 .t3-back[hidden] { display: none; }
+.t3 .t3-back .ck-chev { width: 18px; height: 18px; transform: rotate(90deg); }
+.t3 .t3-h { margin: 14px 2px 0; }
+.t3 .t3-title { margin: 6px 2px 4px; font-size: 28px; letter-spacing: -.02em; }
+/* Today: check-ins, lift, this week so far, next week line */
+.t3 .t3-ci { order: -1; padding: 0 16px; }
+.t3 .t3-ci-h, .t3 .t3-fold > summary, .t3 .t3-nwl, .t3 .t3-lift, .t3 .t3-card-h, .t3 .t3-fl { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.t3 .t3-ci-h, .t3 .t3-card-h, .t3 .t3-fl { padding: 0; }
+.t3 .t3-ci-h b, .t3 .t3-fold > summary b, .t3 .t3-nwl b, .t3 .t3-card-h b, .t3 .t3-fl b, .t3 .t3-lift-t { flex: 1; min-width: 0; }
+.t3 .t3-ci-h b { font-size: 16px; }
+/* nothing due: the card leaves Today (the athlete, Dec 4, 2026: "I want it gone if nothing due"); it stays while it is open */
+.t3 .t3-ci:not(.is-due):not(.is-open) { display: none; }
+.t3 .t3-ci:not(.is-due) .td-ci-dot { display: none; }
+.t3 .t3-ci.is-open .t3-ci-h .ck-chev, .t3 .t3-fold[open] > summary .ck-chev, .t3 #t-adh.t3-open .t3-adh-tog .ck-chev { transform: rotate(180deg); }
+.t3 .t3-ci-b > *, .t3 .t3-fl { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.t3 .t3-ci-b #t-qc, .t3 .t3-fold #t-session, .t3 .t3-fold #ci-sv { margin: 0; padding: 8px 0 12px; border: 0; background: none; box-shadow: none; }
+.t3 .t3-fold > summary { list-style: none; }
+.t3 .t3-fold > summary::-webkit-details-marker { display: none; }
+.t3 .t3-fold #t-session > .ck-tile-head, .t3 .t3-fold .ci-more, .t3 .t3-fold .ci-caught { display: none; }
+.t3 #goals #ci-sv { margin-top: 12px; }
+.t3 #goals #ci-surveys > article, .t3 #goals #ci-sv .ci-svnote, .t3 #goals #ci-sv .ci-caught { display: none; }
+.t3 .t3-lift, .t3 .t3-nwl { padding: 10px 16px; }
+.t3 .t3-lift-t { display: flex; flex-direction: column; }
+.t3 .t3-lift > .ck-i { width: 24px; height: 24px; }
+.t3 .t3-nwl[hidden], .t3 .t3-fl[hidden], .t3 #w-load.t3-shut { display: none; }
+.t3 .t3-nwl .ck-i, .t3 .t3-card-h > .ck-i:last-child, .t3 .t3-fl .ck-i { width: 18px; height: 18px; opacity: .6; }
+/* Plan: next week's card stands in for that week's list */
+.t3 #week:not(.t3-nwon) #t-nw, .t3 #week.t3-nwon #w-list { display: none; }
+/* Progress: one card per area */
+.t3 .t3-card { padding: 6px 16px 16px; }
+.t3 .t3-card-h b { font-size: 18px; }
+.t3 .t3-card-h > .ck-i:first-child { width: 20px; height: 20px; }
+.t3 .t3-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.t3 .t3-goal { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: 12px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.t3 .t3-goal .ck-sub { font-size: 12px; }
+.t3 .t3-goal b { font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.t3 .t3-goal .bk-state { font-size: 12px; padding: 0; background: none; white-space: nowrap; }
+.t3 #trends #mx-next { display: none; }
+.t3 .t3-next .mx-next { width: 100%; margin: 0; cursor: pointer; }
+.t3 .t3-pil { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.t3 .t3-pil .hp-rbtn { position: static; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; }
+.t3 #t-adh:not(.t3-open) :is(.pl-key, .pl-why, .ck-note, #t-adh-rule-btn, #t-adh-rule-p) { display: none; }
+.t3 .t3-adh-tog { margin-left: auto; min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+.t3 .t3-recb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.t3 .t3-recbtn { min-height: 44px; padding: 0 4px; border: 0; border-radius: 12px; background: color-mix(in srgb, currentColor 5%, transparent); color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.t3 .t3-recbtn[aria-pressed=true] { background: var(--o-silver); color: var(--o-panel); }
+.t3 #races:not(.t3-st) #r-st { display: none; }
+.t3 #races.t3-fin > :not(#r-st):not(.t3-back) { display: none; }
+/* Skills on Today at half height: two lines a skill, the next level text behind the tap */
+.t3 #t-progress .td-sk { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; padding: 5px 0; margin: 0; }
+.t3 #t-progress .td-sk-r1 { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 0; height: auto; }
+.t3 #t-progress .td-sk-ic { width: 24px; height: 24px; min-width: 24px; }
+.t3 #t-progress .td-sk-nm { display: flex; flex-direction: row; gap: 7px; align-items: baseline; flex: 1; min-width: 0; }
+.t3 #t-progress .td-sk-steps { grid-column: 1; align-self: center; margin: 0; }
+.t3 #t-progress .td-sk-r3 { grid-column: 2; margin: 0; display: block; }
+.t3 #t-progress .td-sk-next, .t3 #t-progress > p.ck-note, .t3 #t-progress .td-sk-lv .ck-chev { display: none; }
+.t3 #t-progress .td-prog { gap: 0; }

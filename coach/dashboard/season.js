@@ -397,7 +397,7 @@
     }
   }
   function renderSeasonList(races, r) {
-    if (HUB.parentNode !== $('races')) $('races').insertBefore(HUB, $('r-tl').nextSibling);
+    if (HUB.parentNode !== $('r-tl').parentNode) $('r-tl').after(HUB); // beside the timeline, on whichever page holds it (tabs3.js moves it to Plan)
     HUB.hidden = true;
     cardState($('r-season'), null);
     const rk = $('r-key'); rk.replaceChildren();

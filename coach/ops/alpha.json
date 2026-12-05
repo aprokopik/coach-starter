@@ -262,6 +262,10 @@
   {
    "id": "panel_standard",
    "status": "alpha"
+  },
+  {
+   "id": "three_tabs",
+   "status": "alpha"
   }
  ]
 }

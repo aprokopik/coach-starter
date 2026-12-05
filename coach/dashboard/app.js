@@ -75,6 +75,7 @@
   let drawSoon = false;
   const renderSoon = () => { if (drawSoon) return; drawSoon = true; requestAnimationFrame(() => setTimeout(() => { drawSoon = false; render(); }, 0)); };
   function show(page, link, soon) {
+    if (window.CX.t3) page = window.CX.t3.page(page); // tabs3.js (alpha three_tabs): Check-in lives on Today
     if (!PAGES.includes(page)) page = 'today';
     const changed = state.page !== page;
     state.page = page;
@@ -1476,7 +1477,9 @@
     const wm = items.length ? wk : null; // derived figures name the week's rows; a week with none names only the dataset
     const strPlan = plan.filter((r) => r.type === 'strength').length, strDone = items.filter((r) => (r.done_disc === 'strength') && ['done', 'fallback', 'swapped', 'extra'].includes(r.status)).length;
     // script-held (CHARTS.md 10): the strength denominator is at least 2 a week, max(2, planned strength sessions)
-    const strOf = ruleSpan(String(Math.max(2, strPlan)), 'app.js renderWeek: strength denominator max(2, planned strength sessions)');
+    // one source (alpha three_tabs, 6.198.0): the Lift card, Habits and this tile read the week's lift target; they read 2 of 3 and 2 of 4
+    const ow = alpha('three_tabs') ? kind('outcome_week').find((x) => x.start === wk) : null, strT = ow ? N(ow.lifts_target != null ? ow.lifts_target : ow.lifts_planned) || 2 : Math.max(2, strPlan);
+    const strOf = ow ? mark(el('span', null, String(strT)), 'coach', null, 'kind=outcome_week&start=' + wk, 'lift-target') : ruleSpan(String(strT), 'app.js renderWeek: strength denominator max(2, planned strength sessions)');
     cardState($('w-totals'), null);
     const cells = [
       wkTile('Hours done', dv(f1(doneMin / 60), 'done-hours', wm), planMin ? ['of ', dv(f1(planMin / 60), 'plan-hours', wm), ' h'] : 'h', planMin ? '' : 'No plan for this week', planMin ? doneMin / planMin : null, wm, 'accent'),
@@ -1516,7 +1519,7 @@
         t.append(ring, el('span', 'wk-rl', 'Effort mix'), cap);
         return t;
       })(),
-      wkTile('Strength', dv(String(strDone), 'strength-done', wm), ['of ', strOf], '', strDone / Math.max(2, strPlan), wm, 'strength'),
+      wkTile('Strength', dv(String(strDone), 'strength-done', wm), ['of ', strOf], '', strDone / strT, wm, 'strength'),
     ];
     // The rings are tabs over the chart below (the athlete, Nov 15, 2026: "when the rings above are selected, to look like a tab that
     // flowed down to the chart. There was too much text between it, and there's already a key at the bottom of the graph"):
@@ -2812,11 +2815,12 @@
     else if (state.page === 'trends') renderTrends();
     else if (state.page === 'lifts') { if (window.CX.renderLifts) window.CX.renderLifts(); }
     else if (window.CX.renderRaces) window.CX.renderRaces(); // season.js
+    if (window.CX.t3) window.CX.t3.after(); // tabs3.js (alpha three_tabs): the cards this home borrows from other pages
     window.CX.rendered = true;
   }
   window.CX.render = render;
   // the helpers season.js (loaded next) reads
-  window.CX.app = { sizeBar, sessFoot, noTime, hmin, glyphOf, dayRows, statusOf, stBadge, wvWhere, isKey, $, CKC, renderBound, renderPath, renderToday, renderWeek, renderNight, alpha, READY_S, READY_MEAN, ST_NAME, nmBar, badge, show, drawMarker, section, sentences, kvRow, plainEl, speedChart, levelUps, COL, GARMIN_MAX_H, KEY_RULE_FROM, N, P, RACE_TONE, TN, TODAY, adhOf, cardState, dayN, daysTo, dsState, el, f1, fDay, fDow, fMon, fWd, hm, icon, inDays, isoN, autoStage, kind, ladderOf, levelOf, mark, milestoneInfo, mkSpan, monday, neutralChip, nextRace, now, pad2, renderRaceTile, rowsOk, ruleSpan, seasonTile, seriesFor, skillSeries, startDay, SKILL_ICON, spaced, sportGroups, sportIcon, stamp, state, truthy };
+  window.CX.app = { sizeBar, sessFoot, noTime, hmin, glyphOf, dayRows, statusOf, stBadge, wvWhere, isKey, $, CKC, renderBound, renderPath, renderToday, renderWeek, renderTrends, renderGoals, renderNight, alpha, READY_S, READY_MEAN, ST_NAME, nmBar, badge, show, drawMarker, section, sentences, kvRow, plainEl, speedChart, levelUps, COL, GARMIN_MAX_H, KEY_RULE_FROM, N, P, RACE_TONE, TN, TODAY, adhOf, cardState, dayN, daysTo, dsState, el, f1, fDay, fDow, fMon, fWd, hm, icon, inDays, isoN, autoStage, kind, ladderOf, levelOf, mark, milestoneInfo, mkSpan, monday, neutralChip, nextRace, now, pad2, renderRaceTile, rowsOk, ruleSpan, seasonTile, seriesFor, skillSeries, startDay, SKILL_ICON, spaced, sportGroups, sportIcon, stamp, state, truthy };
   Object.assign(window.CX, { stageInfo, lineChart, legend, inSpan, spanStart, spanName, drawWeight, sportCol, sportTok, sportGroups, seasonTile, blockContext, kind, ck: { icon, badge, neutralChip, mark, ruleSpan, cardState, dsState },
     weekSoFar: (w) => { const d = TN - dayN(w) + 1; return d >= 1 && d < 7 ? { x: w, days: d, of: 7 } : null; } }); // the open week of a per-week bar chart
   // Check-ins due on Today (Phase 6): checkins.js renderStrip writes the due count into #t-ci's data-n, the names into
