@@ -266,6 +266,10 @@
   {
    "id": "three_tabs",
    "status": "alpha"
+  },
+  {
+   "id": "phone_bytes",
+   "status": "beta"
   }
  ]
 }

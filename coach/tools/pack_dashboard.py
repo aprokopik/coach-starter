@@ -53,6 +53,41 @@ def plain(text):
     return "\n".join(s for s in (line.strip() for line in lines) if s and not s.startswith("//"))
 
 
+_CSS_TIGHT = set("{};,>")
+
+
+def css_small(text):
+    """A style sheet as the phone gets it (6.200.0; the athlete, Dec 5, 2026, option B): comments dropped, and the spaces and line
+    breaks around { } ; , > squeezed out, with a last ';' before '}' dropped. Text inside quotes and url(...) is kept as
+    written. Spaces before ':' stay (".a :hover" is not ".a:hover"), and so do the spaces around + and - (calc() needs them)."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "'\"":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1]); i = j + 1; continue
+        if text.startswith("url(", i):
+            j = text.find(")", i)
+            j = n - 1 if j < 0 else j
+            out.append(text[i:j + 1]); i = j + 1; continue
+        if c.isspace():
+            j = i
+            while j < n and text[j].isspace():
+                j += 1
+            prev = out[-1][-1] if out and out[-1] else ""
+            nxt = text[j] if j < n else ""
+            if prev and nxt and prev not in _CSS_TIGHT and nxt not in _CSS_TIGHT and prev != ":":
+                out.append(" ")
+            i = j; continue
+        if c == "}" and out and out[-1] == ";":
+            out.pop()
+        out.append(c); i += 1
+    return "".join(out).strip()
+
+
 def small(name, text):
     """The packed text of one page file: minified script, styles and markup without comments and indentation."""
     if name.endswith(".js"):
@@ -72,7 +107,7 @@ def small(name, text):
             os.unlink(src)
         return out or plain(text)
     if name.endswith(".css"):
-        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        return css_small(text)
     elif name.endswith(".html"):
         text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())

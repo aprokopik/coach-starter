@@ -14,7 +14,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 DASH = os.path.join(ROOT, "coach", "dashboard")
 
-# Page files count what the phone gets (6.190.4; the athlete picked option A "Count what the phone gets", Dec 3, 2026):
+# Page files count what the phone gets (6.190.4; scripts minified and styles squeezed from 6.200.0, see TERSER below; the athlete picked option A "Count what the phone gets", Dec 3, 2026):
 # the packed copy with comments and indentation dropped, as pack_dashboard.py makes it with no tool (packed_page_bytes).
 # Why: on Dec 3 the repo files stood at 1,358,286 of 1,415,000 bytes (96%), growing about 10 KB a day, and about
 # 170 KB of that was comments (the Why notes) that the phone never downloads. Counting repo bytes pushed toward deleting
@@ -46,13 +46,55 @@ def packed_text(name, text):
     return pack_dashboard.small(name, text)
 
 
-def packed_page_bytes(root=ROOT):
+# Minified scripts (6.200.0; the athlete, Dec 5, 2026, option A "count what the phone gets", one step on from Dec 3): the published
+# scripts go through terser (pack_dashboard.small), which took app.js from about 242 KB counted to 182 KB published, so
+# the budget counted about 200 KB the phone never downloads. The same terser version minifies every script in one node
+# run (a few seconds, installed once into TERSER_DIR); with no node or npm it falls back to the plain count above and the
+# line says so, which only ever counts more, never less.
+TERSER = "terser@5.29.2"
+TERSER_DIR = os.environ.get("COACH_TERSER_DIR") or os.path.join(os.path.expanduser("~"), ".cache", "coach-terser")
+_MIN_JS = ("const { minify } = require('terser'); const fs = require('fs');"
+           "(async () => { const out = {}; for (const f of process.argv.slice(1)) {"
+           " const r = await minify(fs.readFileSync(f, 'utf8'), { compress: { passes: 2 }, mangle: true, ecma: 2020 });"
+           " out[f] = Buffer.byteLength(r.code || '', 'utf8'); } process.stdout.write(JSON.stringify(out)); })()"
+           ".catch((e) => { process.stderr.write(String(e)); process.exit(1); });")
+how = {"scripts": "plain"}
+
+
+def minified_js_bytes(paths):
+    """{path: bytes of the terser output}, or None when terser cannot run here."""
+    import json
+    import shutil
+    import subprocess
+    if os.environ.get("COACH_PACK_PLAIN") or not shutil.which("node") or not shutil.which("npm"):
+        return None
+    mod = os.path.join(TERSER_DIR, "node_modules", "terser")
+    try:
+        if not os.path.isdir(mod):
+            os.makedirs(TERSER_DIR, exist_ok=True)
+            subprocess.run(["npm", "install", "--no-save", "--silent", "--prefix", TERSER_DIR, TERSER],
+                           capture_output=True, timeout=180, check=True)
+        r = subprocess.run(["node", "-e", _MIN_JS, *paths], capture_output=True, text=True, timeout=300, check=True,
+                           env=dict(os.environ, NODE_PATH=os.path.join(TERSER_DIR, "node_modules")))
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def packed_page_bytes(root=ROOT, minify=True):
     d = os.path.join(root, "coach", "dashboard")
+    names = [n for n in sorted(os.listdir(d)) if n.endswith((".js", ".css")) or n == "index.html"]
+    js = [os.path.join(d, n) for n in names if n.endswith(".js") and n != "charts.js"]  # charts.js ships as built
+    mins = minified_js_bytes(js) if minify else None
+    how["scripts"] = "minified" if mins else "plain"
     total = 0
-    for n in sorted(os.listdir(d)):
-        if n.endswith((".js", ".css")) or n == "index.html":
-            with open(os.path.join(d, n), encoding="utf-8") as fh:
-                total += len(packed_text(n, fh.read()).encode("utf-8"))
+    for n in names:
+        p = os.path.join(d, n)
+        if mins and p in mins:
+            total += mins[p]
+            continue
+        with open(p, encoding="utf-8") as fh:
+            total += len(packed_text(n, fh.read()).encode("utf-8"))
     return total
 
 
@@ -128,7 +170,7 @@ def main(root=ROOT):
     rows = report(measure(root))
     for name, size, cap, st in rows:
         pct = 100 * size / cap
-        line = f"{name}: {size:,} of {cap:,} bytes ({pct:.0f}%)"
+        line = f"{name}: {size:,} of {cap:,} bytes ({pct:.0f}%)" + (" (scripts not minified here: terser could not run)" if name == "page files" and how["scripts"] == "plain" else "")
         if st == "over":
             print(f"::error::{line}: over the limit. Trim it, or raise the cap in coach/tools/size_budget.py with the athlete's Merge")
         elif st == "warn":

@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.200.0 (2026-12-05)
+- Changes to the original athlete's own coaching only; nothing in the shared engine.
+
 ## 6.199.1 (2026-12-05)
 - Dashboard, Feature: three_tabs (Alpha, epic three_tabs). Check-ins leave Today the moment the last one due is answered (the kit maker, Dec 5, 2026: "I want check-ins to disappear from today if there's nothing due after hitting enter on the last one due"). The card already hid when nothing was due, but stayed while its group was open, so it sat there after the last answer until the group was shut by hand. Now the open group shuts when the due count reaches zero, and a session rating counts the moment it is saved (the count now watches the session list's text, not only its rows). harness/tabs3.js answers the last one with the group open and checks the card is gone.
 
