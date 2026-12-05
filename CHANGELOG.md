@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.201.0 (2026-12-05)
+- Dashboard, Feature: three_tabs (Alpha, epic three_tabs). Lift is a filled button in the top line of Today (the kit maker, Dec 5, 2026: "see the lift button a little more prominent on the today page. Maybe experiment with a better place to put it"; they picked D of five placements drawn on the real page: button in the top line). It sits at the top right beside the refresh icon, on the first screen every day, and takes no room from any card; it shows on Today only and opens the lift page with the back button to Today. The quiet Lift row under the session card is gone, and with it the second "2 of 3 this week" (the Strength circle keeps the count; the button carries it for screen readers). harness/tabs3.js checks the button is in the top line of the first screen at 390 px and absent on Plan.
+
 ## 6.200.0 (2026-12-05)
 - Changes to the original athlete's own coaching only; nothing in the shared engine.
 

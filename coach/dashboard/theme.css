@@ -584,9 +584,9 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .t3 .t3-title { margin: 6px 2px 4px; font-size: 28px; letter-spacing: -.02em; }
 /* Today: check-ins, lift, this week so far, next week line */
 .t3 .t3-ci { order: -1; padding: 0 16px; }
-.t3 .t3-ci-h, .t3 .t3-fold > summary, .t3 .t3-nwl, .t3 .t3-lift, .t3 .t3-card-h, .t3 .t3-fl { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.t3 .t3-ci-h, .t3 .t3-fold > summary, .t3 .t3-nwl, .t3 .t3-card-h, .t3 .t3-fl { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .t3 .t3-ci-h, .t3 .t3-card-h, .t3 .t3-fl { padding: 0; }
-.t3 .t3-ci-h b, .t3 .t3-fold > summary b, .t3 .t3-nwl b, .t3 .t3-card-h b, .t3 .t3-fl b, .t3 .t3-lift-t { flex: 1; min-width: 0; }
+.t3 .t3-ci-h b, .t3 .t3-fold > summary b, .t3 .t3-nwl b, .t3 .t3-card-h b, .t3 .t3-fl b { flex: 1; min-width: 0; }
 .t3 .t3-ci-h b { font-size: 16px; }
 /* nothing due: the card leaves Today (the athlete, Dec 4, 2026: "I want it gone if nothing due"); it stays while it is open */
 .t3 .t3-ci:not(.is-due):not(.is-open) { display: none; }
@@ -599,9 +599,11 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .t3 .t3-fold #t-session > .ck-tile-head, .t3 .t3-fold .ci-more, .t3 .t3-fold .ci-caught { display: none; }
 .t3 #goals #ci-sv { margin-top: 12px; }
 .t3 #goals #ci-surveys > article, .t3 #goals #ci-sv .ci-svnote, .t3 #goals #ci-sv .ci-caught { display: none; }
-.t3 .t3-lift, .t3 .t3-nwl { padding: 10px 16px; }
-.t3 .t3-lift-t { display: flex; flex-direction: column; }
-.t3 .t3-lift > .ck-i { width: 24px; height: 24px; }
+.t3 .t3-nwl { padding: 10px 16px; }
+.t3 #cx-top .cx-titlerow { align-items: center; }
+.t3 .t3-lift { margin-left: auto; gap: 6px; min-height: 36px; padding: 0 14px; }
+.t3 .t3-lift[hidden] { display: none; }
+.t3 .t3-lift > .ck-i { width: 18px; height: 18px; }
 .t3 .t3-nwl[hidden], .t3 .t3-fl[hidden], .t3 #w-load.t3-shut { display: none; }
 .t3 .t3-nwl .ck-i, .t3 .t3-card-h > .ck-i:last-child, .t3 .t3-fl .ck-i { width: 18px; height: 18px; opacity: .6; }
 /* Plan: next week's card stands in for that week's list */

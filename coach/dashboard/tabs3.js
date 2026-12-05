@@ -2,7 +2,7 @@
 // bottom of the screen", build plan step 1: structure). With the switch on, the seven pages stay what they are for the
 // code that draws them, and this file gives them three homes:
 //   Today    = the Today page, plus the check-ins (one "Check-ins due" line that opens the Morning check-in, the surveys
-//              and Rate a session in place), a Lift card, and This week so far (the Week totals circles and their panel).
+//              and Rate a session in place), a Lift button in the top line, and This week so far (the Week totals circles and their panel).
 //   Plan     = the Week page: week arrows on top, Next week on its check days, then the season, roadmap and check-in times.
 //   Progress = the Season page: the next race with Finish line behind it, then one card each for Fitness, Health,
 //              Habits and Records. Each card is the only door to its page.
@@ -63,10 +63,10 @@
     watch($('t-ci'), { attributes: true, attributeFilter: ['data-n', 'hidden'] }, counts);
     watch($('fs-act'), { childList: true, subtree: true, characterData: true }, counts);
     watch($('ci-surveys'), { childList: true }, counts);
-    // Lift: one card under the session, every day
-    const lift = btn('ck-tile t3-lift', () => A().show('lifts', true, true)); lift.id = 't3-lift';
-    const lt = el('span', 't3-lift-t'), ln = el('span', 'ck-sub'); ln.id = 't3-lift-n'; lt.append(el('b', null, 'Lift'), ln);
-    lift.append(icon('strength'), lt, el('span', 'ck-btn ck-btn--secondary ck-btn--sm', 'Open'));
+    // Lift: one filled button in the page's top line, on Today every day (the athlete, Dec 5, 2026: "lift button a little more
+    // prominent on the today page", picked D of five placements). The week's count stays on the Strength circle alone.
+    const lift = btn('ck-btn ck-btn--primary ck-btn--sm t3-lift', () => A().show('lifts', true, true)); lift.id = 't3-lift';
+    lift.append(icon('strength'), 'Lift'); document.querySelector('#cx-top .cx-titlerow').append(lift);
     // This week so far: the Week totals circles and their panel, closed until a circle is tapped
     const tot = $('w-totals'), pan = $('w-load');
     tot.addEventListener('click', (e) => {
@@ -77,7 +77,7 @@
     const nwl = btn('ck-tile t3-nwl', () => go('plan')); nwl.id = 't3-nwl'; nwl.hidden = true;
     nwl.append(el('span', 'td-ci-dot'), el('b', null, 'Next week is ready to confirm'), el('span', 'ck-sub', 'Plan'), icon('go'));
     watch($('t-nw'), { attributes: true, attributeFilter: ['hidden'] }, () => { nwl.hidden = $('t-nw').hidden; plan(); });
-    $('t-workout').after(lift, tot, pan, nwl);
+    $('t-workout').after(tot, pan, nwl);
     $('t-deck').prepend($('w-race')); // race week banner
   }
 
@@ -154,7 +154,7 @@
   function lift() {
     const a = A(), row = a.kind('outcome_week').find((x) => x.start === a.monday(a.TODAY));
     const tgt = row ? a.N(row.lifts_target != null ? row.lifts_target : row.lifts_planned) || 2 : 2;
-    $('t3-lift-n').textContent = `${row ? a.N(row.lifts_done) || 0 : 0} of ${tgt} this week`;
+    $('t3-lift').setAttribute('aria-label', `Lift, ${row ? a.N(row.lifts_done) || 0 : 0} of ${tgt} this week`);
   }
   function plan() { // Next week's card shows on next week only, in place of that week's list
     const nw = $('t-nw'); $('week').classList.toggle('t3-nwon', !!nw && !nw.hidden && A().state.week === nextWeek());
@@ -178,6 +178,7 @@
     for (const h of Object.keys(HOME)) { const t = $('t3-' + h), s = h === home; t.setAttribute('aria-selected', String(s)); t.tabIndex = s ? 0 : -1; }
     const back = $('t3-back'), to = pg === 'races' && fin ? 'progress' : BACK[pg];
     back.hidden = !to; if (to) { back.replaceChildren(icon('chevron', 'ck-chev'), fin && flUp() ? 'Finish line' : NAME[to]); $(pg).prepend(back); }
+    $('t3-lift').hidden = pg !== 'today';
     const rc = $('races'); rc.classList.toggle('t3-fin', fin); rc.classList.toggle('t3-st', fin || !!rec);
     for (const b of document.querySelectorAll('.t3-recbtn')) b.setAttribute('aria-pressed', String(rec === b.dataset.k));
     $('t3-ci-b').hidden = !ciOpen; $('t3-ci-h').setAttribute('aria-expanded', String(ciOpen)); $('t3-ci').classList.toggle('is-open', ciOpen);
