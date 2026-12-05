@@ -362,6 +362,50 @@ def extra_problems(week_rows):
     return out
 
 
+# Every swim is at least the full race swim (the athlete, Dec 5, 2026: "If im swimming im never going to want to do just 30-35 min
+# since i need to pay for pool access. Ill want to do minimum full distance practice"). The Dec 6 swim was written as a 30 min
+# technique swim with a 20 min Min because nothing held a swim's size: it was sized like any easy add-on. From SWIM_FLOOR_FROM a
+# swim row's Min and Plan minutes reach the profile's `swim_minimum.minutes`, any yards its size texts name reach
+# `swim_minimum.yd`, and no other row offers a swim as an either-or (a swim gets its own row at full size). The profile is the
+# one home; no field means no floor (the kit's default).
+SWIM_FLOOR_FROM = date(2026, 12, 6)
+SWIM_WORD = re.compile(r"\bswim", re.I)
+YARDS = re.compile(r"(\d[\d,]*)\s*yd\b", re.I)
+
+
+def swim_floor(root=ROOT):
+    try:
+        with open(os.path.join(root, "coach/athlete/profile.json")) as fh:
+            f = json.load(fh).get("swim_minimum") or {}
+    except (OSError, ValueError):
+        return {}
+    return f if isinstance(f, dict) else {}
+
+
+def swim_problems(week_rows, floor):
+    """A swim is never a short visit: Min and Plan reach the floor's minutes, and named yards reach its yards."""
+    out = []
+    mins, yd = _mins(floor.get("minutes")), _mins(floor.get("yd"))
+    if not (mins or yd):
+        return out
+    for r in week_rows:
+        if r.get("kind") != "day" or not r.get("date") or d(r["date"]) < SWIM_FLOOR_FROM:
+            continue
+        where = f"{r['date']} {r.get('title')!r}"
+        if r.get("type") != "swim":
+            if r.get("type") not in ("race", "test") and SWIM_WORD.search(str(r.get("title") or "")):
+                out.append(f"{where}: offers a swim inside another session; a swim gets its own row at full size (profile swim_minimum)")
+            continue
+        for f, lab in (("fallback_minutes", "Min"), ("minutes", "Plan")):
+            if mins and 0 < _mins(r.get(f)) < mins:
+                out.append(f"{where}: {lab} is {_mins(r.get(f)):g} min; every swim is at least {mins:g} min (profile swim_minimum)")
+        for f in ("title", "min_say", "plan_say", "max_say"):
+            named = [_mins(m.group(1).replace(",", "")) for m in YARDS.finditer(str(r.get(f) or ""))]
+            if yd and named and max(named) < yd:  # the largest number is the session total; set pieces may be smaller
+                out.append(f"{where}: {f} tops out at {max(named):,.0f} yd; every swim is at least {yd:,.0f} yd (profile swim_minimum)")
+    return out
+
+
 def main():
     t = lift_target()
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
@@ -370,6 +414,7 @@ def main():
     probs += size_text_problems(_load("coach/week.json"))
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
+    probs += swim_problems(_load("coach/week.json"), swim_floor())
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})

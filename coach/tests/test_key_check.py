@@ -103,6 +103,42 @@ class TopUp(unittest.TestCase):
                                "topup_from": "2026-11-30"}]
         self.assertTrue(any("2 top-ups" in p for p in key_check.topup_problems(rows, self.LEGS)))
 
+
+class SwimFloor(unittest.TestCase):
+    """Every swim is a full distance practice (the athlete, Dec 5, 2026: "If im swimming im never going to want to do just 30-35 min
+    since i need to pay for pool access"): the Dec 6 swim was planned at 30 min with a 20 min Min."""
+    FLOOR = {"yd": 2100, "minutes": 45}
+    SWIM = {"kind": "day", "date": "2026-12-06", "type": "swim", "title": "Easy swim 2,100 yd", "minutes": 50,
+            "fallback_minutes": 45, "upper_minutes": 60, "min_say": "2,100 yd easy", "plan_say": "400 easy · 3x300 steady: 2,100 yd",
+            "max_say": "The plan, then 400 more easy: 2,500 yd"}
+
+    def test_full_distance_passes(self):
+        self.assertEqual(key_check.swim_problems([dict(self.SWIM)], self.FLOOR), [])
+
+    def test_the_dec6_short_swim_fails(self):
+        r = dict(self.SWIM, title="Easy swim 30 min (technique)", minutes=30, fallback_minutes=20, min_say="20 min easy",
+                 plan_say="30 min easy", max_say="35 min easy")
+        p = key_check.swim_problems([r], self.FLOOR)
+        self.assertEqual(len(p), 2); self.assertIn("Min is 20", p[0]); self.assertIn("Plan is 30", p[1])
+
+    def test_short_yards_fail(self):
+        r = dict(self.SWIM, min_say="1,000 yd easy")
+        self.assertIn("1,000 yd", key_check.swim_problems([r], self.FLOOR)[0])
+
+    def test_either_or_swim_fails_but_race_passes(self):
+        ride = {"kind": "day", "date": "2026-12-09", "type": "bike", "title": "Easy ride 40 min, or a swim", "minutes": 40}
+        race = {"kind": "day", "date": "2027-06-13", "type": "race", "title": "a 70.3: swim, bike, run", "minutes": 400}
+        p = key_check.swim_problems([ride, race], self.FLOOR)
+        self.assertEqual(len(p), 1); self.assertIn("own row", p[0])
+
+    def test_no_floor_or_older_rows_pass(self):
+        r = dict(self.SWIM, minutes=30, fallback_minutes=20)
+        self.assertEqual(key_check.swim_problems([r], {}), [])
+        self.assertEqual(key_check.swim_problems([dict(r, date="2026-11-04")], self.FLOOR), [])
+
+    def test_floor_has_one_home(self):
+        self.assertEqual(key_check.swim_floor(os.path.join(os.path.dirname(__file__), "no-such-root")), {})
+
 if __name__ == "__main__":
     unittest.main()
 
