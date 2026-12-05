@@ -614,7 +614,7 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .t3 .t3-goal { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: 12px; background: color-mix(in srgb, currentColor 5%, transparent); }
 .t3 .t3-goal .ck-sub { font-size: 12px; }
 .t3 .t3-goal b { font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.t3 .t3-goal .bk-state { font-size: 12px; padding: 0; background: none; white-space: nowrap; }
+.t3 .t3-goal .bk-state { font-size: 12px; padding: 0; background: none; }
 .t3 #trends #mx-next { display: none; }
 .t3 .t3-next .mx-next { width: 100%; margin: 0; cursor: pointer; }
 .t3 .t3-pil { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
@@ -635,3 +635,10 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 .t3 #t-progress .td-sk-r3 { grid-column: 2; margin: 0; display: block; }
 .t3 #t-progress .td-sk-next, .t3 #t-progress > p.ck-note, .t3 #t-progress .td-sk-lv .ck-chev { display: none; }
 .t3 #t-progress .td-prog { gap: 0; }
+/* step 2 (6.199.0): one back button on a race's Finish line page; one blocks and races list on Plan (the Roadmap, right under
+   the timeline; the timeline's own list fold stays for keyboards only); a goal tile's status wraps inside its tile */
+.t3 #races.t3-fin .fl-back { display: none; }
+.t3 .sn-split > #r-road { order: -1; }
+.t3 #r-tl-more:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.t3 .t3-goal .bk-state { display: flex; align-items: flex-start; gap: 4px; white-space: normal; line-height: 1.25; }
+.t3 .t3-goal .bk-state .ck-i { flex: none; }

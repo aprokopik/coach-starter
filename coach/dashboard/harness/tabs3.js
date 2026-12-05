@@ -47,16 +47,31 @@ const { chromium } = require('./pw'); const path = require('path');
   await tap('#t3-plan'); for (const s of ['#w-nav', '#r-tl', '#r-season']) await need(s, 'Plan'); await gone('#w-keys', 'Plan');
   const t1 = await p.textContent('#w-title'); await tap('#w-prev'); const t2 = await p.textContent('#w-title');
   if (t1 === t2) bad.push('Plan: the back arrow did not change the week'); await need('#w-list', 'Plan, this week');
+  await need('#r-road', 'Plan'); if (await p.evaluate(() => document.getElementById('r-tl-more').getBoundingClientRect().width > 1)) bad.push('Plan: the second blocks and races list still shows');
+  if (!(await p.evaluate(() => document.getElementById('r-road').getBoundingClientRect().top < document.getElementById('r-season').getBoundingClientRect().top))) bad.push('Plan: the Roadmap is not above the race list');
   // Progress
   await tap('#t3-progress'); for (const s of ['#r-race', '#t3-fit', '#t3-hl', '#t-adh', '#t3-rec']) await need(s, 'Progress');
   for (const s of ['#r-st', '#r-tl', '#b-card']) await gone(s, 'Progress');
   if (!(await p.$$eval('#t3-pil .hp-rbtn', (a) => a.length))) bad.push('Progress: the Health card shows no pillar');
+  for (const w of [360, 390]) {
+    await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(300);
+    const spill = await p.$$eval('#t3-goals .t3-goal', (a) => a.filter((g) => { const r = g.getBoundingClientRect(); return [...g.querySelectorAll('*')].some((n) => n.getBoundingClientRect().right > r.right + 0.5) || g.scrollWidth > g.clientWidth; }).length);
+    if (spill) bad.push(`Progress at ${w}: ${spill} goal tile(s) spill out of their tile`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
   await tap('#t3-fit .t3-card-h'); await need('#trends', 'Fitness'); await need('#t3-back', 'Fitness'); if ((await home()) !== 't3-progress') bad.push('Fitness: the Progress tab is not the picked one');
   await tap('#t3-back'); await tap('#t3-hl .t3-card-h'); await need('#goals', 'Health');
   if (!(await p.evaluate(() => !!document.querySelector('#goals #ci-sv')))) bad.push('Health: no Surveys section');
   await tap('#t3-back'); if ((await page()) !== 'races') bad.push('back from Health did not reach Progress');
   if (await vis('#t3-fl')) {
     await tap('#t3-fl'); await need('#r-p-finish', 'Finish line'); await need('#t3-back', 'Finish line'); await gone('#t3-fit', 'Finish line');
+    // one back button: a race page goes back to the race list, the list to Progress
+    if (await vis('#r-fl .fl-ar')) {
+      await tap('#r-fl .fl-ar'); await gone('#r-fl .fl-back', 'a race page, second back button');
+      if (!/Finish line/.test(await p.textContent('#t3-back'))) bad.push('a race page: the back button does not say Finish line');
+      await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a race page'); await need('#r-p-finish', 'back from a race page');
+      if (!/Progress/.test(await p.textContent('#t3-back'))) bad.push('the race list: the back button does not say Progress');
+    }
     await tap('#t3-back'); await need('#t3-fit', 'back from Finish line'); await gone('#r-p-finish', 'back from Finish line');
   }
   for (const k of ['records', 'badges', 'sofar']) {

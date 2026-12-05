@@ -25,6 +25,7 @@
   const btn = (cls, fn) => { const b = el('button', cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const nextWeek = () => { const a = A(); return a.isoN(a.dayN(a.monday(a.TODAY)) + 7); };
   const go = (h) => { fin = false; A().show(HOME[h], true, true); };
+  const flUp = () => document.querySelector('#r-fl .fl-back');
   const watch = (node, opts, fn) => { try { new MutationObserver(fn).observe(node, opts); } catch (e) { /* the first state stays */ } };
 
   // ---------- one-time build: the tab bar and each card's new home ----------
@@ -37,7 +38,9 @@
       nav.append(b);
     });
     const dot = el('span', 't3-dot'); dot.id = 't3-dot'; dot.hidden = true; dot.setAttribute('aria-hidden', 'true'); $('t3-today').append(dot);
-    const back = btn('t3-back', () => { if (fin) { fin = false; chrome(); window.scrollTo(0, 0); } else go(BACK[A().state.page] || 'today'); }); back.id = 't3-back'; back.hidden = true;
+    // one back button, one level up each tap (the athlete, Dec 4, 2026, on two stacked back buttons): a race's Finish line page goes
+    // back to the race list, the list to Progress; finishline.js's own "All A races" button is hidden and tapped from here
+    const back = btn('t3-back', () => { if (fin) { const up = flUp(); if (up) up.click(); else fin = false; chrome(); window.scrollTo(0, 0); } else go(BACK[A().state.page] || 'today'); }); back.id = 't3-back'; back.hidden = true;
     document.querySelector('.cx-bar').after(back);
     buildToday(); buildPlan(); buildProgress();
     if (window.dash && window.dash.onData) window.dash.onData(() => { dirty = true; });
@@ -95,8 +98,9 @@
   function buildProgress() {
     const rc = $('races'), race = $('r-race');
     const title = el('h2', 'ck-h2 t3-title', 'Progress'); race.before(title);
+    watch($('r-fl'), { childList: true }, () => { if (fin) chrome(); }); // the back button names the level above: the race list or Progress
     // Finish line is what the race card opens to
-    const fl = btn('t3-fl', () => { fin = true; rec = null; pick('finish'); chrome(); window.scrollTo(0, 0); }); fl.id = 't3-fl'; fl.hidden = true;
+    const fl = btn('t3-fl', () => { fin = true; rec = null; pick('finish'); if (flUp()) flUp().click(); chrome(); window.scrollTo(0, 0); }); fl.id = 't3-fl'; fl.hidden = true;
     fl.append(el('b', null, 'Finish line'), el('span', 'ck-sub', 'If raced today'), icon('go')); race.append(fl);
     const fit = card('t3-fit', 'fitness', 'Fitness', () => A().show('trends', true, true));
     const goals = el('div', 't3-goals'); goals.id = 't3-goals'; const blk = el('div'); blk.id = 't3-blk'; blk.hidden = true; const nx = el('div', 't3-next'); nx.id = 't3-next'; fit.append(goals, blk, nx);
@@ -170,7 +174,7 @@
     const pg = A().state.page, home = UP[pg] || 'today';
     for (const h of Object.keys(HOME)) { const t = $('t3-' + h), s = h === home; t.setAttribute('aria-selected', String(s)); t.tabIndex = s ? 0 : -1; }
     const back = $('t3-back'), to = pg === 'races' && fin ? 'progress' : BACK[pg];
-    back.hidden = !to; if (to) { back.replaceChildren(icon('chevron', 'ck-chev'), NAME[to]); $(pg).prepend(back); }
+    back.hidden = !to; if (to) { back.replaceChildren(icon('chevron', 'ck-chev'), fin && flUp() ? 'Finish line' : NAME[to]); $(pg).prepend(back); }
     const rc = $('races'); rc.classList.toggle('t3-fin', fin); rc.classList.toggle('t3-st', fin || !!rec);
     for (const b of document.querySelectorAll('.t3-recbtn')) b.setAttribute('aria-pressed', String(rec === b.dataset.k));
     $('t3-ci-b').hidden = !ciOpen; $('t3-ci-h').setAttribute('aria-expanded', String(ciOpen)); $('t3-ci').classList.toggle('is-open', ciOpen);
