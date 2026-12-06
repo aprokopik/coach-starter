@@ -74,10 +74,13 @@ def legs(distance):
     return out if len(out) == 3 else None
 
 
+TIERS = ("A", "B")  # B races from 6.205.0 (the athlete, Dec 4, 2026: "Include B races in finish line")
+
+
 def a_races(today, root):
-    """Every A race from today on, nearest first."""
+    """Every A and B race from today on, nearest first (the name is from when the list held A races only)."""
     rows = (_load("coach/races.json", root, {}) or {}).get("rows", [])
-    return sorted((r for r in rows if r.get("kind") == "race" and r.get("priority") == "A" and str(r.get("date", "")) >= today.isoformat()),
+    return sorted((r for r in rows if r.get("kind") == "race" and r.get("priority") in TIERS and str(r.get("date", "")) >= today.isoformat()),
                   key=lambda r: r["date"])
 
 
@@ -294,7 +297,7 @@ def levers(inp, rule, race_legs, base, root):
 
 
 def rows(today, rows_so_far, root=ROOT):
-    """coach.json rows for every A race with a model, nearest first; [] with none."""
+    """coach.json rows for every A and B race with a model, nearest first; [] with none."""
     rule = _load(RULE, root)
     if not rule:
         return []
@@ -302,10 +305,59 @@ def rows(today, rows_so_far, root=ROOT):
     for race in a_races(today, root):
         sport = str(race.get("sport", "")).lower()
         if sport == "triathlon" and inp and legs(race.get("distance")):
-            out += tri_rows(today, race, inp, rule, root)
+            new = tri_rows(today, race, inp, rule, root)
         elif sport == "trail run":
-            out += trail_rows(today, race, rule, root)
+            new = trail_rows(today, race, rule, root)
+        elif sport == "ride" and inp:
+            new = ride_rows(today, race, inp, rule, root)
+        else:
+            new = []
+        for r in new:
+            if r["kind"] == "finish_est":
+                r["tier"] = race.get("priority")
+        out += new
     return out
+
+
+def ride_ref(today, root):
+    """His longest finished ride with a distance, climb and speed on file, shown beside a ride estimate as a check."""
+    out = []
+    for r in (_load("coach/races.json", root, {}) or {}).get("rows", []):
+        if r.get("status") != "done" or str(r.get("sport", "")).lower() != "ride" or str(r.get("date", "")) > today.isoformat():
+            continue
+        st = {u.strip(): v.strip() for v, u in (p.split("|", 1) for p in str(r.get("stats") or "").split(";") if "|" in p)}
+        try:
+            out.append({"name": r.get("name"), "date": r["date"], "mi": float(st["mi"].replace(",", "")), "mph": float(st["mph"]),
+                        "ft": st.get("ft climbed", "")})
+        except (KeyError, ValueError):
+            continue
+    return max(out, key=lambda x: x["mi"]) if out else None
+
+
+def ride_rows(today, race, inp, rule, root):
+    """finish_est and finish_cut rows for one ride with a time limit: riding time on a flat course from FTP, the same power
+    model as the triathlon bike leg, calm and with wind. Stops are not in it; the margin is the time left for them.
+    [] without a distance in miles, a finish cutoff or the ride numbers in the rule."""
+    rr = rule.get("ride") or {}
+    mi = re.search(r"([\d.]+)\s*mi\b", str(race.get("distance") or ""))
+    cuts = [m for leg, m in cutoffs(race) if leg == "finish"]
+    if not (mi and cuts and rr.get("share_of_ftp")):
+        return []
+    miles = float(mi.group(1))
+    calm, mph = bike_min(inp["ftp"], inp["wlb"], miles * MI, rr["share_of_ftp"])
+    wind = calm * rule["wind_bike"]
+    cut, sp = cuts[-1], cuts[-1] - wind
+    rid, ref = race.get("race_id"), ride_ref(today, root)
+    est = {"kind": "finish_est", "sport": "ride", "race_id": rid, "race": race.get("name"), "date": race["date"],
+           "days": (dt.date.fromisoformat(race["date"]) - today).days,
+           "calm": hm(calm), "wind": hm(wind), "calm_min": round(calm, 1), "wind_min": round(wind, 1),
+           "lo_label": "calm day, riding", "hi_label": "with wind",
+           "miles": miles, "mph": round(mph, 1), "mph_wind": round(miles / (wind / 60), 1), "need_mph": round(miles / (cut / 60), 1),
+           "ftp_w": round(inp["ftp"]), "ftp_date": inp["ftp_date"], "share_pct": round(rr["share_of_ftp"] * 100),
+           "basis": "Estimated: flat course power model from the newest FTP test, riding time only; a model, not a goal",
+           **({"ref": ref["name"], "ref_date": ref["date"], "ref_mph": ref["mph"], "ref_ft": ref["ft"]} if ref else {}),
+           **last_cut(cut, sp)}
+    return [est, {"kind": "finish_cut", "race_id": rid, "order": 1, "leg": "finish", "cut": hm(cut), "cut_min": cut, **spare(sp), "tightest": True}]
 
 
 def tri_rows(today, race, inp, rule, root):

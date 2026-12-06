@@ -30,7 +30,7 @@ const { chromium } = require('./pw'); const path = require('path');
     if (bk && sp && !bk.querySelector(':scope > .ft-tog')) out.push(`f-bike: no Power / Speed switch (${bk.querySelector('.ft-old') ? 'Out of date' : 'fresh'})`);
     return out; });
   bad.push(...miss.map((m) => tag + m));
-  if (!clock) { last = await p.evaluate(() => { const s = document.querySelector('#f-bike .ft-subl'), m = s && s.textContent.match(/Last \S+ ride ([A-Z][a-z]{2} \d{1,2})/), y = new Date().getFullYear();
+  if (!clock) { last = await p.evaluate(() => { const m = [...document.querySelectorAll('#f-bike .ft-subl')].map((s) => s.textContent.match(/Last \S+ ride ([A-Z][a-z]{2} \d{1,2})/)).find(Boolean), y = new Date().getFullYear();
       if (!m) return null; let d = new Date(`${m[1]}, ${y} 12:00`); if (d > new Date()) d = new Date(`${m[1]}, ${y - 1} 12:00`); return { t: d.getTime(), old: !!document.querySelector('#f-bike .ft-old') }; });
     if (last) clocks.push(new Date(last.t + (last.old ? 3 : 20) * 864e5)); else bad.push('f-bike: no last ride date to set the second clock'); }
   const tap = async (sel) => { const e = await p.$(sel); if (!e) return false; await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(700); return true; }; // 700 ms: past the switch hold (hold.js, 600 ms)

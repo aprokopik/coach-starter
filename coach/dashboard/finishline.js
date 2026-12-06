@@ -17,6 +17,10 @@
 // as on the fitness tab but does nto looks as good anymore"): the card of its own is gone; Finish line is the first of the
 // Season summary buttons, in the place of Current block (block.js still draws that card on Fitness), folded until tapped like
 // the others. With the switch off the Current block button stays.
+// B races (6.205.0; the athlete, Dec 4, 2026: "Include B races in finish line", and he picked "One list by date" and, for the century,
+// "From my FTP, flat course"): the list holds every A and B race with a model in date order, each row a tile filled across in its tier colour
+// (A Diamond, B Gold, the race tier colours; the athlete, Dec 5, 2026: "Lets drop the A/B and just color code the strip", then "Fill color horizontally, look like apple"); a ride with a time limit opens as riding time against the cutoff, with the
+// time left for stops and the speed the cutoff needs beside his own. "All races" goes back.
 (function () {
   const A = () => window.CX.app;
   let pick = null;  // module state: the redraw wipes anything kept on the page
@@ -42,16 +46,17 @@
     const many = ests.length > 1, chosen = many ? ests.find((e) => e.race_id === pick) : est;
     if (!chosen) {
       // caption: the athlete, Dec 4, 2026, "Just 'if raced today'"
-      // the list: every A race if raced today, its slower day against its finish cutoff
+      // the list: every A and B race if raced today, its slower day against its finish cutoff
       head.append(h, el('span', 'ck-sub', 'If raced today'));
       for (const e of ests) {
         const ew = `kind=finish_est&race_id=${e.race_id}`, b = el('button', 'fl-ar'); b.type = 'button';
         b.addEventListener('click', () => { pick = e.race_id; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-st-fl'), renderFinish); else renderFinish(); });
-        const nm = el('span', 'fl-ar-n'), sub = el('small'); nm.append(mark(el('b', null, short(e.race)), 'coach', null, ew, 'formatted'), sub);
+        const nm = el('span', 'fl-ar-n'), sub = el('small'); if (e.tier) { b.classList.add('fl-tier'); b.setAttribute('data-tier', e.tier); setMark(b, 'tier', ew, 'colour', 'finishline.js: the tile fills with the race tier colour, A Diamond, B Gold'); }
+        nm.append(mark(el('b', null, short(e.race)), 'coach', null, ew, 'formatted'), sub);
         const tm = el('span', 'fl-ar-t'); tm.append(mark(el('b', null, e.calm), 'coach', 'calm', ew), icon('chevron', 'ck-chev'));
         const sp = el('span', e.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('span', null, e.spare), 'coach', 'spare', ew), e.over ? ' over' : ' inside');
         sub.append(mark(el('span', null, fDay(P(e.date))), 'coach', null, ew, 'formatted'), ' · ', sp, ' ', mark(el('span', null, e.cut), 'coach', 'cut', ew), ' cutoff');
-        b.setAttribute('aria-label', `${short(e.race)}: ${e.calm} today, ${e.spare} ${e.over ? 'over' : 'inside'} the ${e.cut} cutoff on the slower day. Open the full day`);
+        b.setAttribute('aria-label', `${e.tier ? e.tier + ' race, ' : ''}${short(e.race)}: ${e.calm} today, ${e.spare} ${e.over ? 'over' : 'inside'} the ${e.cut} cutoff on the slower day. Open the full day`);
         b.append(nm, tm); body.append(b);
       }
       card.append(head, body); return;
@@ -60,10 +65,10 @@
     const w = `kind=finish_est&race_id=${est.race_id}`, cw0 = `kind=finish_cut&race_id=${est.race_id}`;
     const sub = mark(el('span', 'ck-sub', fDay(P(est.date))), 'coach', null, w, 'formatted'); head.append(h, sub);
     if (many) {
-      const back = el('button', 'fl-back'); back.type = 'button'; back.append(icon('chevron', 'ck-chev'), 'All A races');
+      const back = el('button', 'fl-back'); back.type = 'button'; back.append(icon('chevron', 'ck-chev'), 'All races');
       back.addEventListener('click', () => { pick = null; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-st-fl'), renderFinish); else renderFinish(); }); body.append(back);
     }
-    const lead = el('p', 'fl-lead'); lead.append('If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
+    const lead = el('p', 'fl-lead'); lead.append(est.sport === 'ride' ? 'If you rode ' : 'If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
     const top = el('div', 'fl-top');
     top.append(mark(el('span', 'fl-big', est.calm), 'coach', 'calm', w));
     const side = el('span', 'fl-side'); side.append(est.lo_label || 'calm day', el('br'), mark(el('span', null, est.wind), 'coach', 'wind', w), ' ' + (est.hi_label || 'with wind')); top.append(side);
@@ -97,6 +102,28 @@
       cell('Cutoff needs', 'need_pace', '', 'or faster'); cell('Steady day', 'pace', est.calm_min <= est.cut_min ? 'fl-ok' : 'fl-tight', 'yours'); cell('Hard fade', 'pace_fade', est.over ? 'fl-tight' : 'fl-ok', 'yours');
       body.append(g);
       const src = el('p', 'fl-src'); src.append('Estimated from ', mark(el('span', null, est.ref), 'coach', 'ref', w), ' (', fDay(P(est.ref_date)), '): ', mark(el('span', null, est.ref_finish), 'coach', 'ref_finish', w), ' over ', mark(el('span', null, String(est.ref_effort_km)), 'coach', 'ref_effort_km', w), ' effort km, carried to ', mark(el('span', null, String(est.effort_km)), 'coach', 'effort_km', w), ' effort km (', mark(el('span', null, est.course_src), 'coach', 'course_src', w), '). An effort km is a km plus 1 for every 100 m climbed. Aid stops and night are in the pace. A model, not a goal.');
+      body.append(src); card.append(head, body); return;
+    }
+    if (est.sport === 'ride') {
+      // a ride with a time limit: windy day riding time against the cutoff; what is left is the time for stops
+      const pc = (m) => `${(m / Math.max(est.cut_min, est.wind_min) * 100).toFixed(2)}%`, tl = el('div', 'fl-tl');
+      body.append(el('p', 'ck-eyebrow fl-eb', 'A windy day against the cutoff'));
+      tl.setAttribute('role', 'img'); tl.setAttribute('aria-label', `Windy day ${est.wind} riding; finish cutoff ${est.cut}, ${est.spare} ${est.over ? 'over' : 'left for stops'}`);
+      const s = el('i', 'fl-seg fl-one fl-bike'); s.style.left = '0'; s.style.width = pc(est.wind_min);
+      if (est.over) s.style.background = `linear-gradient(90deg, var(--ck-bike) ${pc(est.cut_min)}, var(--ck-watch) ${pc(est.cut_min)})`;
+      const x = el('div', 'fl-cut fl-cut-last'), xs = el('span'); x.style.left = est.over ? pc(est.cut_min) : 'calc(100% - 2px)';
+      xs.append('Finish ', mark(el('span', null, est.cut), 'coach', 'cut', w)); x.append(xs);
+      const l = el('span', 'fl-lbl'); l.style.left = '0'; l.append('Windy ', mark(el('span', null, est.wind), 'coach', 'wind', w), ' riding · ');
+      const sp = el('span', est.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('b', null, est.spare), 'coach', 'spare', w), est.over ? ' over' : ' left for stops'); l.append(sp);
+      tl.append(el('div', 'fl-trk'), setMark(s, 'wind_min', w, 'position', 'finishline.js: width = minutes / the longer of the cutoff and the slower day'), x, l); body.append(tl);
+      body.append(el('p', 'ck-eyebrow fl-eb', 'Speed, riding time only'));
+      const g = el('div', 'fl-cells');
+      const cell = (k, f, cls, note) => { const c = el('div', 'fl-cell'); c.append(el('span', 'fl-cell-k', k), mark(el('b', cls, window.CX.fixed(est[f], 1)), 'coach', f, w), el('small', null, note)); g.append(c); };
+      cell('Cutoff needs', 'need_mph', '', 'mph or more'); cell('Calm day', 'mph', est.calm_min <= est.cut_min ? 'fl-ok' : 'fl-tight', 'mph, yours'); cell('Windy day', 'mph_wind', est.over ? 'fl-tight' : 'fl-ok', 'mph, yours');
+      body.append(g);
+      const src = el('p', 'fl-src'); src.append('Estimated from FTP ', mark(el('span', null, est.ftp_w + ' W'), 'coach', 'ftp_w', w), ' (', fDay(P(est.ftp_date)), ') ridden at ', mark(el('span', null, est.share_pct + '%'), 'coach', 'share_pct', w), ' on a flat course, the same bike model as the triathlons. Riding time only, stops are not in it.');
+      if (est.ref) src.append(' Check: your ', mark(el('span', null, short(est.ref)), 'coach', null, w, 'formatted'), ' (', fDay(P(est.ref_date)), ') was ', mark(el('span', null, window.CX.fixed(est.ref_mph, 1) + ' mph'), 'coach', 'ref_mph', w), est.ref_ft ? ' over ' : '', est.ref_ft ? mark(el('span', null, est.ref_ft + ' ft'), 'coach', 'ref_ft', w) : '', est.ref_ft ? ' of climb' : '', '; this course is flat.');
+      src.append(' A model, not a goal.');
       body.append(src); card.append(head, body); return;
     }
     const cuts = kind('finish_cut').filter(mine).sort((x, y) => x.order - y.order), end = Math.max(0, ...cuts.map((c) => c.cut_min || 0));

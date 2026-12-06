@@ -7,6 +7,7 @@
  "transitions_min": 10,
  "full": {"about": "A full distance triathlon (bike leg of min_bike_mi or more) takes these over the 70.3 numbers above. Set by hand, Estimated: a longer day is ridden and run at a lower share.", "min_bike_mi": 100, "bike_share_of_ftp": 0.68, "run_off_bike": 1.20, "transitions_min": 15},
  "trail": {"about": "A trail race is their longest finished trail race, in whole-day minutes per effort km (km + climb m / 100), carried to the race's effort km by Riegel's rule: a steady day at run_riegel_exponent, a hard fade at fade_exponent (set by hand, Estimated). The margin to the cutoff is stated on the hard fade day.", "fade_exponent": 1.15},
+ "ride": {"about": "A ride with a time limit (6.203.0, B races): riding time on a flat course from FTP at share_of_ftp, the same power model as the triathlon bike leg, calm and with wind_bike. Stops are not in the number; the margin to the limit is the time left for them. share_of_ftp is the full distance bike share above (a 100 mile ride), set by hand, Estimated. A hilly course is not modelled: the page shows their longest finished ride beside it as a check.", "share_of_ftp": 0.68},
  "levers": [
   {"key": "aero", "label": "Aero position", "change": "hoods to aero bars", "cda": 0.28},
   {"key": "ftp", "label": "FTP", "add_w": 10},

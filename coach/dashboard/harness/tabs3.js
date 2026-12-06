@@ -69,6 +69,19 @@ const { chromium } = require('./pw'); const path = require('path');
     await tap('#t3-fl'); await need('#r-p-finish', 'Finish line'); await need('#t3-back', 'Finish line'); await gone('#t3-fit', 'Finish line');
     // one back button: a race page goes back to the race list, the list to Progress
     if (await vis('#r-fl .fl-ar')) {
+      // A and B races in one list by date, each a tile filled in its tier colour, no letter (6.205.0); a ride opens as riding time against the cutoff
+      const list = await p.$$eval('#r-fl .fl-ar', (a) => a.map((b) => ({ t: (b.getAttribute('data-tier') && /gradient/.test(getComputedStyle(b).backgroundImage) && !b.querySelector('.fl-tag')) ? b.getAttribute('data-tier') : '', w: b.querySelector('[data-where]').getAttribute('data-where') })));
+      const ests = await p.evaluate(() => window.CX.app.kind('finish_est').slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map((e) => ({ id: e.race_id, t: e.tier || '', s: e.sport })));
+      if (list.length !== ests.length || list.some((r, i) => r.t !== ests[i].t || !r.w.includes(ests[i].id))) bad.push('Finish line: the list is not every race by date as a tile filled in its tier colour');
+      const ride = ests.findIndex((e) => e.s === 'ride');
+      if (ride >= 0) {
+        await p.evaluate((i) => document.querySelectorAll('#r-fl .fl-ar')[i].click(), ride); await p.waitForTimeout(250);
+        const txt = await p.textContent('#r-fl');
+        if (!/If you rode/.test(txt) || !/left for stops|over/.test(txt) || !/mph or more/.test(txt) || (await p.$$('#r-fl .fl-cell')).length !== 3) bad.push('Finish line: a ride page lacks riding time, time left for stops or the three speeds');
+        const out = await p.$$eval('#r-fl .fl-lbl, #r-fl .fl-cut > span, #r-fl .fl-cell', (a) => a.filter((n) => { const r = n.getBoundingClientRect(), c = document.getElementById('r-fl').getBoundingClientRect(); return r.right > c.right + 0.5 || r.left < c.left - 0.5; }).length);
+        if (out) bad.push('Finish line: ' + out + ' part(s) of the ride page run past the card');
+        await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a ride page');
+      }
       await tap('#r-fl .fl-ar'); await gone('#r-fl .fl-back', 'a race page, second back button');
       if (!/Finish line/.test(await p.textContent('#t3-back'))) bad.push('a race page: the back button does not say Finish line');
       await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a race page'); await need('#r-p-finish', 'back from a race page');

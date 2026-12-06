@@ -39,7 +39,7 @@
     });
     const dot = el('span', 't3-dot'); dot.id = 't3-dot'; dot.hidden = true; dot.setAttribute('aria-hidden', 'true'); $('t3-today').append(dot);
     // one back button, one level up each tap (the athlete, Dec 4, 2026, on two stacked back buttons): a race's Finish line page goes
-    // back to the race list, the list to Progress; finishline.js's own "All A races" button is hidden and tapped from here
+    // back to the race list, the list to Progress; finishline.js's own "All races" button is hidden and tapped from here
     const back = btn('t3-back', () => { if (fin) { const up = flUp(); if (up) up.click(); else fin = false; chrome(); window.scrollTo(0, 0); } else go(BACK[A().state.page] || 'today'); }); back.id = 't3-back'; back.hidden = true;
     document.querySelector('.cx-bar').after(back);
     buildToday(); buildPlan(); buildProgress();
