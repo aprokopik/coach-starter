@@ -21,6 +21,8 @@
 // "From my FTP, flat course"): the list holds every A and B race with a model in date order, each row a tile filled across in its tier colour
 // (A Diamond, B Gold, the race tier colours; the athlete, Dec 5, 2026: "Lets drop the A/B and just color code the strip", then "Fill color horizontally, look like apple"); a ride with a time limit opens as riding time against the cutoff, with the
 // time left for stops and the speed the cutoff needs beside his own. "All races" goes back.
+// Registered C races (6.206.0; the athlete, Dec 6, 2026: "throw in any C-tier races that we're signed up for and put them in silver"):
+// a C race he is registered for joins the list as a Silver tile; a road run opens as his 5K carried to the distance.
 (function () {
   const A = () => window.CX.app;
   let pick = null;  // module state: the redraw wipes anything kept on the page
@@ -68,10 +70,10 @@
       const back = el('button', 'fl-back'); back.type = 'button'; back.append(icon('chevron', 'ck-chev'), 'All races');
       back.addEventListener('click', () => { pick = null; if (window.CX.holdSpot) window.CX.holdSpot(() => $('r-st-fl'), renderFinish); else renderFinish(); }); body.append(back);
     }
-    const lead = el('p', 'fl-lead'); lead.append(est.sport === 'ride' ? 'If you rode ' : 'If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
+    const lead = el('p', 'fl-lead'); lead.append(est.sport === 'ride' ? 'If you rode ' : est.sport === 'run' ? 'If you ran ' : 'If you raced ', mark(el('span', null, String(est.race).replace(/\s*\(.*\)$/, '')), 'coach', null, w, 'formatted'), ' today');
     const top = el('div', 'fl-top');
     top.append(mark(el('span', 'fl-big', est.calm), 'coach', 'calm', w));
-    const side = el('span', 'fl-side'); side.append(est.lo_label || 'calm day', el('br'), mark(el('span', null, est.wind), 'coach', 'wind', w), ' ' + (est.hi_label || 'with wind')); top.append(side);
+    const side = el('span', 'fl-side'); if (est.sport === 'run') side.append(est.lo_label || 'from your 5K'); else side.append(est.lo_label || 'calm day', el('br'), mark(el('span', null, est.wind), 'coach', 'wind', w), ' ' + (est.hi_label || 'with wind')); top.append(side);
     body.append(lead, top);
     if (est.since_min != null) {
       const s = el('div', 'fl-since'), l = el('span'), d = el('small');
@@ -102,6 +104,26 @@
       cell('Cutoff needs', 'need_pace', '', 'or faster'); cell('Steady day', 'pace', est.calm_min <= est.cut_min ? 'fl-ok' : 'fl-tight', 'yours'); cell('Hard fade', 'pace_fade', est.over ? 'fl-tight' : 'fl-ok', 'yours');
       body.append(g);
       const src = el('p', 'fl-src'); src.append('Estimated from ', mark(el('span', null, est.ref), 'coach', 'ref', w), ' (', fDay(P(est.ref_date)), '): ', mark(el('span', null, est.ref_finish), 'coach', 'ref_finish', w), ' over ', mark(el('span', null, String(est.ref_effort_km)), 'coach', 'ref_effort_km', w), ' effort km, carried to ', mark(el('span', null, String(est.effort_km)), 'coach', 'effort_km', w), ' effort km (', mark(el('span', null, est.course_src), 'coach', 'course_src', w), '). An effort km is a km plus 1 for every 100 m climbed. Aid stops and night are in the pace. A model, not a goal.');
+      body.append(src); card.append(head, body); return;
+    }
+    if (est.sport === 'run') {
+      // a road run with a time limit (6.206.0, registered C races): one estimate from his 5K against the cutoff
+      const pc = (m) => `${(m / Math.max(est.cut_min, est.wind_min) * 100).toFixed(2)}%`, tl = el('div', 'fl-tl');
+      body.append(el('p', 'ck-eyebrow fl-eb', 'Your run against the cutoff'));
+      tl.setAttribute('role', 'img'); tl.setAttribute('aria-label', `Run ${est.calm}; finish cutoff ${est.cut}, ${est.spare} ${est.over ? 'over' : 'to spare'}`);
+      const s = el('i', 'fl-seg fl-one fl-run'); s.style.left = '0'; s.style.width = pc(est.wind_min);
+      if (est.over) s.style.background = `linear-gradient(90deg, var(--ck-run) ${pc(est.cut_min)}, var(--ck-watch) ${pc(est.cut_min)})`;
+      const x = el('div', 'fl-cut fl-cut-last'), xs = el('span'); x.style.left = est.over ? pc(est.cut_min) : 'calc(100% - 2px)';
+      xs.append('Finish ', mark(el('span', null, est.cut), 'coach', 'cut', w)); x.append(xs);
+      const l = el('span', 'fl-lbl'); l.style.left = '0'; l.append('Run ', mark(el('span', null, est.calm), 'coach', 'calm', w), ' · ');
+      const sp = el('span', est.over ? 'fl-tight' : 'fl-ok'); sp.append(mark(el('b', null, est.spare), 'coach', 'spare', w), est.over ? ' over' : ' to spare'); l.append(sp);
+      tl.append(el('div', 'fl-trk'), setMark(s, 'wind_min', w, 'position', 'finishline.js: width = minutes / the longer of the cutoff and the slower day'), x, l); body.append(tl);
+      body.append(el('p', 'ck-eyebrow fl-eb', 'Pace per mile'));
+      const g = el('div', 'fl-cells');
+      const cell = (k, f, cls, note) => { const c = el('div', 'fl-cell'); c.append(el('span', 'fl-cell-k', k), mark(el('b', cls, est[f]), 'coach', f, w), el('small', null, note)); g.append(c); };
+      cell('Cutoff needs', 'need_pace', '', 'or faster'); cell('Your pace', 'pace', est.over ? 'fl-tight' : 'fl-ok', 'if raced'); cell('Your 5K', 'fivek', '', fDay(P(est.fivek_date)));
+      body.append(g);
+      const src = el('p', 'fl-src'); src.append('Estimated from your 5K ', mark(el('span', null, est.fivek), 'coach', 'fivek', w), ' (', fDay(P(est.fivek_date)), '), carried to ', mark(el('span', null, window.CX.fixed(est.miles, 1) + ' mi'), 'coach', 'miles', w), ' by the standard distance rule, raced fresh. A model, not a goal.');
       body.append(src); card.append(head, body); return;
     }
     if (est.sport === 'ride') {

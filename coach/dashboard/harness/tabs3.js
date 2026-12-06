@@ -82,6 +82,13 @@ const { chromium } = require('./pw'); const path = require('path');
         if (out) bad.push('Finish line: ' + out + ' part(s) of the ride page run past the card');
         await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a ride page');
       }
+      const run = ests.findIndex((e) => e.s === 'run');
+      if (run >= 0) {  // a signed up C race road run (6.206.0): his 5K against the cutoff
+        await p.evaluate((i) => document.querySelectorAll('#r-fl .fl-ar')[i].click(), run); await p.waitForTimeout(250);
+        const txt = await p.textContent('#r-fl');
+        if (!/If you ran/.test(txt) || !/to spare|over/.test(txt) || !/Your 5K/.test(txt) || (await p.$$('#r-fl .fl-cell')).length !== 3) bad.push('Finish line: a run page lacks the time, the room to spare or the three pace cells');
+        await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a run page');
+      }
       await tap('#r-fl .fl-ar'); await gone('#r-fl .fl-back', 'a race page, second back button');
       if (!/Finish line/.test(await p.textContent('#t3-back'))) bad.push('a race page: the back button does not say Finish line');
       await tap('#t3-back'); await need('#r-fl .fl-ar', 'back from a race page'); await need('#r-p-finish', 'back from a race page');

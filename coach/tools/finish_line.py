@@ -78,9 +78,11 @@ TIERS = ("A", "B")  # B races from 6.205.0 (the athlete, Dec 4, 2026: "Include B
 
 
 def a_races(today, root):
-    """Every A and B race from today on, nearest first (the name is from when the list held A races only)."""
+    """Every A and B race from today on, and every C race he is registered for (6.206.0; the athlete, Dec 6, 2026: "throw in any
+    C-tier races that we're signed up for"), nearest first (the name is from when the list held A races only)."""
     rows = (_load("coach/races.json", root, {}) or {}).get("rows", [])
-    return sorted((r for r in rows if r.get("kind") == "race" and r.get("priority") in TIERS and str(r.get("date", "")) >= today.isoformat()),
+    return sorted((r for r in rows if r.get("kind") == "race" and str(r.get("date", "")) >= today.isoformat()
+                   and (r.get("priority") in TIERS or (r.get("priority") == "C" and r.get("status") == "registered"))),
                   key=lambda r: r["date"])
 
 
@@ -310,6 +312,8 @@ def rows(today, rows_so_far, root=ROOT):
             new = trail_rows(today, race, rule, root)
         elif sport == "ride" and inp:
             new = ride_rows(today, race, inp, rule, root)
+        elif sport == "run" and inp:
+            new = run_rows(today, race, inp, rule)
         else:
             new = []
         for r in new:
@@ -356,6 +360,29 @@ def ride_rows(today, race, inp, rule, root):
            "ftp_w": round(inp["ftp"]), "ftp_date": inp["ftp_date"], "share_pct": round(rr["share_of_ftp"] * 100),
            "basis": "Estimated: flat course power model from the newest FTP test, riding time only; a model, not a goal",
            **({"ref": ref["name"], "ref_date": ref["date"], "ref_mph": ref["mph"], "ref_ft": ref["ft"]} if ref else {}),
+           **last_cut(cut, sp)}
+    return [est, {"kind": "finish_cut", "race_id": rid, "order": 1, "leg": "finish", "cut": hm(cut), "cut_min": cut, **spare(sp), "tightest": True}]
+
+
+def run_rows(today, race, inp, rule):
+    """finish_est and finish_cut rows for one road run with a time limit: his newest 5K carried to the distance by Riegel's
+    rule (run_riegel_exponent), fresh legs, one estimate. [] without a distance in miles or km, or a finish cutoff."""
+    d = str(race.get("distance") or "")
+    mi, km = re.search(r"([\d.]+)\s*mi\b", d), re.search(r"([\d.]+)\s*(?:km|K)\b", d)
+    cuts = [m for leg, m in cutoffs(race) if leg == "finish"]
+    if not ((mi or km) and cuts):
+        return []
+    metres = float(mi.group(1)) * MI if mi else float(km.group(1)) * 1000
+    miles = metres / MI
+    t = run_min(inp["fivek"], metres, rule["run_riegel_exponent"], 1.0)
+    cut, sp = cuts[-1], cuts[-1] - t
+    rid = race.get("race_id")
+    est = {"kind": "finish_est", "sport": "run", "race_id": rid, "race": race.get("name"), "date": race["date"],
+           "days": (dt.date.fromisoformat(race["date"]) - today).days,
+           "calm": hm(t), "wind": hm(t), "calm_min": round(t, 1), "wind_min": round(t, 1), "lo_label": "from your 5K",
+           "miles": round(miles, 1), "pace": mss(t / miles), "need_pace": mss(cut / miles),
+           "fivek": mss(inp["fivek"]), "fivek_date": inp["fivek_date"],
+           "basis": "Estimated: the newest 5K carried to the distance by Riegel's rule, raced fresh; a model, not a goal",
            **last_cut(cut, sp)}
     return [est, {"kind": "finish_cut", "race_id": rid, "order": 1, "leg": "finish", "cut": hm(cut), "cut_min": cut, **spare(sp), "tightest": True}]
 
