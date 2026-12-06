@@ -88,7 +88,9 @@
       for (const [k, w] of WHAT) { const b = btn('qc-chip' + (m.picks[m.cur] === k ? ' sel' : ''), w, () => { if (m.picks[m.cur] === k) delete m.picks[m.cur]; else { m.picks[m.cur] = k; m.cur = null; } paint(m); }); b.setAttribute('aria-pressed', String(m.picks[m.cur] === k)); what.append(b); }
       f2.append(what); panel.append(f2);
     }
-    const nid = m.root.id + '-note', lb = el('label', 'td-chg-l', 'Why? '); lb.htmlFor = nid; lb.append(el('span', 'ck-sub', 'Optional'));
+    const sent = String((live(m.wk) || {}).note || '').trim();
+    if (sent) panel.append(el('p', 'ck-sub td-nw-why', `Sent before: ${sent}`));
+    const nid = m.root.id + '-note', lb = el('label', 'td-chg-l', sent ? 'Anything to add? ' : 'Why? '); lb.htmlFor = nid; lb.append(el('span', 'ck-sub', 'Optional'));
     const inp = el('input', 'ck-input'); inp.id = nid; inp.type = 'text'; inp.maxLength = 200; inp.autocomplete = 'off'; inp.value = m.note || '';
     // Send: a day answer, a note, or both; the hint says what it needs (6.159.1)
     const n = Object.keys(m.picks).length, act = el('div', 'td-chg-act'), send = btn('ck-btn ck-btn--primary', n > 1 ? `Send ${n} changes` : 'Send to the coach', () => sendIt(m, 'change'));
@@ -125,7 +127,9 @@
   }
 
   // the panel opens on what was last sent: days and note (6.211.0)
-  function restore(m) { const s = live(m.wk); m.picks = {}; m.note = ''; if (s && s.answer === 'change') { for (const x of s.days || []) m.picks[x.date] = x.what; m.note = s.note || ''; } }
+  function restore(m) { const s = live(m.wk); m.picks = {}; m.note = ''; if (s && s.answer === 'change') for (const x of s.days || []) m.picks[x.date] = x.what; } // the box starts empty; sent notes stay (6.211.1)
+  // a new note joins the notes already sent, newest kept when it runs long (the athlete, Dec 6: the box showed the old note)
+  function joinNote(m) { const prev = String((live(m.wk) || {}).note || '').trim(), add = String(m.note || '').trim(); const t = prev && add ? `${prev} · ${add}` : prev || add; return t.length > 200 ? t.slice(-200) : t; }
 
   function paint(m) {
     const { el } = A(), box = m.root.querySelector('.td-nw-body'); box.replaceChildren();
@@ -138,7 +142,7 @@
       box.append(act);
     }
     if (m.open) paintChange(m, box);
-    const st = statusLine(m); if (st) box.append(st);
+    const st = statusLine(m); if (st && (!m.open || m.err)) box.append(st); // open: the panel already lists what was sent
     if (s && !m.open) { // add to what was sent, never wipe it (6.211.0); Undo all clears it
       const act = el('div', 'td-nw-act is-two');
       act.append(btn('ck-btn', s.answer === 'change' ? 'Add or change a day' : 'Change a day', () => { restore(m); m.open = true; paint(m); }), btn('ck-btn ck-btn--quiet', 'Undo all', () => sendIt(m, null, true)));
@@ -149,12 +153,12 @@
   async function sendIt(m, answer, cleared) {
     const now = new Date().toISOString(), prev = live(m.wk);
     const doc = cleared ? { ...(prev || { week: m.wk, answer: 'change', days: [], note: '' }), cleared: true, saved_at: now }
-      : { week: m.wk, answer, days: answer === 'change' ? Object.entries(m.picks).sort().map(([date, what]) => ({ date, what })) : [], note: answer === 'good' ? '' : String(m.note || '').trim().slice(0, 200), saved_at: now };
+      : { week: m.wk, answer, days: answer === 'change' ? Object.entries(m.picks).sort().map(([date, what]) => ({ date, what })) : [], note: answer === 'good' ? '' : answer === 'change' ? joinNote(m) : String(m.note || '').trim().slice(0, 200), saved_at: now };
     m.busy = true; m.err = false; paint(m);
     try {
       await db.doc('week_review/' + m.wk).set(doc);
-      saved[m.wk] = doc; m.open = false; m.cur = null;
-      if (cleared) { m.picks = {}; m.note = ''; }
+      saved[m.wk] = doc; m.open = false; m.cur = null; m.note = '';
+      if (cleared) m.picks = {};
     } catch (e) { m.err = true; }
     m.busy = false; paint(m);
     if (m.onSent) m.onSent(m.wk);
