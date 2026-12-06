@@ -278,6 +278,10 @@
   {
    "id": "rack_pullups_first",
    "status": "beta"
+  },
+  {
+   "id": "lift_ab_days",
+   "status": "beta"
   }
  ]
 }

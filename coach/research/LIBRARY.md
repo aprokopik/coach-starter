@@ -329,6 +329,16 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: training stress = hours x intensity factor squared x 100, so an hour at threshold scores 100; chronic (42 day) and acute (7 day) exponentially weighted averages track fitness and fatigue, their difference form (after Banister, IR-46). Heart rate based versions use the same shape when there is no power.
 - Certainty low (expert method, widely used) · Fit medium · New
 
+### TR-61 Nunes et al. 2021: does exercise order change strength and muscle gains?
+- Eur J Sport Sci 21(2):149-157. https://pubmed.ncbi.nlm.nih.gov/32077380/ · SR/MA · ABS
+- Finding: strength gains were larger for the exercise done first in the session than when it was done last; muscle growth did not differ by order. Acute studies agree: a lift done later in a session gets fewer reps at the same load.
+- Certainty moderate · Fit moderate · New
+
+### TR-62 Ramos-Campo et al. 2024: split vs full body routines at equal volume
+- J Strength Cond Res. https://pubmed.ncbi.nlm.nih.gov/38595233/ · SR/MA · ABS
+- Finding: with weekly sets equal, split routines and full body routines gave similar strength and muscle gains; the split is a scheduling choice.
+- Certainty moderate · Fit moderate · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

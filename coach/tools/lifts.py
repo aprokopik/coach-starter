@@ -169,31 +169,54 @@ def station_clashes(groups, where=None):
     return out
 
 
-def _slot_groups(label, slots):
-    by = {}
-    for r in slots:
-        by.setdefault(r.get("block"), []).append(r.get("id"))
-    return [(label, b, ids) for b, ids in by.items()]
+def limit_clashes(groups, never=None):
+    """Lifts the athlete cannot do (profile.json lift_limits never, e.g. barbell deadlifts with an elbow that does not
+    extend fully) planned anywhere: one line per block that holds one."""
+    if never is None:
+        never = set((read_json(PROFILE, {}).get("lift_limits") or {}).get("never") or [])
+    return [f"{label} block {blk}: {i} is on the lift_limits never list" for label, blk, ids in groups for i in ids if i in never]
+
+
+def _slot_groups(label, slots, days=None):
+    """(label, block, ids) per block; with day types that list their slots (a split, or a phase's days), per day and block,
+    since only one day's lifts are done in a session."""
+    out = []
+    for d in [x for x in (days or []) if x.get("ex")] or [None]:
+        by = {}
+        for r in slots:
+            if d is None or r.get("ex") in d["ex"]:
+                by.setdefault(r.get("block"), []).append(r.get("id"))
+        out += [(label + (f" {d.get('key')} day" if d else ""), b, ids) for b, ids in by.items()]
+    return out
+
+
+def doc_groups(label, sdoc):
+    """Every session shape a strength.json doc can produce: the routine's own days, and each phase's days."""
+    slots = [r for r in sdoc["rows"] if r.get("kind") == "lift_ex"]
+    routine = next((r for r in sdoc["rows"] if r.get("kind") == "lift_routine"), {})
+    out = _slot_groups(label, slots, routine.get("days"))
+    for ph in sdoc["rows"]:
+        if ph.get("kind") == "lift_phase" and any(d.get("ex") for d in ph.get("days") or []):
+            out += _slot_groups(f"{label} from {ph.get('start')}", slots, ph["days"])
+    return out
 
 
 def station_groups():
-    """Every block the athlete may lift: the routine now, the routine after each planned rotation in turn (swaps and
-    added rows, whatever their status, so a draft is caught before it reaches the athlete) and own routines."""
+    """Every block the athlete may lift: the routine now, the routine after each planned rotation in turn (swaps, set
+    changes and row edits, whatever their status, so a draft is caught before it reaches the athlete) and own routines."""
+    import copy
     sdoc = read_json(STRENGTH)
-    slots = [dict(r) for r in sdoc["rows"] if r.get("kind") == "lift_ex"]
-    out = _slot_groups("strength.json", slots)
+    out = doc_groups("strength.json", sdoc)
+    sim = copy.deepcopy(sdoc)
     for rot in rot_doc()["rows"]:
         if rot.get("kind") != "lift_rotation" or rot.get("status") in ("applied", "kept"):
             continue
         for s in rot.get("chosen") or rot.get("swaps") or []:
-            for r in slots:
-                if r.get("ex") == s.get("ex"):
+            for r in sim["rows"]:
+                if r.get("kind") == "lift_ex" and r.get("ex") == s.get("ex"):
                     r["id"] = s.get("to")
-        for c in rot.get("edits", []):
-            a = c.get("add")
-            if a and a.get("kind") == "lift_ex" and not any(r.get("ex") == a.get("ex") for r in slots):
-                slots.append(dict(a))
-        out += _slot_groups(f"after {rot.get('block_key')}", slots)
+        apply_edits(sim, rot.get("edits", []))
+        out += doc_groups(f"after {rot.get('block_key')}", sim)
     for row in read_json(MINE)["rows"]:
         if row.get("kind") == "lift_lib" and not row.get("hidden"):
             by = {}
@@ -204,11 +227,12 @@ def station_groups():
 
 
 def cmd_stations(args):
-    bad = station_clashes(station_groups())
+    groups = station_groups()
+    bad = station_clashes(groups) + limit_clashes(groups)
     for line in bad:
         print(line)
     if not bad:
-        print("no block holds two lifts from one station")
+        print("no block holds two lifts from one station or a lift on the never list")
     return 1 if bad else 0
 
 
@@ -703,7 +727,7 @@ def cmd_accept(args):
         print("nothing to accept: propose first" if r else "no rotation row for that block"); return 1
     only = set((opt(args, "--only", "") or "").split(",")) - {""}
     chosen = [s for s in r["swaps"] if not only or s["ex"] in only]
-    if not chosen and not r.get("sets"):
+    if not chosen and not r.get("sets") and not r.get("edits"):
         print("--only matched no swap"); return 1
     r["status"], r["decided_on"], r["by"], r["chosen"] = "accepted", today(), opt(args, "--by", "chat"), chosen
     write_json(ROTATION, doc)
@@ -726,6 +750,49 @@ def cmd_keep(args):
     return 0
 
 
+def positions(sdoc):
+    """{exercise id: its place in its session, counted from 1}: per day when the routine's days list their slots."""
+    slots = sorted((r for r in sdoc["rows"] if r.get("kind") == "lift_ex"), key=lambda r: r.get("order", 0))
+    routine = next((r for r in sdoc["rows"] if r.get("kind") == "lift_routine"), {})
+    days = [d["ex"] for d in routine.get("days") or [] if d.get("ex")] or [[r["ex"] for r in slots]]
+    out = {}
+    for ex in days:
+        for n, r in enumerate([r for r in slots if r["ex"] in ex], 1):
+            out[r.get("id")] = max(out.get(r.get("id"), 0), n)
+    return out
+
+
+def apply_edits(sdoc, edits, say=lambda t: None):
+    """Row edits on a strength.json doc, in order (6.142.0, the athlete's calf card Nov 17, 2026): {match, set, drop} changes the
+    one row whose fields equal match; {add} inserts a row unless that slot is already there; {remove} (6.212.0, the Dec 21
+    A and B days) takes out the one row whose fields equal it. Returns one line per change."""
+    done = []
+    for c in edits:
+        if "add" in c:
+            a = c["add"]
+            if any(x.get("kind") == a.get("kind") and x.get("ex") == a.get("ex") and x.get("routine") == a.get("routine") for x in sdoc["rows"]):
+                say(f"slot {a.get('ex')} is taken: add skipped"); continue
+            last = max((i for i, x in enumerate(sdoc["rows"]) if x.get("kind") == a.get("kind")), default=len(sdoc["rows"]) - 1)
+            sdoc["rows"].insert(last + 1, dict(a))
+            done.append(f"added {a.get('ex', '')} {a.get('name', a.get('id', ''))}".strip())
+            continue
+        if "remove" in c:
+            hits = [x for x in sdoc["rows"] if all(x.get(k) == v for k, v in c["remove"].items())]
+            if len(hits) != 1:
+                say(f"remove {c['remove']}: {len(hits)} rows match, skipped"); continue
+            sdoc["rows"].remove(hits[0])
+            done.append(f"removed {hits[0].get('ex', '')} {hits[0].get('name', hits[0].get('id', ''))}".strip())
+            continue
+        hits = [x for x in sdoc["rows"] if all(x.get(k) == v for k, v in c["match"].items())]
+        if len(hits) != 1:
+            say(f"edit {c['match']}: {len(hits)} rows match, skipped"); continue
+        for k in c.get("drop", []):
+            hits[0].pop(k, None)
+        hits[0].update(c.get("set", {}))
+        done.append(f"{c['match'].get('ex') or c['match'].get('id') or c['match'].get('block') or c['match'].get('label') or c['match'].get('kind')} edited")
+    return done
+
+
 def cmd_apply(args):
     key = args[0]
     doc = rot_doc()
@@ -745,6 +812,7 @@ def cmd_apply(args):
         ex = lib[s["to"]]
         for k in DOSE:
             row.pop(k, None)
+        row.pop("cue", None)  # a form reminder belongs to the exercise it was written for
         new = {}
         for k, v in row.items():
             new[k] = v
@@ -766,25 +834,17 @@ def cmd_apply(args):
         else:
             row["sets"] = c["to"]
             applied.append(f"{c['ex']} {row.get('name', c['ex'])} to {c['to']} sets")
-    # row edits (6.142.0, the athlete's calf card Nov 17, 2026): in order, {match, set, drop} changes the one row whose fields equal
-    # match; {add} inserts a row unless that slot is already there
-    for c in r.get("edits", []):
-        if "add" in c:
-            a = c["add"]
-            if any(x.get("kind") == a.get("kind") and x.get("ex") == a.get("ex") and x.get("routine") == a.get("routine") for x in sdoc["rows"]):
-                print(f"slot {a.get('ex')} is taken: add skipped"); continue
-            last = max((i for i, x in enumerate(sdoc["rows"]) if x.get("kind") == a.get("kind")), default=len(sdoc["rows"]) - 1)
-            sdoc["rows"].insert(last + 1, dict(a))
-            applied.append(f"added {a.get('ex', '')} {a.get('name', a.get('id', ''))}".strip())
-            continue
-        hits = [x for x in sdoc["rows"] if all(x.get(k) == v for k, v in c["match"].items())]
-        if len(hits) != 1:
-            print(f"edit {c['match']}: {len(hits)} rows match, skipped"); continue
-        for k in c.get("drop", []):
-            hits[0].pop(k, None)
-        hits[0].update(c.get("set", {}))
-        applied.append(f"{c['match'].get('ex') or c['match'].get('block') or c['match'].get('label')} edited")
-    bad = station_clashes(_slot_groups("strength.json", [x for x in sdoc["rows"] if x.get("kind") == "lift_ex"]))
+    before = positions(read_json(STRENGTH))
+    for line in apply_edits(sdoc, r.get("edits", []), say=print):
+        applied.append(line)
+    # a lift done later in the session than before does fewer reps (exercise order, TR-61; the athlete, Dec 6, 2026): its first
+    # session in the new place keeps the load and aims for the bottom of the range, and that session counts toward no reset
+    after = positions(sdoc)
+    for x in sdoc["rows"]:
+        if x.get("kind") == "lift_ex" and x.get("id") in before and after.get(x.get("id"), 0) > before[x["id"]]:
+            x["moved_on"] = today()
+            applied.append(f"{x['ex']} {x.get('name', x['id'])} moved later ({before[x['id']]} to {after[x['id']]})")
+    bad = station_clashes(doc_groups("strength.json", sdoc))
     if bad:
         print("not applied, a block would hold two lifts from one station: " + "; ".join(bad)); return 1
     write_json(STRENGTH, sdoc)
@@ -809,6 +869,7 @@ def proposal_rows():
                           "from_name": lib.get(s["from"], {}).get("name", s["from"]), "to_name": lib.get(s["to"], {}).get("name", s["to"]),
                           "to_note": (hist.get(s["to"]) or {}).get("note", "Not logged yet."), "from_note": (hist.get(s["from"]) or {}).get("note", "")})
         names = {x.get("ex"): x.get("name", x.get("ex")) for x in read_json(STRENGTH, {"rows": []}).get("rows", []) if x.get("kind") == "lift_ex"}
+        by_id = {x.get("id"): x for x in read_json(STRENGTH, {"rows": []}).get("rows", []) if x.get("kind") == "lift_ex"}
         for c in r.get("sets", []):
             swaps.append({"ex": c["ex"], "from": "", "to": "", "why": c.get("why", ""), "from_name": names.get(c["ex"], c["ex"]),
                           "to_name": f"{c['to']} sets" + (f" after {c['after']} logged sessions" if c.get("after") else ""), "to_note": "", "from_note": ""})
@@ -817,10 +878,16 @@ def proposal_rows():
                 a = c["add"]
                 swaps.append({"ex": a.get("ex", ""), "from": "", "to": a.get("id", ""), "why": c.get("why", ""), "from_name": "New",
                               "to_name": a.get("name", a.get("id", "")), "to_note": "", "from_note": ""})
-            elif c.get("why") and c["match"].get("kind") == "lift_ex":
-                ex = c["match"].get("ex", "")
+            elif "remove" in c:
+                m = c["remove"]
+                if m.get("kind") == "lift_ex":
+                    nm = by_id.get(m.get("id"), {}).get("name") or names.get(m.get("ex"), m.get("id") or m.get("ex", ""))
+                    swaps.append({"ex": m.get("ex", ""), "from": m.get("id", ""), "to": "", "why": c.get("why", ""), "from_name": nm,
+                                  "to_name": "Out", "to_note": "", "from_note": ""})
+            elif c.get("why") and c.get("match", {}).get("kind") == "lift_ex":
+                ex = c["match"].get("ex") or by_id.get(c["match"].get("id"), {}).get("ex", "")
                 swaps.append({"ex": ex, "from": "", "to": "", "why": c["why"], "from_name": names.get(ex, ex),
-                              "to_name": c.get("set", {}).get("name") or (f"moves to {c['set']['ex']}" if "ex" in c.get("set", {}) else "changed"), "to_note": "", "from_note": ""})
+                              "to_name": c.get("set", {}).get("name") or (f"moves to {c['set']['ex']}" if "ex" in c.get("set", {}) else f"{c['set']['sets']} sets" if "sets" in c.get("set", {}) else "changed"), "to_note": "", "from_note": ""})
         out.append({"kind": "lift_proposal", "block_key": r["block_key"], "block": b.get("label", r["block_key"]), "block_name": b.get("name", ""),
                     "start": b.get("start"), "focus": r.get("focus", ""), "status": r["status"], "decided_on": r.get("decided_on"), "swaps": swaps})
     return out

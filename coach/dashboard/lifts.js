@@ -196,6 +196,7 @@
     for (const x of h) {
       const top = topOf(x);
       if (due || (at && gapDays(at, x.date) >= BACK_DAYS)) { due = false; steps = 0; fades = 0; prev = top; at = x.date; continue; } // this session was a reset or a first one back
+      if (e.moved_on && x.date >= e.moved_on && !h.some((y) => y.date >= e.moved_on && y.date < x.date)) { prev = top; at = x.date; continue; } // first session in a later place: no count (TR-61)
       if (hasLoad(e) && prev !== null && top > prev) steps++;
       fades = x.sets.some((st) => N(st.reps) !== null && N(st.reps) < N(e.lo)) ? fades + 1 : 0;
       prev = top; at = x.date; if (steps >= RESET_STEPS || fades >= RESET_FADES) due = true;
@@ -210,6 +211,7 @@
     if (last.form && mode !== 'light') return H(false, resetWord(last), resetTxt(e, last));
     if (mode === 'light') return H(false, 'Light phase', 'same or lighter, stop with 3+ reps left');
     if (mode === 'upper' && e.legs) return H(false, null, 'Not in this phase yet');
+    if (e.moved_on && last.date < e.moved_on) return H(false, 'New place', `same load, aim for ${e.lo}${e.unit === 's' ? ' s' : ''}`, ' (later in the session)');
     const full = last.sets.length >= N(e.sets) && last.sets.every((st) => N(st.reps) !== null && N(st.reps) >= N(e.hi));
     if (full && last.rpe >= 6) return H(false, 'Next', `same, ${e.hi} again`, ' (felt Hard)');
     if (full) {
@@ -230,6 +232,7 @@
     if (mode === 'light') return { t, aim: 'same or lighter' };
     if (e.day_key && last.day !== e.day_key && e.day_hint) return { t, aim: '', say: e.day_hint };
     if (last.form) return { t, aim: '', say: resetWord(last) + ': ' + resetTxt(e, last) };
+    if (e.moved_on && last.date < e.moved_on && mode !== 'light') return { t, aim: '', say: `Later in the session now: same load, aim for ${e.lo}${u}` };
     const best = Math.max(0, ...S.map((st) => N(st.reps) ?? 0)), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
     let aim;
     if (full && last.rpe >= 6) aim = `${hasLoad(e) ? loadTxt(e, top) + '×' : ''}${e.hi}${u}${ps} again (felt Hard)`;
@@ -283,7 +286,7 @@
   // exercises, only net new exercises").
   function fitTime(ex, mins, plan) {
     const over = N(plan) && mins > plan ? mins - plan : 0;
-    const main = (e) => !e.extra_time && /^lb/.test(e.load || '') && !e.per_side, rank = (e) => (e.extra_time ? 3 : main(e) ? 0 : e.busy ? 1 : 2);
+    const main = (e) => !e.extra_time && !e.finisher && /^lb/.test(e.load || '') && !e.per_side, rank = (e) => (e.extra_time ? 3 : e.finisher ? 2 : main(e) ? 0 : e.busy ? 1 : 2); // the width finisher goes before calves and the cable lift (the athlete, Dec 6, 2026)
     const per = (e) => (e.per_side ? 1.75 : 1.25), cost = (L) => 2 + L.reduce((s, x) => s + x.n * per(x.e), 0);
     const xs = ex.filter((e) => e.extra_time); if (over) { ex = ex.filter((e) => !e.extra_time); mins = plan; }
     let L = ex.map((e) => ({ e, n: N(e.sets) || 2 })).sort((a, b) => rank(a.e) - rank(b.e) || a.e.order - b.e.order); const k = L.length;
@@ -390,6 +393,7 @@
         if (gt) { const tg = mk('div', 'lx-gate' + (gt.off ? '' : ' ok'), gt.t, 'coach', null, 'kind=lift_phase&routine=' + e.routine + '&mode=upper', 'phase-gate'); row.append(tg); }
         const last0 = lastBefore(e.id || e.ex, date, e.day_key), rd = last0 ? resetDue(e, date) : false, last = rd ? { ...last0, form: rd } : last0; const h = gt || e.free ? null : hint(e, last, mode);
         if (last && last.form && !gt) row.append(el('div', 'lx-resetline', resetWord(last) + ' · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
+        if (e.cue && !gt) row.append(mk('div', 'lx-cue', e.cue, 'coach', 'cue', ew)); // the athlete's own form reminder on the card, always shown (Dec 6, 2026: pause squat depth)
         if (cl) {
           const ch0 = gt ? null : cleanHint(e, last, mode), ch = ch0 && e.free ? { t: ch0.t, aim: '' } : ch0, hl = mk('div', 'lx-hint', null, e.typed ? null : 'coach', null, e.typed ? null : ew, last ? 'store:lift_log/' + last.date + ' sets, next-step' : 'first-time');
           if (ch) { hl.append(el('span', 'lx-nw', ch.t)); if (ch.aim) hl.append(' · ', el('span', 'lx-nw', 'aim ' + ch.aim)); else if (ch.say) hl.append(' · ', el('span', null, ch.say)); }

@@ -31,6 +31,10 @@ class LiveData(unittest.TestCase):
         # the athlete, Dec 6, 2026: the pull-up bar is mounted in the squat rack (profile.json lift_stations)
         self.assertEqual(lifts.station_clashes(lifts.station_groups()), [])
 
+    def test_no_lift_on_the_never_list(self):
+        # the athlete, Dec 6, 2026: his right elbow does not extend fully, so no barbell deadlifts (profile.json lift_limits)
+        self.assertEqual(lifts.limit_clashes(lifts.station_groups()), [])
+
     def test_week_has_three_key_sessions(self):
         self.assertEqual(key_check.problems(key_check._load("coach/plan.json"), key_check._load("coach/week.json")), [])
 
@@ -74,8 +78,10 @@ class LiftDays(unittest.TestCase):
             if p.get("mode") == "light":
                 continue  # a Recover block: familiar lifts, same or lighter, no heavy day (RULES 4, Dec 6, 2026)
             self.assertEqual([(d["key"], d["lo"], d["hi"]) for d in p["days"]], [("heavy", 4, 6), ("moderate", 8, 12)], p["label"])
-            self.assertEqual(p["days_ex"], ["Wb", "1a", "1b", "2a"])
+            self.assertEqual(p["days_ex"], ["Wb", "1a", "1c", "1d", "2c"])  # the deadlift keeps its own 8 (back, Nov 21)
             self.assertTrue(all(d.get("hint") for d in p["days"]))
+            # 6.212.0 (the athlete, Dec 6, 2026, A "Two full body days"): Day A heavy and Day B moderate each list their own lifts
+            self.assertIn("1a", p["days"][0]["ex"]); self.assertIn("1c", p["days"][1]["ex"])
 
     def test_taper_and_recover_blocks_have_lighter_lift_phases(self):
         """6.208.0 (the athlete, Dec 6, 2026, option A "Planned waves"): each Taper block keeps loads with 1 set on the main
@@ -89,7 +95,7 @@ class LiftDays(unittest.TestCase):
             p = ph.get((b["start"], b["end"]))
             self.assertIsNotNone(p, b["key"])
             if b["label"].startswith("Taper"):
-                self.assertEqual((p.get("sets"), p.get("sets_ex")), (1, ["Wb", "1a", "1b", "2a"]), b["key"])
+                self.assertEqual((p.get("sets"), p.get("sets_ex")), (1, ["Wb", "1a", "2a", "1c", "1d", "2c", "1b"]), b["key"])
             else:
                 self.assertEqual((p.get("mode"), p.get("per_week")), ("light", 1), b["key"])
 
