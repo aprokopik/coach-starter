@@ -41,6 +41,7 @@
    "writes": [
     "data/summary.csv",
     "data/activities.csv",
+    "data/devices.json",
     "data/daily/<date>.json",
     "data/status/last_run.json",
     "data/streams/<activityId>.csv.gz",

@@ -23,7 +23,7 @@ DASH = os.path.join(ROOT, "coach", "dashboard")
 CAP = {
     "page files": 1_288_000,   # packed page files: 1,119,906 on Dec 3, 2026 + 15% (was 1,415,000 repo bytes)
     "coach.json": 1_311_000,   # the coach dataset: 1,139,972 on Nov 21, 2026 (old cap 1,140,000) + 15%
-    "garmin csv": 220_000,     # data/summary.csv + data/activities.csv: 182,412 on Nov 21 (83%), unchanged
+    "garmin csv": 220_000,     # data/summary.csv + data/activities.csv: 182,412 on Nov 21 (83%), unchanged; trimmed to 166,438 on Dec 5 (6.204.0)
 }
 WARN = 0.90
 

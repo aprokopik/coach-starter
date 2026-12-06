@@ -311,6 +311,50 @@ def summarize(day: str, rec: dict) -> dict:
     return body_comp.apply(row)
 
 
+# Garmin files trim (6.204.0; the athlete, Dec 5, 2026: "Ok do those things", after asking what future use the trim would lose).
+# data/summary.csv + data/activities.csv were at 85% of their size budget, growing 0.4 KB a day. Two fields carried
+# bytes nothing reads: the change stamp on days long settled, and Garmin's 10 digit device id on every activity.
+# - last_changed_utc is kept for the last STAMP_DAYS days (late sleep and HRV syncs land there); older rows are blank.
+#   When an older day changed is still in git history (every data commit), and the raw pull keeps pulled_at_utc.
+# - device holds a short name from data/devices.json ({id: name}); the full id stays there and in the raw activity
+#   JSON. A new device gets "device<n>" until someone names it. Names from Strava (not digits) pass through.
+STAMP_DAYS = 30
+DEVICES = DATA / "devices.json"
+
+
+def device_names(path: Path = DEVICES) -> dict:
+    try:
+        d = json.loads(path.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def trim_rows(name: str, rows, today=None, devices_path: Path = DEVICES) -> None:
+    """Trim rows of summary.csv or activities.csv in place (see the note above)."""
+    if name == "summary.csv":
+        cut = ((today or datetime.now(LOCAL_TZ).date()) - timedelta(days=STAMP_DAYS)).isoformat()
+        for r in rows:
+            if str(r.get("date", "")) < cut:
+                r["last_changed_utc"] = ""
+    elif name == "activities.csv":
+        names = device_names(devices_path)
+        before = dict(names)
+        for r in rows:
+            v = str(r.get("device") or "")
+            if v.isdigit():
+                if v not in names:
+                    taken = set(names.values())
+                    n = len(names) + 1
+                    while f"device{n}" in taken:
+                        n += 1
+                    names[v] = f"device{n}"
+                r["device"] = names[v]
+        if names != before:
+            devices_path.parent.mkdir(parents=True, exist_ok=True)
+            devices_path.write_text(json.dumps(names, indent=1, sort_keys=True) + "\n")
+
+
 def upsert_csv(path: Path, fields: list[str], key: str, rows: list[dict]) -> None:
     existing = {}
     if path.exists():
@@ -321,6 +365,8 @@ def upsert_csv(path: Path, fields: list[str], key: str, rows: list[dict]) -> Non
         existing[str(row[key])] = {k: ("" if row.get(k) is None else row.get(k)) for k in fields}
     if path.name == "activities.csv":  # corrections the athlete reported win over the watch (6.167.0)
         activity_fix.apply_rows(existing.values(), activity_fix.load(str(path.parent.parent)))
+    if path.name in ("summary.csv", "activities.csv"):
+        trim_rows(path.name, existing.values(), devices_path=path.parent / "devices.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")

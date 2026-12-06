@@ -45,7 +45,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from body_comp import parse_value, parse_when  # noqa: E402  (same date and number reading as the scale)
-from pull_garmin import SUMMARY_FIELDS  # noqa: E402
+from pull_garmin import SUMMARY_FIELDS, trim_rows  # noqa: E402
 
 KG_PER_LB = 0.45359237
 ASLEEP = {"asleep", "core", "deep", "rem", "asleepcore", "asleepdeep", "asleeprem", "asleepunspecified", "light"}
@@ -187,6 +187,7 @@ def merge_summary(days: dict) -> list[str]:
             row["last_changed_utc"] = stamp
             changed.append(d)
         existing[d] = row
+    trim_rows("summary.csv", existing.values())  # old days keep no change stamp (6.204.0, pull_garmin.STAMP_DAYS)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=SUMMARY_FIELDS, extrasaction="ignore")
