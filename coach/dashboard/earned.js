@@ -101,7 +101,8 @@
     const btn = el('button', 'eb-cell' + (b.held ? '' : ' is-slipped')); btn.type = 'button'; btn.dataset.id = b.id; btn.setAttribute('aria-expanded', String(ui.open === b.id));
     btn.setAttribute('aria-label', `${b.label}: ${b.rank}${b.stageUp ? ' unlocked' : ''}, earned ${fDay(b.date)}${b.held ? '' : ', since slipped'}`);
     btn.append(art(b, 52), el('b', 'eb-rank', b.rank), el('span', 'eb-when', fDay(b.date)));
-    btn.addEventListener('click', () => { ui.open = ui.open === b.id ? null : b.id; render(); const n = document.querySelector(`#r-eb .eb-cell[data-id="${CSS.escape(b.id)}"]`); if (n) n.focus({ preventScroll: true }); });
+    btn.addEventListener('click', () => { const find = () => document.querySelector(`#r-eb .eb-cell[data-id="${CSS.escape(b.id)}"]`); // the tapped badge holds still while the shelf redraws (the athlete, Dec 6, 2026: "Tapping jumps the page")
+      holdStill(find, () => { ui.open = ui.open === b.id ? null : b.id; render(); const n = find(); if (n) n.focus({ preventScroll: true }); }); });
     return btn;
   }
   function detail(b, el, fDay) {
@@ -151,6 +152,8 @@
     if (total > 6) { const more = el('button', 'ck-btn eb-more', ui.all ? 'Show fewer' : `Show all ${total} skills`); more.type = 'button'; more.setAttribute('aria-expanded', String(ui.all)); more.addEventListener('click', () => { ui.all = !ui.all; render(); const m = document.querySelector('#r-eb .eb-more'); if (m) m.focus({ preventScroll: true }); }); body.append(more); }
     box.replaceChildren(body);
   }
+
+  const holdStill = (find, redraw) => (window.CX.holdSpot ? window.CX.holdSpot(find, redraw) : redraw()); // shared scroll hold (hold.js)
 
   // ---------- the race tree: a column per sport, climbing; a longer race on the calendar adds its own step on top ----------
   const LINES = [['run', 'Run', 'run', '#ff7a59'], ['bike', 'Bike', 'bike', '#5ee0ff'], ['swim', 'Swim', 'swim', '#5dffa8'], ['tri', 'Tri', 'race-tri', '#cf95ff']];
@@ -204,7 +207,8 @@
     if (!T) { box.replaceChildren(el('p', 'ck-note', 'The race tree fills from your activities once they arrive.')); return; }
     const cap = $('r-rt-cap'); const nDone = T.nodes.filter((n) => T.st.get(n.id).s === 'done').length; if (cap) cap.textContent = `${nDone} of ${T.nodes.length} done`;
     const STW = { done: 'Done', open: 'Open', locked: 'Locked' }; const cols = el('div', 'rt-cols'); let open = null;
-    const tap = (id) => () => { ui.node = ui.node === id ? null : id; render(); const f = document.querySelector(`#r-rt .rt-n[data-id="${id}"] .rt-dot`); if (f) f.focus({ preventScroll: true }); };
+    const tap = (id) => () => { const find = () => document.querySelector(`#r-rt .rt-n[data-id="${id}"] .rt-dot`); // the tapped sun or ring holds still while the tree redraws (Dec 6, 2026)
+      holdStill(find, () => { ui.node = ui.node === id ? null : id; render(); const f = find(); if (f) f.focus({ preventScroll: true }); }); };
     for (const [line, name, ic] of LINES) {
       const ns = T.nodes.filter((n) => n.line === line); if (!ns.length) continue;
       const wrap = el('div', 'rt-c'); wrap.style.display = 'grid'; const ol = el('ol', 'rt-col'); ol.setAttribute('aria-label', `${name}, shortest first`);
