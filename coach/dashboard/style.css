@@ -1581,6 +1581,11 @@ html.td-lvx-on, html.td-lvx-on body { overflow: hidden; }
 .ck .td-nw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .ck .td-nw-day { padding: 0; border-radius: var(--ck-r2); }
 .ck .td-nw-day.is-flag:not(.sel) { border: 2px solid var(--ck-accent); background: var(--ck-accent-wash); color: var(--ck-accent); }
+.ck .td-nw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ck .td-nw-item { display: flex; align-items: center; justify-content: space-between; gap: var(--ck-s2); min-height: 44px; padding: 0 0 0 var(--ck-s3); border-radius: 10px; background: var(--ck-surface-2, rgba(127,127,127,.12)); color: var(--ck-fg); font-size: var(--ck-t2); }
+.ck .td-chg-st .td-nw-list { margin-top: var(--ck-s2); }
+.ck .td-chg-st .td-nw-item { min-height: 36px; }
+.ck .td-nw-why { display: block; margin-top: var(--ck-s2); }
 .ck .td-nw-chg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ck-s3); }
 .ck .td-nwk[hidden] { display: none; }
 /* Talk to the coach button (chat.js, alpha float_chat). Sticky, never fixed: on iPhone a fixed child of .cx (a size container) scrolls with the page (6.119.2, test_chat_button.py). */

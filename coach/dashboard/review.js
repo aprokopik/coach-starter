@@ -7,8 +7,8 @@
   const $ = (id) => document.getElementById(id);
   // the same keys, in the same order, as coach/tools/week_review.py ANSWERS and WHAT (test_week_review checks they match)
   const ANSWERS = [['good', 'Looks good'], ['change', 'Change a day'], ['busy', 'Busy week']];
-  const WHAT = [['no_train', "Can't train"], ['short', 'Short on time'], ['travel', 'Travel'], ['move', 'Move this session']];
-  const SHORT = { no_train: "Can't", short: 'Short', travel: 'Travel', move: 'Move' }; // under a day you flagged (the athlete, Nov 16: blue plus a short word)
+  const WHAT = [['no_train', "Can't train"], ['short', 'Short on time'], ['more', 'More time'], ['travel', 'Travel'], ['move', 'Move this session']];
+  const SHORT = { no_train: "Can't", short: 'Short', more: 'More', travel: 'Travel', move: 'Move' }; // under a day you flagged (the athlete, Nov 16: blue plus a short word)
   const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const word = (list, k) => (list.find(([v]) => v === k) || [k, k])[1];
   const clock = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }); };
@@ -67,7 +67,13 @@
   function paintChange(m, box) {
     const { el, N, isoN, dayN } = A(), m0 = dayN(m.wk);
     const panel = el('div', 'td-nw-chg');
-    const f1 = el('fieldset', 'td-chg-why'); f1.append(el('legend', 'td-chg-l', 'Which day?'));
+    const picked = Object.keys(m.picks).sort();
+    if (picked.length) { // every day asked for so far, each with its own remove (6.211.0: more than one change is plain to see)
+      const ul = el('ul', 'td-nw-list'); ul.setAttribute('aria-label', 'Your changes');
+      for (const d of picked) { const li = el('li', 'td-nw-item'); li.append(el('span', null, `${dowOf(d)}: ${word(WHAT, m.picks[d])}`), btn('ck-btn ck-btn--quiet td-nw-x', 'Remove', () => { delete m.picks[d]; if (m.cur === d) m.cur = null; paint(m); })); li.lastChild.setAttribute('aria-label', `Remove ${dowOf(d)}`); ul.append(li); }
+      panel.append(el('p', 'td-chg-l', `Your changes (${picked.length})`), ul);
+    }
+    const f1 = el('fieldset', 'td-chg-why'); f1.append(el('legend', 'td-chg-l', picked.length ? 'Add another day' : 'Which day?'));
     const days = el('div', 'td-nw-days');
     for (let i = 0; i < 7; i++) {
       const d = isoN(m0 + i), b = btn('qc-chip td-nw-day' + (m.cur === d ? ' sel' : '') + (m.picks[d] ? ' is-flag' : ''), DOW[i], () => { m.cur = m.cur === d ? null : d; paint(m); const f = m.root.querySelectorAll('.td-nw-day')[i]; if (f) f.focus(); });
@@ -79,20 +85,20 @@
       const rs = dayRows(m.cur), key = keyOf(rs), f2 = el('fieldset', 'td-chg-why');
       f2.append(el('legend', 'td-chg-l', "What's true that day?"), el('p', 'td-nw-dayt', `${dowOf(m.cur)}: ` + (rs.length ? rs.map((r) => r.title).join(' + ') + (key ? ` (key ${N(key.pillar) || ''})` : '') : 'nothing planned yet')));
       const what = el('div', 'qc-chips');
-      for (const [k, w] of WHAT) { const b = btn('qc-chip' + (m.picks[m.cur] === k ? ' sel' : ''), w, () => { if (m.picks[m.cur] === k) delete m.picks[m.cur]; else m.picks[m.cur] = k; paint(m); }); b.setAttribute('aria-pressed', String(m.picks[m.cur] === k)); what.append(b); }
+      for (const [k, w] of WHAT) { const b = btn('qc-chip' + (m.picks[m.cur] === k ? ' sel' : ''), w, () => { if (m.picks[m.cur] === k) delete m.picks[m.cur]; else { m.picks[m.cur] = k; m.cur = null; } paint(m); }); b.setAttribute('aria-pressed', String(m.picks[m.cur] === k)); what.append(b); }
       f2.append(what); panel.append(f2);
     }
-    const nid = m.root.id + '-note', lb = el('label', 'td-chg-l', 'Anything the coach should know? '); lb.htmlFor = nid; lb.append(el('span', 'ck-sub', 'Optional'));
+    const nid = m.root.id + '-note', lb = el('label', 'td-chg-l', 'Why? '); lb.htmlFor = nid; lb.append(el('span', 'ck-sub', 'Optional'));
     const inp = el('input', 'ck-input'); inp.id = nid; inp.type = 'text'; inp.maxLength = 200; inp.autocomplete = 'off'; inp.value = m.note || '';
     // Send: a day answer, a note, or both; the hint says what it needs (6.159.1)
-    const act = el('div', 'td-chg-act'), send = btn('ck-btn ck-btn--primary', 'Send to the coach', () => sendIt(m, 'change'));
+    const n = Object.keys(m.picks).length, act = el('div', 'td-chg-act'), send = btn('ck-btn ck-btn--primary', n > 1 ? `Send ${n} changes` : 'Send to the coach', () => sendIt(m, 'change'));
     const hint = el('p', 'ck-sub td-chg-hint'); hint.id = nid + '-hint';
     const gate = () => { const day = Object.keys(m.picks).length, note = String(m.note || '').trim();
       send.disabled = m.busy || !(day || note);
       hint.textContent = m.busy || day || note ? '' : 'Pick a day, or write a note.'; hint.hidden = !hint.textContent; };
     inp.addEventListener('input', () => { m.note = inp.value; gate(); });
     send.setAttribute('aria-describedby', hint.id); gate();
-    act.append(send, btn('ck-btn ck-btn--quiet', 'Cancel', () => { m.open = false; m.cur = null; paint(m); }));
+    act.append(send, btn('ck-btn ck-btn--quiet', 'Cancel', () => { m.open = false; m.cur = null; restore(m); paint(m); }));
     panel.append(lb, inp, act, hint); box.append(panel);
   }
 
@@ -103,6 +109,12 @@
       st.append(row.answer === 'good' && !s ? 'Looks good. ' : `Updated ${clock(row.done_at)}: `, mark(el('span', null, row.done_note || 'the week is updated.'), 'coach', 'done_note', 'kind=week_review&week=' + m.wk));
     } else if (s) {
       const days = (s.days || []).map((x) => `${dowOf(x.date)} ${word(WHAT, x.what).toLowerCase()}`).join(', ');
+      if (s.answer === 'change' && days) {
+        const ul = el('ul', 'td-nw-list'); for (const x of s.days) ul.append(el('li', 'td-nw-item', `${dowOf(x.date)}: ${word(WHAT, x.what)}`));
+        st.append(`Sent ${clock(s.saved_at)}. The coach moves the pencilled days by ${CX.nextUpdate ? CX.nextUpdate() : 'the next update'}.`, ul);
+        if (s.note) st.append(el('span', 'td-nw-why', `Why: ${s.note}`));
+        return st;
+      }
       const next = CX.nextUpdate ? CX.nextUpdate() : 'the next update';
       st.append(s.answer === 'good' ? `Looks good, saved ${clock(s.saved_at)}. Sunday firms up the week as it is.`
         : s.answer === 'change' && !days ? `Note sent ${clock(s.saved_at)}: “${s.note}”. The coach answers by ${next}.`
@@ -111,6 +123,9 @@
     if (m.err) { st.replaceChildren('Not saved. Try again, or tell the coach in chat.'); }
     return st.childNodes.length ? st : null;
   }
+
+  // the panel opens on what was last sent: days and note (6.211.0)
+  function restore(m) { const s = live(m.wk); m.picks = {}; m.note = ''; if (s && s.answer === 'change') { for (const x of s.days || []) m.picks[x.date] = x.what; m.note = s.note || ''; } }
 
   function paint(m) {
     const { el } = A(), box = m.root.querySelector('.td-nw-body'); box.replaceChildren();
@@ -124,7 +139,11 @@
     }
     if (m.open) paintChange(m, box);
     const st = statusLine(m); if (st) box.append(st);
-    if (s && !m.open) box.append(btn('ck-btn ck-btn--quiet', 'Change my answer', () => sendIt(m, null, true)));
+    if (s && !m.open) { // add to what was sent, never wipe it (6.211.0); Undo all clears it
+      const act = el('div', 'td-nw-act is-two');
+      act.append(btn('ck-btn', s.answer === 'change' ? 'Add or change a day' : 'Change a day', () => { restore(m); m.open = true; paint(m); }), btn('ck-btn ck-btn--quiet', 'Undo all', () => sendIt(m, null, true)));
+      box.append(act);
+    }
   }
 
   async function sendIt(m, answer, cleared) {

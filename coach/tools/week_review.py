@@ -3,7 +3,7 @@ five, "i like this to show up on the today card on the friday before the next mo
 
 On the plan check day (profile.json plan_check_day, default Friday) the Today tab shows next week's pencilled days as a path
 (coach/dashboard/review.js). One tap answers it: Looks good, Busy week, or Change a day (pick days, then what is true for each:
-Can't train, Short on time, Travel, Move this session). The page saves one store document per week:
+Can't train, Short on time, More time, Travel, Move this session; any number of days). The page saves one store document per week:
     week_review/<next Monday> {week, answer: good | busy | change, days: [{date, what}], note, saved_at}, or {..., cleared: true}
 This tool copies it into coach/week_reviews.csv; the next refresh or morning run moves the pencilled rows (RUNBOOK
 "Next week review") and closes it with `done`. The card then reads "Updated <time>: <note>".
@@ -26,7 +26,7 @@ PATH = "coach/week_reviews.csv"
 FIELDS = ["week", "answer", "days", "note", "saved_at", "source", "status", "done_at", "done_note", "told"]
 # the page's words, in its order (review.js ANSWERS and WHAT hold the same keys; test_week_review checks they match)
 ANSWERS = {"good": "Looks good", "busy": "Busy week", "change": "Change a day"}
-WHAT = {"no_train": "Can't train", "short": "Short on time", "travel": "Travel", "move": "Move this session"}
+WHAT = {"no_train": "Can't train", "short": "Short on time", "more": "More time", "travel": "Travel", "move": "Move this session"}
 DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
