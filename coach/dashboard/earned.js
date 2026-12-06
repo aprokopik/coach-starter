@@ -182,6 +182,9 @@
     const pinned = new Map(), raced = new Map();
     for (const r of races) { const n = raceNode(r, nodes); if (!n) continue; if (r.status === 'done') { if (!raced.has(n.id)) raced.set(n.id, r); } else if (['registered', 'planned'].includes(r.status) && String(r.date) >= A().TODAY) { const p = pinned.get(n.id); if (!p || r.date < p.date) pinned.set(n.id, r); } }
     const covered = (s, km) => longest[s] && N(longest[s].distance_km) >= km * share;
+    // a single sport distance is in the plan when a booked race needs it: one on its line at least as long, or a triathlon leg (gates confirmed Dec 6, 2026)
+    const booked = races.filter((r) => ['registered', 'planned'].includes(r.status) && String(r.date) >= A().TODAY).sort((a, b) => (String(a.date) < String(b.date) ? -1 : 1));
+    const needBy = (n) => { if (n.line === 'tri') return null; for (const r of booked) { const o = raceNode(r, nodes); if (!o) continue; if (o.line === n.line && Number(o.km) >= Number(n.km) * share) return r; if (o.line === 'tri' && (legKm(o)[n.line] || 0) >= Number(n.km) * share) return r; } return null; };
     const st = new Map();
     for (const n of nodes) {
       let s = 'locked', how = null;
@@ -190,9 +193,10 @@
       else if (covered(n.line, Number(n.km))) { s = 'done'; how = 'training'; }
       st.set(n.id, { n, s, how });
     }
-    for (const n of nodes) { const x = st.get(n.id); if (x.s !== 'done' && (!n.after || st.get(n.after).s === 'done')) x.s = 'open'; }
+    // a triathlon also opens when training covers every leg: no shorter race is required first (gates confirmed Dec 6, 2026); Done still needs the finished race
+    for (const n of nodes) { const x = st.get(n.id); if (x.s !== 'done' && (!n.after || st.get(n.after).s === 'done' || (n.line === 'tri' && x.how === 'legs'))) x.s = 'open'; }
     const beyond = Object.fromEntries(String(meta.beyond || '').split(',').filter(Boolean).map((x) => x.split(':').map((v) => v.trim())));
-    return { nodes, st, longest, recent, pinned, raced, meta, weeks, beyond };
+    return { nodes, st, longest, recent, pinned, raced, meta, weeks, beyond, needBy };
   }
   function renderTree() {
     const box = $('r-rt'); if (!box || !isOpen('r-tree')) return; const { el, icon, N, mark, P } = A(); if (!el) return; const fDay = (s) => A().fDay(P(s));
@@ -231,7 +235,7 @@
   }
   function nodeDetail(n, T, el, fDay, N, mark) {
     const x = T.st.get(n.id); const p = el('div', 'rt-det'); const mi = (km) => `${CX.fixed(km / 1.609, km < 5 ? 2 : 1)} mi`;
-    const head = el('p'); head.append(el('b', null, n.label), ' · ', x.s === 'done' ? (x.how === 'race' ? 'Raced' : 'Covered in training') : x.s === 'open' ? 'Open: the next step on this line' : `Locked: opens after ${(T.nodes.find((o) => o.id === n.after) || {}).label || 'the step before'}`); p.append(head);
+    const head = el('p'); head.append(el('b', null, n.label), ' · ', x.s === 'done' ? (x.how === 'race' ? 'Raced' : 'Covered in training') : x.s === 'open' ? (x.how === 'legs' ? 'Open: your training covers every leg' : 'Open: the next step on this line') : `Locked: opens after ${(T.nodes.find((o) => o.id === n.after) || {}).label || 'the step before'}`); p.append(head);
     if (n.added) p.append(el('p', 'ck-sub', 'Added because a race of this distance is on your calendar or record.'));
     const r = T.raced.get(n.id); if (r) p.append(el('p', 'ck-sub', `${r.name}, ${fDay(r.date)}.`));
     if (n.line === 'tri') { const lg = legKm(n); const q = el('p', 'ck-sub'); q.append('Legs on your record: ', Object.entries(lg).map(([s, km]) => `${s} ${mi(km)} ${T.longest[s] && N(T.longest[s].distance_km) >= km * (Number(T.meta.cover_share) || 0.95) ? 'covered' : 'not yet'}`).join(', '), '.'); p.append(q); }
@@ -240,7 +244,18 @@
       else if (x.s === 'open') q.append(rc ? `Longest in the last ${T.weeks} weeks: ${mi(N(rc.distance_km))} of ${mi(Number(n.km))}.` : `Nothing in the last ${T.weeks} weeks yet; ${mi(Number(n.km))} covers it.`);
       if (q.childNodes.length) { if (mark) mark(q, 'activities', 'distance_km', a ? 'activity_id=' + a.activity_id : null, 'longest'); p.append(q); } }
     const pin = T.pinned.get(n.id); if (pin) p.append(el('p', 'ck-sub', `On your calendar: ${pin.name}, ${fDay(pin.date)}.`));
+    if (pin) { const ck = planChecks(pin); if (ck.length) { p.append(el('p', 'ck-sub', 'Plan checks before it:')); const ul = el('ul', 'ck-sub rt-checks'); for (const [d, t] of ck) ul.append(el('li', null, `${fDay(d)} · ${t}`)); p.append(ul); } }
+    else if (x.s !== 'done' && n.line !== 'tri') { const r = T.needBy(n); p.append(el('p', 'ck-sub', r ? `Needed for ${r.name}, ${fDay(r.date)}${Number(String(r.date).slice(0, 4)) > Number(String(A().TODAY).slice(0, 4)) + 1 ? ' ' + String(r.date).slice(0, 4) : ''}.` : 'Not in your plan yet: no race on your calendar needs this distance.')); }
     return p;
+  }
+  function planChecks(r) { // the plan's own checks before a booked race, read from plan.json, never copied: milestones and gates tagged with the race, and recovery exit checks before it
+    const { kind, TODAY } = A(); const out = []; const id = r.race_id; if (!kind) return out;
+    for (const m of kind('milestone')) if (id && m.race === id && String(m.date) >= TODAY) out.push([String(m.date), m.name]);
+    for (const b of kind('block')) {
+      if (id && b.gate_race === id && String(b.end) >= TODAY) for (const k of ['pillar_1', 'pillar_2', 'pillar_3']) { const g = String(b[k] || '').split(';').map((t) => t.trim()).find((t) => /\bgate\b/i.test(t)); if (g) out.push([String(b.start) > TODAY ? String(b.start) : TODAY, `${b.name}: ${g}`]); }
+      if (/^exit check/i.test(String(b.pillar_2_short || '')) && String(b.end) >= TODAY && String(b.end) < String(r.date)) out.push([String(b.end), `Exit check: ${b.name}`]);
+    }
+    return out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   }
 
   function render() { if (!$('r-tree')) mount(); memo = {}; try { renderShelf(); renderTree(); } finally { memo = null; } }

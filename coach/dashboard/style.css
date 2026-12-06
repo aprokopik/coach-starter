@@ -749,6 +749,7 @@ html.td-lvx-on, html.td-lvx-on body { overflow: hidden; }
 .ck .eb-det, .ck .rt-det { margin: 0; padding: var(--ck-s2) var(--ck-s3); border-radius: var(--ck-r1); background: rgba(255, 210, 122, .08); border: 1px solid rgba(255, 210, 122, .4); font-size: 14px; color: #f3eedc; }
 .ck .eb-det b, .ck .rt-det b { color: #ffd27a; }
 .ck .rt-det p { margin: 0 0 2px; }
+.ck .rt-det .rt-checks { margin: 2px 0 0; padding-left: 18px; }
 .ck .rt-det .ck-sub { color: #e6e0c8; }
 .ck .eb-space .ck-btn { justify-self: start; background: rgba(255, 210, 122, .08); color: #ffd27a; border: 1px solid rgba(255, 210, 122, .5); }
 /* the race tree: one column per sport, read bottom to top like a climb; the dashed ring on top is the step past the list */

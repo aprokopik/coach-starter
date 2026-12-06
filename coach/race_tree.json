@@ -1,12 +1,12 @@
 {
- "about": "The race tree on the Season page (6.96.0): event distances per line, each opened by the one before it. Generic, the same for every person; the page fills it from the person's own Garmin record and races.json. A single sport node is Done when one session covered its distance (a race, or training: 'Covered in training'); a triathlon node is Done only by a finished race, and its legs show which single sport nodes are already covered. The next node on a line is Open; the rest are Locked. A planned or registered race is pinned on the node of its distance. Gates are a proposal until the package owner confirms them (tree_meta confirmed, a date). km is the distance in kilometres; legs is sport:km joined by ','; after is the node it needs first. A registered, planned or finished race longer than a line's top node adds its own node on top (the page does it, nothing is written here); beyond in tree_meta is the hint shown on each line's dashed ring above the top (line:label joined by ',').",
+ "about": "The race tree on the Season page (6.96.0): event distances per line, each opened by the one before it. Generic, the same for every person; the page fills it from the person's own Garmin record and races.json. A single sport node is Done when one session covered its distance (a race, or training: 'Covered in training'); a triathlon node is Done only by a finished race, and its legs show which single sport nodes are already covered. The next node on a line is Open, and a triathlon node is also Open when training covers every leg; the rest are Locked. A booked node lists the plan's own checks before its race (plan.json milestones with race = its race_id, block pillars naming a gate on blocks with gate_race = its race_id, and recovery exit checks before it); an unbooked single sport node says whether a booked race needs it. A planned or registered race is pinned on the node of its distance. Gates are a proposal until the package owner confirms them (tree_meta confirmed, a date); every gate must trace to a requirement in the plan, never added for symmetry. km is the distance in kilometres; legs is sport:km joined by ','; after is the node it needs first. A registered, planned or finished race longer than a line's top node adds its own node on top (the page does it, nothing is written here); beyond in tree_meta is the hint shown on each line's dashed ring above the top (line:label joined by ',').",
  "rows": [
   {
    "kind": "tree_meta",
-   "confirmed": "",
+   "confirmed": "2026-12-06",
    "window_weeks": 12,
    "cover_share": 0.95,
-   "note": "Proposed Nov 16, 2026; awaiting the owner's OK on the gate list",
+   "note": "Proposed Nov 16, 2026; confirmed Dec 6, 2026 with four fixes: a triathlon opens when training covers every leg (no shorter race first); a booked distance lists the plan's own checks before it (plan.json rows tagged with the race, recovery exit checks); a distance no booked race needs says it is not in the plan yet; evidence map row for 95% and 12 weeks",
    "beyond": "run:200 mi,bike:300K,swim:10K,tri:Ultra"
   },
   {
