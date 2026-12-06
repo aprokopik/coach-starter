@@ -417,7 +417,7 @@
         const setRow = (i) => {
           const g = el('div', 'lx-set' + (hasLoad(e) ? '' : ' one')); g.append(mk('span', 'lx-setn', `S${i + 1}`, null, null, null, 'set-number'));
           const prev0 = last && last.sets[i] && !(e.day_key && last.day !== e.day_key) ? last.sets[i] : null;
-          // on a reset day the grey boxes hold the reset (lighter load, top of the range), so an untouched Done logs the reset
+          // on a reset day the grey boxes show the reset (lighter load, top of the range); like every grey box, it is a hint and never saved
           const prev = prev0 && last.form ? { lb: hasLoad(e) ? resetLoad(e, topOf(last)) : prev0.lb, reps: N(e.hi) } : prev0; const mine = cur[i] || {}; // grey boxes come only from the same day type
           if (hasLoad(e)) {
             const w = el('input', 'ck-input lx-in'); w.type = 'number'; w.inputMode = 'decimal'; w.step = 'any'; w.min = '0'; w.dataset.ex = e.ex; w.dataset.i = i; w.dataset.f = 'lb';
@@ -436,7 +436,7 @@
         const add = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-add', '+ set'); add.type = 'button'; add.setAttribute('aria-label', `Add a set to ${e.name}`);
         add.addEventListener('click', () => { const i = sets.querySelectorAll('.lx-set').length; sets.append(setRow(i)); extraSets.set(e.ex, i + 1); const last2 = sets.querySelectorAll('.lx-set input'); if (last2.length) last2[last2.length - (hasLoad(e) ? 2 : 1)].focus(); });
         const fin = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-done'); fin.append(icon('check'), 'Done'); fin.type = 'button'; fin.setAttribute('aria-label', `${e.name} done`);
-        fin.addEventListener('click', () => markDone(e, row, true));
+        fin.addEventListener('click', () => (typedRow(row) ? markDone(e, row, true) : bar('Enter your sets first: ' + e.name, 'err')));
         // Skip (the athlete, Nov 2): only while the exercise has no entries, so typed sets are never thrown away; stored as skipped: [<ex>].
         const sk = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-skip'); sk.append(icon('skip'), e.typed ? 'Remove' : 'Skip'); sk.type = 'button'; sk.setAttribute('aria-label', `${e.typed ? 'Remove' : 'Skip'} ${e.name}`);
         sk.addEventListener('click', () => (e.typed ? dropTyped(e.ex) : markDone(e, row, true, true)));
@@ -452,7 +452,7 @@
         row.dataset.ex = e.ex; row.append(sets, acts, sum); list.append(row);
         if (doneSet.has(e.ex)) fold(e, row, true);
       }
-      if (cl) { // one Done per block (superset): untouched grey boxes keep last time's figures
+      if (cl) { // one Done per block (superset): folds the lifts with typed sets; grey boxes are hints and never saved
         const ft = el('div', 'lx-bfoot'), nx = el('span', 'ck-sub lx-nset'); nx.setAttribute('aria-live', 'polite');
         const bd = el('button', 'ck-btn ck-btn--secondary ck-btn--sm lx-bdone'); bd.type = 'button'; bd.append(icon('check'), 'Done'); bd.setAttribute('aria-label', b.label + ' done');
         bd.addEventListener('click', () => blockDone(m, blk)); ft.append(nx, bd); blk.append(ft);
@@ -536,13 +536,18 @@
     const v = { ...snap(m0), typed: typedFor(date) }; draftPut(date, v); quiet = true; builtKey = ''; renderLifts(); quiet = false; schedule(DELAY);
   }
 
-  // Block Done: fill the empty boxes that show last time's figures (grey), then fold every lift in the block.
+  // Block Done (the athlete, Dec 6, 2026: "If I don't enter a weight and reps do not count the exercise as done"): a lift folds as done
+  // only with a set he typed. Grey boxes (last time's figures) are never copied in, so a stray tap logs nothing; a lift with
+  // nothing typed stays open and the line under the block names it. Skip is the one way to mark a lift not done.
+  const typedRow = (r) => [...r.querySelectorAll('.lx-sets input[data-f="reps"]')].some((i) => i.value.trim() !== '');
   function blockDone(m, blk) {
-    for (const r of blk.querySelectorAll('.lx-row:not(.done)')) {
-      for (const i of r.querySelectorAll('.lx-sets input')) if (i.value === '' && i.placeholder !== '' && !isNaN(Number(i.placeholder))) i.value = i.placeholder;
-      const e = m.ex.find((x) => x.ex === r.dataset.ex); if (e) { const has = [...r.querySelectorAll('.lx-sets input')].some((i) => i.value !== ''); markDone(e, r, true, !has); }
+    const left = [];
+    for (const r of blk.querySelectorAll('.lx-row:not(.done):not(.off)')) {
+      const e = m.ex.find((x) => x.ex === r.dataset.ex); if (!e) continue;
+      if (typedRow(r)) markDone(e, r, true); else left.push(e.name);
     }
     paintNext();
+    const f = blk.querySelector('.lx-bfoot'); if (left.length && f) { f.hidden = false; f.firstChild.textContent = 'Enter your sets first: ' + left.join(', '); }
   }
   // "Next: set 2 of 3 on each lift" under each open block
   function paintNext() {
