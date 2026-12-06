@@ -274,6 +274,10 @@
   {
    "id": "lift_waves",
    "status": "beta"
+  },
+  {
+   "id": "rack_pullups_first",
+   "status": "beta"
   }
  ]
 }

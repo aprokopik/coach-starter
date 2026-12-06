@@ -27,6 +27,10 @@ class LiveData(unittest.TestCase):
         # One home for dated goals (the athlete, Nov 12, 2026): no copy of the weight goal disagrees with profile.json
         self.assertEqual(goal_check.section(ROOT)["mismatches"], [])
 
+    def test_no_block_holds_two_lifts_from_one_station(self):
+        # the athlete, Dec 6, 2026: the pull-up bar is mounted in the squat rack (profile.json lift_stations)
+        self.assertEqual(lifts.station_clashes(lifts.station_groups()), [])
+
     def test_week_has_three_key_sessions(self):
         self.assertEqual(key_check.problems(key_check._load("coach/plan.json"), key_check._load("coach/week.json")), [])
 
@@ -70,7 +74,7 @@ class LiftDays(unittest.TestCase):
             if p.get("mode") == "light":
                 continue  # a Recover block: familiar lifts, same or lighter, no heavy day (RULES 4, Dec 6, 2026)
             self.assertEqual([(d["key"], d["lo"], d["hi"]) for d in p["days"]], [("heavy", 4, 6), ("moderate", 8, 12)], p["label"])
-            self.assertEqual(p["days_ex"], ["1a", "1b", "2a", "2b"])
+            self.assertEqual(p["days_ex"], ["Wb", "1a", "1b", "2a"])
             self.assertTrue(all(d.get("hint") for d in p["days"]))
 
     def test_taper_and_recover_blocks_have_lighter_lift_phases(self):
@@ -85,7 +89,7 @@ class LiftDays(unittest.TestCase):
             p = ph.get((b["start"], b["end"]))
             self.assertIsNotNone(p, b["key"])
             if b["label"].startswith("Taper"):
-                self.assertEqual((p.get("sets"), p.get("sets_ex")), (1, ["1a", "1b", "2a", "2b"]), b["key"])
+                self.assertEqual((p.get("sets"), p.get("sets_ex")), (1, ["Wb", "1a", "1b", "2a"]), b["key"])
             else:
                 self.assertEqual((p.get("mode"), p.get("per_week")), ("light", 1), b["key"])
 

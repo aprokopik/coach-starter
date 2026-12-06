@@ -28,7 +28,10 @@ Usage (from the repo root):
   python3 coach/tools/lifts.py accept <block_key> [--only EX,...] [--by dashboard|chat]
   python3 coach/tools/lifts.py keep <block_key> [--by dashboard|chat|default]
   python3 coach/tools/lifts.py apply <block_key>          write accepted swaps into coach/strength.json (on or after the
-        block start; due says when)
+        block start; due says when); refused when it would put two lifts from one station in a block (see stations)
+  python3 coach/tools/lifts.py stations                   blocks that hold two lifts from one station (profile.json
+        lift_stations, e.g. a pull-up bar mounted in the squat rack), in the routine, own routines and every planned
+        rotation (exit 1: a clash)
 Deterministic. The coach decides what to propose; the athlete decides whether the routine changes.
 """
 import csv
@@ -43,6 +46,7 @@ STRENGTH = "coach/strength.json"
 LIBRARY = "coach/exercises.json"
 ROTATION = "coach/strength_rotation.json"
 PLAN = "coach/plan.json"
+PROFILE = "coach/athlete/profile.json"
 LOG = "coach/strength_log.csv"
 HISTORY = "coach/lift_history.json"
 SUMMARY = "data/summary.csv"
@@ -139,6 +143,73 @@ def resolve_plans(rows, mine_ids=()):
 
 
 MINE = "coach/my_routines.json"
+
+
+# ---------- stations: one station per block (the athlete, Dec 6, 2026: his pull-up bar is mounted in his squat rack) ----------
+
+def stations():
+    """{exercise id: station} from profile.json lift_stations ({station: [ids]}, plus set and note)."""
+    st = read_json(PROFILE, {}).get("lift_stations") or {}
+    return {i: name for name, ids in st.items() if isinstance(ids, list) for i in ids}
+
+
+def station_clashes(groups, where=None):
+    """groups: (label, block, [exercise ids]) for each block. One line per block holding two or more lifts from one
+    station, since a superset alternates between them every round."""
+    where = stations() if where is None else where
+    out = []
+    for label, blk, ids in groups:
+        by = {}
+        for i in ids:
+            if i in where:
+                by.setdefault(where[i], []).append(i)
+        for name, hit in by.items():
+            if len(hit) > 1:
+                out.append(f"{label} block {blk}: {' and '.join(hit)} both use the {name}")
+    return out
+
+
+def _slot_groups(label, slots):
+    by = {}
+    for r in slots:
+        by.setdefault(r.get("block"), []).append(r.get("id"))
+    return [(label, b, ids) for b, ids in by.items()]
+
+
+def station_groups():
+    """Every block the athlete may lift: the routine now, the routine after each planned rotation in turn (swaps and
+    added rows, whatever their status, so a draft is caught before it reaches the athlete) and own routines."""
+    sdoc = read_json(STRENGTH)
+    slots = [dict(r) for r in sdoc["rows"] if r.get("kind") == "lift_ex"]
+    out = _slot_groups("strength.json", slots)
+    for rot in rot_doc()["rows"]:
+        if rot.get("kind") != "lift_rotation" or rot.get("status") in ("applied", "kept"):
+            continue
+        for s in rot.get("chosen") or rot.get("swaps") or []:
+            for r in slots:
+                if r.get("ex") == s.get("ex"):
+                    r["id"] = s.get("to")
+        for c in rot.get("edits", []):
+            a = c.get("add")
+            if a and a.get("kind") == "lift_ex" and not any(r.get("ex") == a.get("ex") for r in slots):
+                slots.append(dict(a))
+        out += _slot_groups(f"after {rot.get('block_key')}", slots)
+    for row in read_json(MINE)["rows"]:
+        if row.get("kind") == "lift_lib" and not row.get("hidden"):
+            by = {}
+            for p in row.get("plan") or []:
+                by.setdefault(p.get("block") or "1", []).append(p.get("id"))
+            out += [(f"my routine {row.get('id')}", b, ids) for b, ids in by.items()]
+    return out
+
+
+def cmd_stations(args):
+    bad = station_clashes(station_groups())
+    for line in bad:
+        print(line)
+    if not bad:
+        print("no block holds two lifts from one station")
+    return 1 if bad else 0
 
 
 def _docs(path):
@@ -713,6 +784,9 @@ def cmd_apply(args):
             hits[0].pop(k, None)
         hits[0].update(c.get("set", {}))
         applied.append(f"{c['match'].get('ex') or c['match'].get('block') or c['match'].get('label')} edited")
+    bad = station_clashes(_slot_groups("strength.json", [x for x in sdoc["rows"] if x.get("kind") == "lift_ex"]))
+    if bad:
+        print("not applied, a block would hold two lifts from one station: " + "; ".join(bad)); return 1
     write_json(STRENGTH, sdoc)
     r["status"], r["applied_on"] = "applied", today()
     write_json(ROTATION, doc)
@@ -894,7 +968,7 @@ def cmd_start(args):
 
 if __name__ == "__main__":
     cmds = {"mine": cmd_mine, "asks": cmd_asks, "library": cmd_library, "start": cmd_start, "ingest": cmd_ingest, "unmatched": cmd_unmatched, "rematch": cmd_rematch, "history": cmd_history, "list": cmd_list, "due": cmd_due, "propose": cmd_propose,
-            "accept": cmd_accept, "keep": cmd_keep, "apply": cmd_apply, "raise": cmd_raise}
+            "accept": cmd_accept, "keep": cmd_keep, "apply": cmd_apply, "raise": cmd_raise, "stations": cmd_stations}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         print(__doc__); sys.exit(2)
     sys.exit(cmds[sys.argv[1]](sys.argv[2:]))
