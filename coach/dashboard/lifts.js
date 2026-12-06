@@ -185,24 +185,29 @@
   // range of motion"; he picked option B): per lift, after 3 load steps, or after two sessions in a row with a set below the
   // rep range, the next session is a reset: about 15% lighter (rounded down to the lift's step), top of the range, 3 s
   // lowering, full range. The counts start again after the reset session, and the move up rule climbs from there.
-  const RESET_STEPS = 3, RESET_FADES = 2;
+  // Back after a break (the athlete, Dec 6, 2026, option A "Planned waves"; RULES 4 "Lifting across blocks"): a lift last logged
+  // BACK_DAYS or more before the session (a swap that returns, travel, a recover block) gets the same lighter first session,
+  // shown as "Back after a break"; that session restarts the counts like a reset.
+  const RESET_STEPS = 3, RESET_FADES = 2, BACK_DAYS = 28;
+  const gapDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
   const topOf = (x) => Math.max(0, ...x.sets.map((st) => N(st.lb) ?? 0));
   function resetDue(e, d) {
-    const h = history(e.id || e.ex).filter((x) => x.date < d); let steps = 0, fades = 0, prev = null, due = false;
+    const h = history(e.id || e.ex).filter((x) => x.date < d); let steps = 0, fades = 0, prev = null, due = false, at = null;
     for (const x of h) {
       const top = topOf(x);
-      if (due) { due = false; steps = 0; fades = 0; prev = top; continue; } // this session was the reset
+      if (due || (at && gapDays(at, x.date) >= BACK_DAYS)) { due = false; steps = 0; fades = 0; prev = top; at = x.date; continue; } // this session was a reset or a first one back
       if (hasLoad(e) && prev !== null && top > prev) steps++;
       fades = x.sets.some((st) => N(st.reps) !== null && N(st.reps) < N(e.lo)) ? fades + 1 : 0;
-      prev = top; if (steps >= RESET_STEPS || fades >= RESET_FADES) due = true;
+      prev = top; at = x.date; if (steps >= RESET_STEPS || fades >= RESET_FADES) due = true;
     }
-    return due;
+    return !due && at && gapDays(at, d) >= BACK_DAYS ? 'back' : due;
   }
   const resetLoad = (e, top) => { const st = N(e.step) || 5; return Math.max(0, Math.floor((top * 0.85) / st) * st); };
+  const resetWord = (last) => (last.form === 'back' ? 'Back after a break' : 'Form reset');
   const resetTxt = (e, last) => `${hasLoad(e) ? loadTxt(e, resetLoad(e, topOf(last))) + (e.load === 'lb_added' ? '' : ' ' + wU()) + ' × ' : ''}${e.hi}${e.unit === 's' ? ' s' : ''}, 3 s down, full range`;
   function hint(e, last, mode) {
     if (!last) return null;
-    if (last.form && mode !== 'light') return H(false, 'Form reset', resetTxt(e, last));
+    if (last.form && mode !== 'light') return H(false, resetWord(last), resetTxt(e, last));
     if (mode === 'light') return H(false, 'Light phase', 'same or lighter, stop with 3+ reps left');
     if (mode === 'upper' && e.legs) return H(false, null, 'Not in this phase yet');
     const full = last.sets.length >= N(e.sets) && last.sets.every((st) => N(st.reps) !== null && N(st.reps) >= N(e.hi));
@@ -224,7 +229,7 @@
     const t = `Last time ${ld}${S.length}×${rng(S.map((st) => N(st.reps)))}${u}${ps}`;
     if (mode === 'light') return { t, aim: 'same or lighter' };
     if (e.day_key && last.day !== e.day_key && e.day_hint) return { t, aim: '', say: e.day_hint };
-    if (last.form) return { t, aim: '', say: 'Form reset: ' + resetTxt(e, last) };
+    if (last.form) return { t, aim: '', say: resetWord(last) + ': ' + resetTxt(e, last) };
     const best = Math.max(0, ...S.map((st) => N(st.reps) ?? 0)), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
     let aim;
     if (full && last.rpe >= 6) aim = `${hasLoad(e) ? loadTxt(e, top) + '×' : ''}${e.hi}${u}${ps} again (felt Hard)`;
@@ -383,8 +388,8 @@
         const end = el('span', 'ck-row-end'); end.append(ok);
         row.append(e.typed ? el('span', 'lx-id', e.ex) : mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
         if (gt) { const tg = mk('div', 'lx-gate' + (gt.off ? '' : ' ok'), gt.t, 'coach', null, 'kind=lift_phase&routine=' + e.routine + '&mode=upper', 'phase-gate'); row.append(tg); }
-        const last0 = lastBefore(e.id || e.ex, date, e.day_key), last = last0 && resetDue(e, date) ? { ...last0, form: true } : last0; const h = gt || e.free ? null : hint(e, last, mode);
-        if (last && last.form && !gt) row.append(el('div', 'lx-resetline', 'Form reset · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
+        const last0 = lastBefore(e.id || e.ex, date, e.day_key), rd = last0 ? resetDue(e, date) : false, last = rd ? { ...last0, form: rd } : last0; const h = gt || e.free ? null : hint(e, last, mode);
+        if (last && last.form && !gt) row.append(el('div', 'lx-resetline', resetWord(last) + ' · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
         if (cl) {
           const ch0 = gt ? null : cleanHint(e, last, mode), ch = ch0 && e.free ? { t: ch0.t, aim: '' } : ch0, hl = mk('div', 'lx-hint', null, e.typed ? null : 'coach', null, e.typed ? null : ew, last ? 'store:lift_log/' + last.date + ' sets, next-step' : 'first-time');
           if (ch) { hl.append(el('span', 'lx-nw', ch.t)); if (ch.aim) hl.append(' · ', el('span', 'lx-nw', 'aim ' + ch.aim)); else if (ch.say) hl.append(' · ', el('span', null, ch.say)); }

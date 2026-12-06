@@ -50,7 +50,10 @@ class LiveData(unittest.TestCase):
             self.assertIn(s["id"], lib, s["ex"])
         short = {b["key"]: b.get("short") for b in lifts.blocks()}
         for r in lifts.rot_doc()["rows"]:
-            self.assertLessEqual(len(r["swaps"]), 2, r["block_key"])
+            # at most 2 main slot swaps plus one finisher lift a block (RULES 4, the athlete, Dec 6, 2026, option A)
+            fin = [s for s in r["swaps"] if lib[s["from"]]["pattern"] == "accessory"]
+            self.assertLessEqual(len(r["swaps"]) - len(fin), 2, r["block_key"])
+            self.assertLessEqual(len(fin), 1, r["block_key"])
             self.assertNotIn(short.get(r["block_key"]), ("Recover", "Taper"), r["block_key"])
             for s in r["swaps"]:
                 self.assertEqual(lib[s["from"]]["pattern"], lib[s["to"]]["pattern"], (r["block_key"], s["ex"]))
@@ -64,9 +67,27 @@ class LiftDays(unittest.TestCase):
         ph = [r for r in rows if r.get("kind") == "lift_phase" and r["start"] >= "2027-02-01"]
         self.assertTrue(ph)
         for p in ph:
+            if p.get("mode") == "light":
+                continue  # a Recover block: familiar lifts, same or lighter, no heavy day (RULES 4, Dec 6, 2026)
             self.assertEqual([(d["key"], d["lo"], d["hi"]) for d in p["days"]], [("heavy", 4, 6), ("moderate", 8, 12)], p["label"])
             self.assertEqual(p["days_ex"], ["1a", "1b", "2a", "2b"])
             self.assertTrue(all(d.get("hint") for d in p["days"]))
+
+    def test_taper_and_recover_blocks_have_lighter_lift_phases(self):
+        """6.208.0 (the athlete, Dec 6, 2026, option A "Planned waves"): each Taper block keeps loads with 1 set on the main
+        lifts, each Recover block from 2027 is mode light with 1 lift a week, and the dates match coach/plan.json."""
+        rows = json.load(open(os.path.join(ROOT, "coach", "strength.json")))["rows"]
+        ph = {(r["start"], r["end"]): r for r in rows if r.get("kind") == "lift_phase"}
+        plan = json.load(open(os.path.join(ROOT, "coach", "plan.json")))
+        blocks = [b for b in plan["rows"] if b.get("kind") == "block" and b["start"] >= "2027-01-01" and b.get("label", "").split(" ")[0] in ("Taper", "Recover")]
+        self.assertTrue(blocks)
+        for b in blocks:
+            p = ph.get((b["start"], b["end"]))
+            self.assertIsNotNone(p, b["key"])
+            if b["label"].startswith("Taper"):
+                self.assertEqual((p.get("sets"), p.get("sets_ex")), (1, ["1a", "1b", "2a", "2b"]), b["key"])
+            else:
+                self.assertEqual((p.get("mode"), p.get("per_week")), ("light", 1), b["key"])
 
 
 if __name__ == "__main__":

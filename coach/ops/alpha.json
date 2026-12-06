@@ -270,6 +270,10 @@
   {
    "id": "phone_bytes",
    "status": "beta"
+  },
+  {
+   "id": "lift_waves",
+   "status": "beta"
   }
  ]
 }
