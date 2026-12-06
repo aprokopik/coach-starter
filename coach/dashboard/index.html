@@ -74,7 +74,10 @@
   <!-- The tab strip is the page's sticky bar (Phase 6, point 1): outside the header, so it stays pinned for the whole page
        while the title above scrolls away. On Fitness and Health the range control docks under it as a second sticky row. -->
   <div class="cx-bar" id="cx-bar">
-    <nav class="cx-tabs" role="tablist" aria-label="Dashboard pages">
+    <!-- data-sw: drawn by a feature switch (alpha.json), so it waits, unseen, until the coach data says which switches are on
+         (6.214.2; the athlete, Dec 6, 2026: "I still see the old 7 tabs durring boot up"). data-sw keeps its place, data-sw="out" takes none.
+         app.js render adds html.sw-known; theme.css holds the rule; harness/swflash.js fails a page where a switch changes what showed. -->
+    <nav class="cx-tabs" role="tablist" aria-label="Dashboard pages" data-sw>
       <button type="button" role="tab" id="tab-today" aria-controls="today" aria-selected="true">Today</button>
       <button type="button" role="tab" id="tab-checkins" aria-controls="checkins" aria-selected="false" tabindex="-1">Check-in</button>
       <button type="button" role="tab" id="tab-week" aria-controls="week" aria-selected="false" tabindex="-1">Week</button>
@@ -280,7 +283,7 @@
         </div>
       </div>
 
-      <article class="ck-tile ck-race" id="t-race" aria-labelledby="t-race-h">
+      <article class="ck-tile ck-race" id="t-race" aria-labelledby="t-race-h" data-sw="out">
         <div class="ck-tile-head">
           <h2 class="ck-eyebrow" id="t-race-h"><svg class="ck-i" aria-hidden="true"><use href="#cx-flag"/></svg>Next race</h2>
         </div>

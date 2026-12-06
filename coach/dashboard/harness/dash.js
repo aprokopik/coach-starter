@@ -69,6 +69,10 @@
       } catch (e) { files[id] = result('error', [], [], { message: String(e && e.message || e) }); console.error('[harness] dataset ' + id + ' failed to parse', e); }
     }
     calcCache = {};
+    // window.__holdData = { coach: 1500 } (an init script): that dataset stays loading for the given ms, then arrives and the
+    // page redraws, as on the phone where the coach data lands after the first draw (6.214.2, three tabs flash RCA)
+    const held = window.__holdData || {};
+    for (const id in held) if (files[id]) { const real = files[id]; files[id] = result('loading', [], []); setTimeout(() => { files[id] = real; calcCache = {}; redraw(); }, held[id]); }
   }
 
   // 6.80.2: the mock acts like the live runtime by default (calcs rerun and a fresh read-only copy on every dash.data call), so

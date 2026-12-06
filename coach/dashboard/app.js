@@ -2816,9 +2816,11 @@
     else if (state.page === 'lifts') { if (window.CX.renderLifts) window.CX.renderLifts(); }
     else if (window.CX.renderRaces) window.CX.renderRaces(); // season.js
     if (window.CX.t3) window.CX.t3.after(); // tabs3.js (alpha three_tabs): the cards this home borrows from other pages
+    if (/^(ok|error)$/.test(ds('coach').status)) document.documentElement.classList.add('sw-known'); // the switches are known: [data-sw] shows (index.html cx-tabs; missing can be before the first data, so the 8 s timer covers it)
     window.CX.rendered = true;
   }
   window.CX.render = render;
+  setTimeout(() => document.documentElement.classList.add('sw-known'), 8000); // coach data stuck loading: show the [data-sw] parts anyway
   // the helpers season.js (loaded next) reads
   window.CX.app = { sizeBar, sessFoot, noTime, hmin, glyphOf, dayRows, statusOf, stBadge, wvWhere, isKey, $, CKC, renderBound, renderPath, renderToday, renderWeek, renderTrends, renderGoals, renderNight, alpha, READY_S, READY_MEAN, ST_NAME, nmBar, badge, show, drawMarker, section, sentences, kvRow, plainEl, speedChart, levelUps, COL, GARMIN_MAX_H, KEY_RULE_FROM, N, P, RACE_TONE, TN, TODAY, adhOf, cardState, dayN, daysTo, dsState, el, f1, fDay, fDow, fMon, fWd, hm, icon, inDays, isoN, autoStage, kind, ladderOf, levelOf, mark, milestoneInfo, mkSpan, monday, neutralChip, nextRace, now, pad2, renderRaceTile, rowsOk, ruleSpan, seasonTile, seriesFor, skillSeries, startDay, SKILL_ICON, spaced, sportGroups, sportIcon, stamp, state, truthy };
   Object.assign(window.CX, { stageInfo, lineChart, legend, inSpan, spanStart, spanName, drawWeight, sportCol, sportTok, sportGroups, seasonTile, blockContext, kind, ck: { icon, badge, neutralChip, mark, ruleSpan, cardState, dsState },
