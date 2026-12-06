@@ -14,6 +14,11 @@ before testing (6 failed runs in a week). Each failure emailed the athlete. This
      No node or no harness packages here: it prints SKIPPED with the reason and does not block;
   3b. when the commits change coach/week.json, every session row keeps its Min, Plan and Max More info texts
      (key_check.size_text_problems, 6.184.1); missing ones stop the push like a red test;
+  3c. a thread's branch (--to a branch, or --check) also runs the live data checks (coach/tests/live) on HEAD and on
+     origin/main; a live check that passes on main and fails on HEAD stops the push like a red test (6.208.1). Why:
+     PR 406 added a 23 character lift name; CI runs the live checks without blocking and this script did not run them,
+     so test_lift_names went red on main after the merge. Checks already red on main are not counted against the branch.
+     Scheduled pushes to main skip it: a live check names a data file to fix and never holds a data commit;
   4. green: push (3 tries, rebasing between them). Red: push to a hold/<UTC time> branch instead, print HELD and exit 2.
      A held push never reaches main and is never a message to the athlete: the nightly fixer (TASK-PROMPT-loop.md step 2)
      finds hold/ branches, fixes the cause and merges it, the same as any red test.
@@ -26,6 +31,7 @@ Exit codes: 0 pushed (or check passed), 1 failed (push or tests on a branch), 2 
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -105,6 +111,40 @@ def run_tests():
                        capture_output=True, text=True)
     tail = (r.stdout + r.stderr).strip().splitlines()[-15:]
     return r.returncode == 0, "\n".join(tail)
+
+
+def live_failures(root):
+    """What the live data checks report in a checkout at root: {(test id, detail line)}. A test already red on main
+    can go red for a new reason (a second long lift name), so lines are compared, not only test ids."""
+    r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", os.path.join("coach", "tests", "live")],
+                       cwd=root, capture_output=True, text=True)
+    out = set()
+    for block in (r.stdout + r.stderr).split("=" * 70)[1:]:
+        lines = block.strip().splitlines()
+        m = re.match(r"(?:FAIL|ERROR): (\S+ \([^)]*\))", lines[0]) if lines else None
+        if not m:
+            continue
+        for ln in lines[1:]:
+            t = ln.strip()
+            if t and not t.startswith(("File ", "Traceback", "---", "Ran ", "FAILED", "OK")) and set(t) != {"^"}:
+                out.add((m.group(1), t))
+    return out
+
+
+def new_live_failures(base="origin/main"):
+    """Live check reports on HEAD that base does not have (3c), as 'test id: detail' lines."""
+    head = live_failures(ROOT)
+    if not head:
+        return []
+    tmp = tempfile.mkdtemp(prefix="livebase-")
+    if git("worktree", "add", "-q", "--detach", tmp, base, check=False).returncode != 0:
+        before = set()  # no base to compare with: every red counts
+    else:
+        try:
+            before = live_failures(tmp)
+        finally:
+            git("worktree", "remove", "--force", tmp, check=False)
+    return sorted(f"{t}: {d}" for t, d in head - before)
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
@@ -190,6 +230,12 @@ def main(argv=None):
             print(f"HELD: tests red, pushed to {hold} for the nightly fixer, main untouched" if pushed
                   else f"FAILED: tests red and the hold push failed too ({err})")
             return 2 if pushed else 1
+    if a.check or not to_main:
+        fresh = new_live_failures(f"origin/{base}")
+        if fresh:
+            print("\n".join(fresh))
+            print("FAILED: live data checks green on main are red here (python -m unittest discover -s coach/tests/live); fix before pushing")
+            return 1
     plan = plan_text_problems(rows)
     if plan:
         print("\n".join(plan))
