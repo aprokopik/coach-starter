@@ -57,7 +57,7 @@ async function sweep(b, page, fail) {
 
 (async () => {
   const page = path.resolve(process.argv[2] || 'index.html'), learn = process.argv.includes('--learn');
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   const ok = await sweep(b, page, false);
   if (learn) { console.log(JSON.stringify(ok.kinds)); await b.close(); return; }
   const expect = JSON.parse(fs.readFileSync(path.join(__dirname, 'savesweep-expect.json'), 'utf8')).kinds;

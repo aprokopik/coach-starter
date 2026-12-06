@@ -8,7 +8,7 @@ const { chromium } = require('./pw'); const path = require('path'); const fs = r
 const LV = { primed: 'good', ready: 'good', ease_off: 'watch', stressed: 'act' }, FILLED = ['primed', 'stressed'];
 const shots = process.argv.indexOf('--shots') > 0 ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 (async () => {
-  const b = await chromium.launch(); const bad = [], ok = [];
+  const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}); const bad = [], ok = [];
   if (shots) fs.mkdirSync(shots, { recursive: true });
   for (const mode of ['light', 'dark']) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: mode, deviceScaleFactor: shots ? 2 : 1 });

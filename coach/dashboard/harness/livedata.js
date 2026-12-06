@@ -2,7 +2,7 @@
 // calcs on every dash.data call, as the live runtime does (window.__liveData; the athlete's Nov 15 phone record: 1,054 calls, 38 s).
 // Usage: node livedata.js <page.html> [more pages]. Exit 1 when the open takes over 1,000 ms or a page error shows.
 const { chromium } = require('playwright');
-(async () => { const b = await chromium.launch();
+(async () => { const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const f of process.argv.slice(2)) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 120)));
     await p.addInitScript(() => { window.__liveData = true; }); // the default since 6.80.2; kept explicit

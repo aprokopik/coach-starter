@@ -1,7 +1,7 @@
 // lvdismiss.js (6.77.2): the level up screen must close on "Thanks, coach" and free the page even when every store call throws
 // (the athlete, Nov 15: on his phone the store failed and the button did nothing). Usage: node lvdismiss.js <page built with --lvx>. Exit 1 on a failure.
 const { chromium } = require('playwright');
-(async () => { const b = await chromium.launch();
+(async () => { const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const mode of ['ok', 'throwing']) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }); const errs = [];
     p.on('pageerror', e => errs.push(e.message.slice(0, 120)));

@@ -6,7 +6,7 @@ const { chromium } = require('./pw'); const path = require('path');
 const SEL = ['.ck-tile-head h2', '.ck-tile-head h3', '.ck-session-title', '.td-kind', '.lx-row .ck-row-t', '.lx-bh h3', '.ft-label', '.ck-h3'].join(',');
 (async () => {
   const file = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, 'index.html'));
-  const b = await chromium.launch(); const bad = [];
+  const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}); const bad = [];
   for (const w of [375, 390]) {
     const p = await b.newPage({ viewport: { width: w, height: 800 } }); await p.goto(file); await p.waitForTimeout(1500);
     for (const t of ['today', 'checkins', 'week', 'lifts', 'trends', 'goals', 'races']) {

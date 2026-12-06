@@ -148,7 +148,7 @@ def new_live_failures(base="origin/main"):
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
-PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "doneempty.js"))
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "doneempty.js"), ("plain", "retrycard.js"))
 
 
 def page_files(rows):

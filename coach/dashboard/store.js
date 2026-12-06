@@ -18,11 +18,16 @@
     if (t && t.id) { pend.add(t.id); if (!mo && window.MutationObserver) { mo = new MutationObserver(again); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } t = document.getElementById(t.id) || t; }
     put(t);
   }, 60);
-  const ok = (k) => { keep((m) => { delete m[k]; }); pend.clear(); document.querySelectorAll('.cx-unsaved').forEach((l) => l.remove()); };
-  const bad = (k, e, t) => { log.push((t ? 'tap ' : 'auto ') + k + ' ' + String((e && (e.code || e.message)) || e).slice(0, 80)); chip(t); };
+  // 6.208.2: a key that failed keeps the card it failed on until it saves. A page's own retry of that key (ask.js tries 3 times
+  // over about 5 s) lands while the athlete may be tapping another card; it used to take that card's tap and put its chip there
+  // (Dec 6, 2026: a Morning answer retried during "Rate how hard it felt" on the workout card, savesweep red)
+  const home = new Map(), same = (a, b) => a === b || !!(a && b && a.id && a.id === b.id); // a redraw makes a new element with the same id
+  const ok = (k) => { home.delete(k); keep((m) => { delete m[k]; }); pend.clear(); document.querySelectorAll('.cx-unsaved').forEach((l) => l.remove()); };
+  const bad = (k, e, t, how) => { log.push((how || (t ? 'tap' : 'auto')) + ' ' + k + ' ' + String((e && (e.code || e.message)) || e).slice(0, 80)); chip(t); };
   async function write(k, body) {
-    const t = now() - at < 3e3 ? tile : null, v = JSON.parse(JSON.stringify(body));
-    try { await raw.doc(k).set(v); ok(k); } catch (e) { keep((m) => { m[k] = { v, t: now() }; }); bad(k, e, t); throw e; }
+    let t = now() - at < 3e3 ? tile : null, how = null; const v = JSON.parse(JSON.stringify(body));
+    if (home.has(k) && !same(home.get(k), t)) { t = home.get(k); how = 'retry'; } // not this tap's save: the chip stays on its own card
+    try { await raw.doc(k).set(v); ok(k); } catch (e) { if (!home.has(k)) home.set(k, t); keep((m) => { m[k] = { v, t: now() }; }); bad(k, e, t, how); throw e; }
   }
   async function resend() {
     let m = {}; keep((x) => { m = x; });

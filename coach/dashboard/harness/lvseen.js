@@ -20,7 +20,7 @@ async function check(b, f, ids, name) {
   console.log(f.split('/').pop(), name, ids.length + ' seen', JSON.stringify(r)); if (r.opened || !r.hiddenNow) process.exitCode = 1;
   await p.close();
 }
-(async () => { const b = await chromium.launch();
+(async () => { const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const f of process.argv.slice(2)) {
     const ids = await learn(b, f);
     if (!ids.length) console.log(f.split('/').pop(), 'learned: no wins in the last 7 days on this data');
