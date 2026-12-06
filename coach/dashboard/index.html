@@ -1,6 +1,6 @@
 <!-- Coach dashboard page: markup only. Styles in style.css, cockpit.css (the Cockpit design system) and charts.css. Scripts, in load order: calc.js (window.CX helpers and the dash.calc definitions),
      cockpit.js (window.CK), charts.js (window.CKC), app.js (tabs, drawing helpers, Today, Week, Fitness and Health; shares its helpers as window.CX.app), season.js (Season tab and the Week race-week card),
-     fresh.js (Get fresh data strip), metrics.js (locked tiles and Add a metric on Fitness), forms.js, lifts.js, records.js, body.js, pillars.js (Health tab), checkins.js (Check-in tab), block.js. Each is a files/<name> document of the dashboard store (each capped at 256 KB).
+     fresh.js (Get fresh data strip), metrics.js (locked tiles and Add a metric on Fitness), forms.js, lifts.js, resttimer.js (the rest timer bar on Lifts), records.js, body.js, pillars.js (Health tab), checkins.js (Check-in tab), block.js. Each is a files/<name> document of the dashboard store (each capped at 256 KB).
      A new feature goes in its own file, loaded after app.js. Files and publishing: coach/dashboard/MAINTAIN.md. -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="cockpit.css">
@@ -799,6 +799,7 @@
 <script src="season.js"></script>
 <script src="forms.js"></script>
 <script src="lifts.js"></script>
+<script src="resttimer.js"></script>
 <script src="records.js"></script>
 <script src="earned.js"></script>
 <script src="body.js"></script>

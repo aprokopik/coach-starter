@@ -366,7 +366,7 @@
       const blk = el('div', 'lx-block' + (cl ? ' lx-cl' : '')); const bh = el('div', 'lx-bh'); const blab = labelTxt(b.label, bshow.length), bnt = noteTxt(b.note, (c) => bcode.has(c)); // marks: a reshaped text names its row, not a field
       if (b.typed) bh.append(el('h3', 'ck-eyebrow', 'Other'), el('span', 'lx-bnote', 'Typed by you'));
       else bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === b.label ? 'label' : null, bw, blab === b.label ? null : 'label, matched to the lifts shown'), mk('span', 'lx-bnote', bnt, 'coach', bnt === b.note ? 'note' : null, bw, bnt === b.note ? null : 'note, clauses about lifts not shown dropped'));
-      blk.append(bh);
+      blk.append(bh); blk.dataset.rest = b.note || ''; // the rest timer reads the note with its codes (resttimer.js)
       // A block whose exercises are all Done folds to one line (the athlete, Nov 2); tapping it shows the slim lines again.
       const bs = el('button', 'lx-bsum'); bs.type = 'button'; bs.dataset.label = b.label; bs.setAttribute('aria-expanded', 'false');
       bs.addEventListener('click', () => { blk.classList.toggle('peek'); bs.setAttribute('aria-expanded', String(blk.classList.contains('peek'))); }); blk.append(bs);

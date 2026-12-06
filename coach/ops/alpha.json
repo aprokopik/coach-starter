@@ -192,6 +192,10 @@
    "status": "alpha"
   },
   {
+   "id": "rest_timer",
+   "status": "alpha"
+  },
+  {
    "id": "obsidian_look",
    "status": "beta"
   },
