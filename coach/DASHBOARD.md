@@ -16,7 +16,7 @@ The page is `coach/dashboard/index.html` and the files it loads, stored as `file
 
 ## The whole page
 
-- **Three tabs (alpha `three_tabs`, 6.198.0).** With the switch on, `tabs3.js` shows three tabs in the bar: Today, Plan (the Week page with the season under it) and Progress (the Season page with a card each for Fitness, Health, Habits and Records). Check-ins open from one line on Today; Lifts, Fitness, Health and Finish line open one tap in with a back button. The rest of this file describes the seven tab page, which is what shows with the switch off. From 6.199.0: one back button goes one level up each tap (a race's Finish line page to the race list, the list to Progress); on Plan the Roadmap sits under the season timeline as the one blocks and races list (the timeline's list fold shows only on keyboard focus); goal tile status lines wrap inside their tile. From 6.201.0 Lift is a filled button in the top line of Today (top right, Today only) and the Lift row under the session card is gone.
+- **Two layouts until release.** the athlete sees the three tab page (alpha `three_tabs`, from 6.198.0): Today, Plan, Progress. Everyone else sees the seven tab page until the feature is released. The section "Three tabs" below says where everything is in the three tab layout and which words to use for it. The sections after it (Today to Season) describe each card, and still name the seven tab page each card was built on; the cards, their ids and their data are the same in both layouts.
 - **Header and tab bar.** The title (`#cx-top`, with the as-of line `#cx-asof`) scrolls away. The seven tabs sit in `div.cx-bar` (`#cx-bar`), the sticky bar for the whole page: it clears the phone notch with `env(safe-area-inset-top)`, its page-well background and hairline run the full width, and app.js keeps its height in `--cx-bar-h`. At 640 px and below the tabs are a sideways-scrolling strip at 14 px with a fade on the right edge, 44 px tall; `keepTabInView()` in app.js scrolls the open tab into view. Tab order: Today, Check-in, Week, Lifts, Fitness, Health, Season (panels `#today`, `#checkins`, `#week`, `#lifts`, `#trends`, `#goals`, `#races`).
 - **Footer.** One line after the last tab panel, inside `#cx`, so every tab shows it: `#cx-foot` reads "Coach 4.0.0 · built Nov 6, 7:45 AM" in `--ck-fg-2` at 13 px (`--ck-t2`) above a hairline. `renderHeader()` in app.js fills it from the `build` row: the version marked `data-source="coach" data-field="version" data-where="kind=build"`, the build time from `built_at_utc` marked `data-derived="formatted"` with a `data-rule`. A build row without `version` (coach.json built before the versioning change) shows "Coach · built ..." with no version span. The version is the package number in `VERSION` at the repo root (`CHANGELOG.md`, `coach/tools/version.py`).
 - **Cockpit.** The page root `#cx` carries `.ck` and every tab section carries `ck ck-page`, so all seven tabs use the Cockpit tokens and parts (MAINTAIN.md). `cockpit.js` is `window.CK`: scroll behaviour under Reduce Motion (`CK.scrollBehavior()`), one-time fills, tabs, disclosure, segmented control, slider, set ticks, and `CK.onModeChange` for the host's own theme toggle. Charts draw through `charts.js` (`window.CKC`) with their frame in `charts.css`, on the same tokens, so they follow the host's toggle too. Phone rules for the older parts live at the end of `style.css` under "Mobile pass"; each tab's rules are a section of style.css headed "<Tab> (Cockpit, Phase 5)" (Today, Week, Fitness, Health, Season, Check-in, Lifts).
@@ -27,6 +27,59 @@ The page is `coach/dashboard/index.html` and the files it loads, stored as `file
 - **Shared time range (Fitness and Health).** One control, 1M / 3M (default) / 1Y / All, a `ck-seg` radio group (`.ft-span`) on each tab (`#f-span`, `#g-span`) with one state (`state.span`) kept per viewer in localStorage `cx-span`. It docks under the tab bar as a second sticky row with a hairline below; its caption is the fieldset legend and shows beside it from 640 px. Every chart on both tabs follows it: marker charts, run pace and bike power, Volume (weeks), Heart rate zones (period and the comparison with the period before; All has no comparison) and the pillar progress charts. `inSpan()`, `spanFrom()` and `spanStart()` in app.js do the filtering; `timeTicks()` labels long ranges by month with the year. A marker with no point in the range says so and names its latest date. All starts at each series' own first point. Heart rate zones go back only to Jun 6, 2026: Garmin returns no 2-minute heart rate for older days, and its per-activity zone times use Garmin's own changing boundaries, so they are not mixed in.
 - **Sport colours.** One palette everywhere: the tile stripes, keys, block meters, sport glyphs and charts read `--ck-bike`, `--ck-run`, `--ck-swim`, `--ck-strength`, `--ck-other` (trail) and `--ck-fg-3` (all sports, hike) through `data-sport` (every value `sportTok()` returns has a `--sp` rule) or `sportCol()` and `COL()` (token names, no hex). Race icons: Adventure reads `--ck-series-7`, Trail `--ck-other`.
 - **Chart labels** on the right edge (tier names, block goal lines, reference lines) are placed most important first and skipped where they would overlap (`labels` in `lineChart`).
+
+## Three tabs (alpha `three_tabs`, `tabs3.js`)
+
+With the switch on, `tabs3.js` moves each card to its new home with its id unchanged and shows three tabs in the bar. Every area has exactly one door. A page that opens one tap in keeps the tab bar and shows one back button that goes one level up and names that level.
+
+**Today** (now), top to bottom:
+1. Lift button, top right of the page's top line (`#t3-lift`, Today only). Opens the lift page; back goes to Today.
+2. Level up moment and the Out of date banner, when there is one.
+3. Readiness (`#t-hero`).
+4. Check-ins due (`#t3-ci`): one line with a count. It opens in place to the Morning check-in, Surveys and Rate a session, each answered there. The card leaves Today when nothing is due, the moment the last one is answered. A red dot sits on the Today tab while a check-in is due.
+5. Race week line (`#w-race`), in the 7 days before a race.
+6. This week (`#t-workout`): the day strip and the picked day's session. Tap a day to see that day.
+7. This week so far (`#w-totals`): four circles (Hours, Key sessions, Effort mix, Strength). A circle opens its panel (`#w-load`); the same circle shuts it.
+8. Next week is ready to confirm (`#t3-nwl`), Friday to Sunday: one line that goes to Plan.
+9. Skills, last 7 days (`#t-progress`), two lines per skill.
+
+**Plan** (ahead), top to bottom:
+1. Week browser with the arrows on top. It opens on next week (Looks good, Change a day, Busy week); forward shows pencilled weeks, back shows this week and past weeks as plan against done.
+2. Season: The season ahead timeline (`#r-tl`), then the Roadmap (`#r-road`), the one list of blocks, milestones and races (a block opens to its aim, key sessions and volume), then the Season race list (`#r-season`) with status; a race opens its plan and kit.
+3. Check-in times (`#ct`).
+
+**Progress** (behind), top to bottom:
+1. Next race (`#r-race`) with the Finish line line (`#t3-fl`). Finish line opens the race list; a race opens its full day. Back goes to Finish line, then to Progress.
+2. Fitness card (`#t3-fit`): the three block goals and Closest to level up. Opens the Fitness page.
+3. Health card (`#t3-hl`): the seven pillars in one row. Opens the Health page, which ends with the Surveys section (done and not due).
+4. Habits (`#t-adh`): opens in place.
+5. Records (`#t3-rec`): Hall of fame, Badges, Season so far, each opens in place.
+
+**Where each seven tab page went**
+
+| Seven tab page | Three tab home |
+|---|---|
+| Today | Today |
+| Check-in | Check-ins due on Today; done surveys at the foot of Health; check-in times at the foot of Plan |
+| Week | Plan (week browser); the totals circles are on Today |
+| Lifts | The Lift button on Today |
+| Fitness | Progress, Fitness card |
+| Health | Progress, Health card |
+| Season | Plan (timeline, Roadmap, race list); Progress (Next race, Finish line, Records) |
+
+**Words for the athlete.** The morning message, the week plan lines shown on their page (`detail`, `say` lines in `coach/week.json`) and any reply that sends them to the page name places by the three tab layout, because that is what the athlete sees:
+
+| Do not write | Write |
+|---|---|
+| on the Lifts tab | from the Lift button on Today |
+| on the Check-in tab, open Check-ins | under Check-ins due on Today |
+| on the Week tab | on Plan |
+| on the Fitness tab | on Progress, under Fitness |
+| on the Health tab | on Progress, under Health |
+| on the Season tab | on Plan (races, blocks) or on Progress (Finish line, records) |
+
+Kit athletes still see seven tabs, so the kit templates and the shared catalog lines keep words that are true in both layouts (name the page, not the tab: "in Lifts", "in Check-ins") until the feature is released. At release the seven tab page and its words are removed in one cleanup (build plan step 3).
+
 
 ## Today
 
