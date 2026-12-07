@@ -15,11 +15,11 @@
     { id: 'key', label: 'Key sessions', counts: 'The session at any size (Min, Plan or Max) or a swap. A key rest day counts when you rest.' },
     { id: 'plan', label: 'Days on plan', done: 'on_plan', n: 'scored', counts: 'Rest, or the session at Min, Plan or Max, against the plan that stood at the end of the day.' },
     { id: 'easy', label: 'Easy days kept easy', done: 'easy_kept', n: 'easy_done', counts: 'Not longer than Max. Average HR at or under 150 running, 135 riding.' },
-    { id: 'lift', label: 'Lifts done', done: 'lifts_done', n: 'lifts_target', n0: 'lifts_planned', counts: 'Any logged lift (watch, Lifts tab, session form or morning tap), planned or not, out of 2 a week, more when the plan has more. Grey: still to do this week.' },
+    { id: 'lift', label: 'Lifts done', done: 'lifts_done', n: 'lifts_target', n0: 'lifts_planned', counts: 'A habit: any day with a lift on record (watch, a saved set on the Lifts tab, session form or morning tap), out of your weekly goal of 2. Green as soon as you save a set. Grey: still to do this week.' },
   ];
   const WHERE = { key: 'key sessions in Week totals', plan: 'days on plan in the Sunday check-in', easy: 'easy days in the Sunday check-in', lift: 'lifts on the Lifts tab' }; // the rows a habits card leaves out
   const KEY_DONE_RULE = 'app.js weekAdh: keys done (done, fallback, swapped, or a key rest day rested) of the week\'s key slots, three from KEY_RULE_FROM';
-  const OUT_RULE = 'coach/tools/outcomes.py: days on plan = rest, fallback, nominal or upper of scored days; easy kept easy = no overrun and avg HR at or under the guardrail; lifts done = days with a lift on record, planned or not, of lifts_target (the profile\'s strength minimum, or the planned lifts when more; 6.36.0)';
+  const OUT_RULE = 'coach/tools/outcomes.py: days on plan = rest, fallback, nominal or upper of scored days; easy kept easy = no overrun and avg HR at or under the guardrail; lifts done = days with a lift on record, planned or not, of lifts_target (the profile\'s strength minimum, the habit; planned lifts never raise it, 6.219.0); this week adds days with a saved set in the store (lifts.js CX.liftDaysLive)';
 
   const TAP = !/[?&]plan=plain\b/.test(location.search); // plain: the no-tap render for the options picture
   // The battery is the picture (role img, its count in the label); the figure it shows sits in a hidden, marked span so the
@@ -38,6 +38,14 @@
   // Short reasons (the athlete, Nov 11: no line runs under the label at 360 px). An easy day names the HR when HR broke it,
   // else "ran long"; the full why stays in the coach row.
   const easyWhy = (why) => { const m = /avg HR (\d+) over (\d+)/.exec(why); return m ? `HR ${m[1]}, target ${m[2]}` : /RPE/.test(why) ? why.replace('rated ', '').replace(/RPE (\d+)/, 'effort $1 of 10') : 'ran long'; };
+  // the week's lift days: the build's, plus days with a set saved on the Lifts tab since (this week only; 6.219.0)
+  function liftDays(row) {
+    const ld = String(row.lifts_days || '').split(';').filter(Boolean);
+    if (!row.partial || typeof CX.liftDaysLive !== 'function') return ld;
+    const end = A().dayN(A().TODAY), st = A().dayN(row.start);
+    const live = CX.liftDaysLive().filter((d) => A().dayN(d) >= st && A().dayN(d) <= end && !ld.includes(d));
+    return [...ld, ...live].sort();
+  }
   function reasons(row, keyWeek) {
     const out = [];
     if (keyWeek && keyWeek.kN) {
@@ -49,12 +57,12 @@
       out.push(['plan', row.scored ? (md.length ? `Off plan ${dows(md)}` : 'All on plan') : 'No days scored']);
       const eb = String(row.easy_broke || '').split(';').filter(Boolean).map((x) => x.split('|'));
       out.push(['easy', !Number(row.easy_done) ? 'None done' : eb.length ? eb.map(([d, t, why]) => `${A().fDow(A().P(d))} ${t}, ${easyWhy(why)}`).join('; ') : 'All kept easy']);
-      const sk = String(row.lifts_skipped || '').split(';').filter(Boolean), ul = String(row.lifts_unlogged || row.lifts_missing || '').split(';').filter(Boolean);
-      // 6.36.0 (the athlete, Nov 14, 2026, option A): every lift counts, out of the week's target; a short week says how many to go
-      const ld = String(row.lifts_days || '').split(';').filter(Boolean), lt = Number(row.lifts_target != null ? row.lifts_target : row.lifts_planned) || 0;
-      const togo = Math.max(0, lt - Number(row.lifts_done || 0));
-      out.push(['lift', [ld.length ? `Done ${dows(ld)}` : 'None yet', sk.length ? `Skipped ${dows(sk)}` : '', ul.length ? `Not logged ${dows(ul)}` : '',
-        togo ? (row.partial ? `${togo} more to reach ${lt}` : `${togo} short of ${lt}`) : ''].filter(Boolean).join('; ')]);
+      // 6.36.0 (the athlete, Nov 14, 2026, option A): every lift counts, out of the week's target; a short week says how many to go.
+      // 6.219.0 (the athlete, Dec 6, 2026: "This is habit builder not lift tracker"): the reason names the days done and the goal only;
+      // a skipped or unlogged planned lift is the check-in's to name. Live days are the ones saved on the Lifts tab since the build.
+      const ld = liftDays(row), lt = Number(row.lifts_target != null ? row.lifts_target : row.lifts_planned) || 0;
+      const togo = Math.max(0, lt - ld.length);
+      out.push(['lift', [ld.length ? `Done ${dows(ld)}` : 'None yet', togo ? (row.partial ? `${togo} more to reach ${lt}` : `${togo} short of ${lt}`) : 'Goal met'].join('; ')]);
     }
     return out;
   }
@@ -94,7 +102,7 @@
           const pend = k && now ? k.ks.filter((x) => !(x.row && ['done', 'fallback', 'swapped'].includes(x.row.status)) && (!x.row || !x.row.date || dayN(x.row.date) >= tN)).length : 0;
           c = cell(k ? k.kDone : 0, n, pend, now, wlab, (e) => { mark(e, 'week_view', null, 'week=' + w, 'key-done'); e.setAttribute('data-rule', KEY_DONE_RULE); return e; });
         } else {
-          const o = outBy[w], a = o ? Number(o[r.done]) || 0 : 0;
+          const o = outBy[w], a = o ? (r.id === 'lift' ? Math.max(Number(o[r.done]) || 0, liftDays(o).length) : Number(o[r.done]) || 0) : 0;
           // lifts: rows before 6.36.0 have no lifts_target, so fall back to lifts_planned; extra lifts get their own segment
           n = o ? Number(o[r.n] != null ? o[r.n] : o[r.n0]) || 0 : 0; if (r.id === 'lift') n = Math.max(n, a);
           // this week's lifts still short of the target are to come (grey), not missed, until the week ends

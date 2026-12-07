@@ -37,6 +37,8 @@ EASY_SPORTS = ("run", "bike", "swim")
 EASY_OVERRUN_PCT = 25
 LIFT_IN_TITLE = re.compile(r"\blifts?\b|strength", re.I)  # as section_response's easy_day_overrun
 
+OPTIONAL = re.compile(r"\s*optional\b", re.I)  # "Optional upper and core (hotel)": a lift on offer, never a planned one
+
 LIFT_MINIMUM = 2  # profile strength_minimum_per_week when it is missing
 PROVENANCE = "Calculated from coach/outcomes.csv (fair scorer), week.json, Garmin activities and the lifts you log"
 
@@ -110,17 +112,24 @@ def lifted_on(dt, data):
     return any(a["discipline"] == "strength" for a in mf.activity_rows(data, mf.d(dt))) or rc.lifts_logged(dt, data)
 
 
-def lifts(start, end, data, minimum=LIFT_MINIMUM):
-    # a lift is planned by a strength row, or inside another row's title ("45 min easy ride + 15 min upper lift", Oct 30)
+def lifts(start, end, data, minimum=LIFT_MINIMUM, through=None):
+    # a lift is planned by a strength row, or inside another row's title ("45 min easy ride + 15 min upper lift", Oct 30);
+    # never by a rest row ("Rest (lift moved to Thu)", Nov 24, 2026) or an Optional row (Dec 1, 2026), which only note a lift
     planned = sorted({row["date"] for row in data["week"] if row.get("kind") == "day" and start <= mf.d(row["date"]) <= end
+                      and row.get("type") != "rest" and not OPTIONAL.match(row.get("title") or "")
                       and (row.get("type") == "strength" or LIFT_IN_TITLE.search(row.get("title") or ""))})
-    # every lift counts, planned or not (6.36.0): Nov 13, 2026's lift lived only in a bike row's notes and never showed
-    days = [mf.iso(start + timedelta(days=i)) for i in range((end - start).days + 1)]
+    # every lift counts, planned or not (6.36.0): Nov 13, 2026's lift lived only in a bike row's notes and never showed.
+    # A lift already on record today counts today (6.219.0, the athlete, Dec 6, 2026: habits need the reward right away);
+    # only a missing one waits for the day to end.
+    last = max(end, through or end)
+    days = [mf.iso(start + timedelta(days=i)) for i in range((last - start).days + 1)]
     done = [dt for dt in days if lifted_on(dt, data)]
     missing = [dt for dt in planned if dt not in done]
     skipped = [dt for dt in missing if rc.lifted_answer(dt, data) == "no"]
-    # a missing lift is "skipped" when the morning tap said so, else "unlogged" (done or not, nothing says)
-    return {"done": len(done), "days": done, "planned": len(planned), "target": max(len(planned), int(minimum or 0)),
+    # a missing lift is "skipped" when the morning tap said so, else "unlogged" (done or not, nothing says).
+    # The target is the habit, the profile's weekly minimum, never the plan's lift rows (6.219.0, the athlete, Dec 6, 2026:
+    # "This is habit builder not lift tracker"): a planned lift moved or skipped is the check-in's to name, not a miss here.
+    return {"done": len(done), "days": done, "planned": len(planned), "target": int(minimum or 0),
             "missing": missing, "skipped": skipped, "unlogged": [dt for dt in missing if dt not in skipped]}
 
 
@@ -132,7 +141,7 @@ def week(start, today, data=None, prof=None):
     end = min(sunday, today - timedelta(days=1))
     dop = days_on_plan(start, end, data, _frozen(data))
     ez = easy_kept(start, end, data, prof)
-    lf = lifts(start, end, data, prof.get("strength_minimum_per_week", LIFT_MINIMUM))
+    lf = lifts(start, end, data, prof.get("strength_minimum_per_week", LIFT_MINIMUM), through=min(sunday, today))
     return {"kind": "outcome_week", "start": mf.iso(start), "end": mf.iso(end), "partial": end < sunday,
             "on_plan": dop["on_plan"], "scored": dop["scored"], "frozen": dop["frozen"], "missed_days": ";".join(dop["missed"]),
             "easy_kept": ez["kept"], "easy_done": ez["done"], "easy_broke": ";".join(f"{b['date']}|{b['type']}|{b['why']}" for b in ez["broke"]),

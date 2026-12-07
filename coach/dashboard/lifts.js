@@ -1091,6 +1091,7 @@
     if (m.day && !m.guest) doc.day = m.day.key; else if (prevDoc && prevDoc.day && m.guest) doc.day = prevDoc.day;
     try {
       await db.doc('lift_log/' + d).set(doc); logs.set(d, doc); draftDrop(d, at); weekDiscs();
+      if (window.CX.renderPlanCard) window.CX.renderPlanCard(); // the habit box goes green the moment the set saves (6.219.0)
       const rateKey = id + '|' + (v.rpe ?? '');
       if (finish || (v.rpe !== null && fsRpe.get(d) !== rateKey)) {
         let prev = null; try { const r = await db.doc('feel_sessions/' + id).get(); prev = r.exists ? r.data() : null; } catch (e) { prev = null; }
@@ -1181,6 +1182,9 @@
     renderProgress(m.base || m);
   }
   window.CX.renderLifts = renderLifts;
+  // Habits to build reads the days with a saved set from here (6.219.0; the athlete, Dec 6, 2026: "Humans unfortunately tend to need
+  // instant gratification in order for the dopamine to be associated with the action"), so a lift counts before any refresh
+  window.CX.liftDaysLive = () => [...logs.values()].filter((x) => x && x.date && x.sets && Object.keys(x.sets).length).map((x) => x.date);
 
   const dIn = $('l-date'); dIn.value = TODAY; dIn.max = TODAY;
   dIn.addEventListener('change', () => { if (!/^\d{4}-\d{2}-\d{2}$/.test(dIn.value)) return; flush(); date = dIn.value; extraSets.clear(); doneSet = new Set(); skipSet = new Set(); builtKey = ''; renderLifts(); });
@@ -1220,6 +1224,7 @@
       try { const q = await db.collection('lift_choice').get(); choices = new Map(q.docs.filter((x) => x.exists).map((x) => [x.id, x.data()])); } catch (e) { choices = new Map(); }
     }
     loaded = true; builtKey = '';
+    if (window.CX.renderPlanCard && window.CX.app) window.CX.renderPlanCard();
     if (window.CX.state && window.CX.state.page === 'lifts') renderLifts();
   })();
 })();
