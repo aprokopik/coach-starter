@@ -290,6 +290,10 @@
   {
    "id": "done_card",
    "status": "alpha"
+  },
+  {
+   "id": "pinned_back",
+   "status": "alpha"
   }
  ]
 }

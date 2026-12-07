@@ -61,10 +61,25 @@ const { chromium } = require('./pw'); const path = require('path');
     if (spill) bad.push(`Progress at ${w}: ${spill} goal tile(s) spill out of their tile`);
   }
   await p.setViewportSize({ width: 390, height: 844 });
+  // pinned back (alpha pinned_back, 6.217.0): on Fitness and Health the one back button sits in the pinned range row, so
+  // after scrolling well down it is still on screen and a tap where it shows goes back to Progress
+  const pinned = await p.evaluate(() => window.CX.app.alpha('pinned_back'));
+  const backPinned = async (pg, why) => {
+    if (!pinned) return;
+    if (!(await p.evaluate((g) => !!document.querySelector(`#${g} > .ft-span > #t3-back`), pg))) bad.push(`${why}: the back button is not in the range row`);
+    if (await p.evaluate(() => document.querySelectorAll('.t3-back').length) !== 1) bad.push(`${why}: more than one back button`);
+    await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const q = document.getElementById('t3-back').getBoundingClientRect(); return { top: q.top, bottom: q.bottom, h: q.height, sy: scrollY }; });
+    if (r.sy < 1000) bad.push(`${why}: the page is too short to test the pin (scrolled ${r.sy})`);
+    if (!(r.top >= 0 && r.bottom <= 844 && r.h >= 44)) bad.push(`${why}: the back button is off screen after scrolling (top ${Math.round(r.top)})`);
+    await p.click('#t3-back'); await p.waitForTimeout(600); if ((await page()) !== 'races') bad.push(`${why}: the pinned back did not reach Progress`);
+  };
   await tap('#t3-fit .t3-card-h'); await need('#trends', 'Fitness'); await need('#t3-back', 'Fitness'); if ((await home()) !== 't3-progress') bad.push('Fitness: the Progress tab is not the picked one');
-  await tap('#t3-back'); await tap('#t3-hl .t3-card-h'); await need('#goals', 'Health');
+  if (pinned) { await backPinned('trends', 'Fitness'); await tap('#t3-hl .t3-card-h'); } else { await tap('#t3-back'); await tap('#t3-hl .t3-card-h'); }
+  await need('#goals', 'Health');
   if (!(await p.evaluate(() => !!document.querySelector('#goals #ci-sv')))) bad.push('Health: no Surveys section');
-  await tap('#t3-back'); if ((await page()) !== 'races') bad.push('back from Health did not reach Progress');
+  if (pinned) await backPinned('goals', 'Health'); else await tap('#t3-back');
+  if ((await page()) !== 'races') bad.push('back from Health did not reach Progress');
   if (await vis('#t3-fl')) {
     await tap('#t3-fl'); await need('#r-p-finish', 'Finish line'); await need('#t3-back', 'Finish line'); await gone('#t3-fit', 'Finish line');
     // one back button: a race page goes back to the race list, the list to Progress

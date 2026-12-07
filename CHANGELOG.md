@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.217.0 (2026-12-07)
+- Dashboard, Feature: pinned_back (Alpha, epic three_tabs). The back button stays on screen on Fitness and Health (the kit maker, Dec 6, 2026: "Give me a persistant back button on fitness and health metrics with the time line selector"). The 1M 3M 1Y All range row was already pinned at the top while those pages scroll, but tabs3.js put the one back button above it at the top of the page, so leaving a long page meant scrolling back up. With the switch on, tabs3.js chrome() moves that same button into the page's range row (`.ft-span`), at its left, so it pins with the range; any later page with a range row gets it too. Still one back button (6.201.0); Lifts and Finish line keep it at the top of the page. Switch off, nothing changes. harness/tabs3.js checks the button is in the range row and still on screen after scrolling Fitness and Health.
+
 ## 6.216.3 (2026-12-07)
 - Tools, Feature: none (speed fix; nothing the kit maker sees changes). Fewer dataset reads on open (the kit maker, Dec 6, 2026: "Do it", after their Dec 7 open records showed about 300 dataset reads per open taking 1.3 to 1.9 s, and 506 reads taking 10.2 s of a 12.4 s open). calc.js keeps a loading or missing answer in its memo too, until the next onData: the harness open went from 205 reads to 48 (127 were Today re-reading coach while it was still loading). In the harness those repeat reads were cheap, so the phone saving is not known yet.
 

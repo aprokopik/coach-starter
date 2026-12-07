@@ -190,7 +190,15 @@
     const pg = A().state.page, home = UP[pg] || 'today';
     for (const h of Object.keys(HOME)) { const t = $('t3-' + h), s = h === home; t.setAttribute('aria-selected', String(s)); t.tabIndex = s ? 0 : -1; }
     const back = $('t3-back'), to = pg === 'races' && fin ? 'progress' : BACK[pg];
-    back.hidden = !to; if (to) { back.replaceChildren(icon('chevron', 'ck-chev'), fin && flUp() ? 'Finish line' : NAME[to]); $(pg).prepend(back); }
+    back.hidden = !to;
+    if (to) {
+      back.replaceChildren(icon('chevron', 'ck-chev'), fin && flUp() ? 'Finish line' : NAME[to]);
+      // the back button rides in the pinned range row on Fitness and Health, so it stays on screen while the page scrolls
+      // (alpha pinned_back, 6.217.0; the athlete, Dec 6, 2026: "persistant back button on fitness and health metrics with the time
+      // line selector"); the same one button moves, never a second one
+      const dock = A().alpha('pinned_back') && $(pg).querySelector(':scope > .ft-span');
+      if (dock) dock.prepend(back); else $(pg).prepend(back);
+    }
     $('t3-lift').hidden = pg !== 'today';
     const rc = $('races'); rc.classList.toggle('t3-fin', fin); rc.classList.toggle('t3-st', fin || !!rec);
     for (const b of document.querySelectorAll('.t3-recbtn')) b.setAttribute('aria-pressed', String(rec === b.dataset.k));

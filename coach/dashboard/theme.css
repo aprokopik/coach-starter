@@ -595,6 +595,8 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .t3 .t3-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer; }
 .t3 .t3-back[hidden] { display: none; }
 .t3 .t3-back .ck-chev { width: 18px; height: 18px; transform: rotate(90deg); }
+/* pinned back (alpha pinned_back): the back button sits at the left of the docked 1M 3M 1Y All row on Fitness and Health */
+.t3 .ft-span > .t3-back { flex: none; margin-left: -4px; }
 .t3 .t3-h { margin: 14px 2px 0; }
 .t3 .t3-title { margin: 6px 2px 4px; font-size: 28px; letter-spacing: -.02em; }
 /* Today: check-ins, lift, this week so far, next week line */
