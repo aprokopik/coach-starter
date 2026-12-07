@@ -12,6 +12,7 @@
 //   errors   6.77.2: uncaught errors and rejected promises; taps: each tap, its delay and target; lvx: level up screen state
 //   data     calls to the datasets (dash.data): count and total ms, and when each dataset first arrived
 //   draws    each data draw (dash.onData handlers): when and how long
+//   parts    6.216.1: ms per named drawing function (below)
 // What happens before the page code starts (the app opening, sign in, the page files arriving) is not seen here.
 (() => {
   const T0 = performance.now(), ms = () => Math.round(performance.now() - T0);
@@ -31,12 +32,33 @@
   window.addEventListener('unhandledrejection', (e) => { if (rec.errors.length < 10) rec.errors.push([ms(), 'promise: ' + String(e.reason && (e.reason.message || e.reason.code) || e.reason).slice(0, 200), '']); });
   // taps: each tap and how long until the page handled it, so a dead button shows
   rec.taps = []; document.addEventListener('click', (e) => { if (rec.taps.length < 20) { const t = e.target && e.target.closest ? e.target.closest('button, a, [role=tab]') : null; rec.taps.push([ms(), Math.round(performance.now() - e.timeStamp), t ? (t.className || t.tagName).toString().slice(0, 40) : 'none']); } }, true);
+  // parts (6.216.1; the athlete, Dec 6, 2026, after the hidden chart skip saved 0.4 s in the harness but nothing on his phone: "Do
+  // that"): ms per named drawing function for the first 10 s, so the phone names what its draw spends. Wrapped at the first
+  // data draw, when every page file has run: the render* and draw* functions on window.CX and CX.app, CX.t3.after and every
+  // chart function on window.CKC. A call through a name a file copied earlier is not seen, and the part of a draw no wrapped
+  // function covers is "page". parts: { name: [total ms, own ms (less the wrapped parts it called), calls] }, the 15 largest.
+  rec.parts = {}; const stack = [];
+  const wrapAll = () => {
+    const wrap = (o, k, nm) => { const f = o && o[k]; if (typeof f !== 'function' || f.__ol) return;
+      const g = function (...a) { if (saved) return f.apply(this, a); const s = performance.now(); stack.push(0); try { return f.apply(this, a); } finally {
+        const d = performance.now() - s, kid = stack.pop(); if (stack.length) stack[stack.length - 1] += d;
+        const p = rec.parts[nm] || (rec.parts[nm] = [0, 0, 0]); p[0] += d; p[1] += d - kid; p[2]++; } };
+      g.__ol = true; try { o[k] = g; } catch (e) { /* frozen */ } };
+    const CX = window.CX || {}, own = /^(render|draw)/;
+    for (const k of Object.keys(CX)) if (own.test(k)) wrap(CX, k, k);
+    if (CX.app) for (const k of Object.keys(CX.app)) if (own.test(k)) wrap(CX.app, k, 'app.' + k);
+    if (CX.t3) wrap(CX.t3, 'after', 't3.after');
+    if (window.CKC) for (const k of Object.keys(window.CKC)) wrap(window.CKC, k, 'chart.' + k);
+  };
+  const parts = () => { const all = Object.entries(rec.parts).map(([k, v]) => [k, Math.round(v[0]), Math.round(v[1]), v[2]]); all.sort((a, b) => b[2] - a[2]);
+    rec.parts = Object.fromEntries(all.slice(0, 15).map(([k, t, o, n]) => [k, [t, o, n]])); };
   // the datasets and each draw
   try {
     const data = dash.data.bind(dash), onData = dash.onData.bind(dash);
     dash.data = (id) => { const s = performance.now(); const r = data(id); rec.dash.calls++; rec.dash.ms += performance.now() - s; return r; };
     dash.onData = (fn) => onData(() => { const s = ms(); try { fn(); } finally { const d = ms() - s; if (rec.draws.length < 60 && d >= 5) rec.draws.push([s, d]); } });
     onData(() => {
+      if (!wrapAll.done) { wrapAll.done = true; try { wrapAll(); } catch (e) { /* timing only */ } }
       for (const id of ['coach', 'recovery', 'activities']) { const d = data(id); if (d && d.status === 'ok' && rec.data[id] === undefined) rec.data[id] = ms(); }
       setTimeout(readyCheck, 0); // after the page's own draw, which registers after this file
     });
@@ -44,7 +66,7 @@
   let saved = false;
   async function save() {
     if (saved) return; saved = true; clearInterval(hb);
-    rec.dash.ms = Math.round(rec.dash.ms); rec.saved_ms = ms(); rec.lvx = (() => { const b = document.getElementById('t-lvup'); return b ? (b.hidden ? 'closed' : 'open') : 'none'; })(); rec.h_now = window.innerHeight; rec.doc_h = document.documentElement.scrollHeight;
+    rec.dash.ms = Math.round(rec.dash.ms); rec.saved_ms = ms(); try { parts(); } catch (e) { rec.parts = {}; } rec.lvx = (() => { const b = document.getElementById('t-lvup'); return b ? (b.hidden ? 'closed' : 'open') : 'none'; })(); rec.h_now = window.innerHeight; rec.doc_h = document.documentElement.scrollHeight;
     try {
       const nav = performance.getEntriesByType('navigation')[0];
       if (nav) rec.page_dom_ms = Math.round(nav.domContentLoadedEventEnd - T0) || null;
