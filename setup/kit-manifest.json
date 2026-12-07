@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.225.0",
+ "version": "6.226.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -68,6 +68,7 @@
   "coach/dashboard/harness/marks.js",
   "coach/dashboard/harness/nexttap.js",
   "coach/dashboard/harness/onerow.js",
+  "coach/dashboard/harness/pacefit.js",
   "coach/dashboard/harness/package.json",
   "coach/dashboard/harness/panelstd.js",
   "coach/dashboard/harness/pickshow.js",
@@ -205,6 +206,7 @@
   "coach/tools/ladders.py",
   "coach/tools/levels.py",
   "coach/tools/lift_extras.py",
+  "coach/tools/lift_pace.py",
   "coach/tools/lifts.py",
   "coach/tools/loop.py",
   "coach/tools/markers.py",

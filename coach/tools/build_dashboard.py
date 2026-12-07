@@ -202,6 +202,8 @@ import lifts  # noqa: E402
 for r in read_json("coach/lift_history.json", {"rows": []}).get("rows", []):
     rows.append({k: v for k, v in r.items() if k != "recent"})
 rows.extend(lifts.proposal_rows())
+import lift_pace  # noqa: E402  (learned minutes a set, the athlete Dec 7, 2026: option A)
+rows.append(lift_pace.row("."))
 lifts.resolve_plans(rows, {r.get("id") for r in read_json("coach/my_routines.json", {"rows": []}).get("rows", [])})  # Use today plans, the exercise list, Made by you
 
 # Time in heart rate zones per activity: Garmin's 2-minute all-day HR samples inside each

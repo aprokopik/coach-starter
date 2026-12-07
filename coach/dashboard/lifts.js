@@ -144,6 +144,10 @@
   const hasLoad = (e) => e.load === 'lb' || e.load === 'lb_added';
   // kg for a metric person (6.108.0): loads stay lb in the data, converted only here
   const alpha = (id) => !!(window.CX.app && window.CX.app.kind('alpha').some((b) => b.id === id));
+  // Minutes a set (alpha lift_pace; the athlete, Dec 7, 2026, option A "Learn your pace"): the median of the last 8 watch-timed lifts,
+  // from coach/tools/lift_pace.py (coach.json row kind lift_pace). Switch off or no row: the hand-set 1.25 a set, 1.75 per side.
+  const pace = () => { const p = alpha('lift_pace') && window.CX.app && window.CX.app.kind('lift_pace')[0], s = p && N(p.min_per_set); return s ? { set: s, side: N(p.per_side) || s * 1.4 } : { set: 1.25, side: 1.75 }; };
+  const perSet = (e) => (e.per_side ? pace().side : pace().set);
   // Clean session (alpha lift_clean; the athlete's option 1 notes on the cleanup page, Nov 16, 2026): one hint line (last time and
   // the aim), column heads carry the range, grey boxes hold last time, one Done per block, skip reasons, Time for more,
   // Easy / Steady / Hard, and a Routines page of tiles in place of the dropdown.
@@ -277,8 +281,8 @@
     const n = document.querySelectorAll(sel)[i]; if (n) n.focus({ preventScroll: true });
   }
   const kindHas = (dp, c) => !dp.kinds || dp.kinds.length < 2 || (dp.kinds[xKind] || dp.kinds[0]).codes.includes(c);
-  // Minus and plus (alpha lift_time; the athlete, Nov 16, 2026, option 1C): the minutes rebuild the session. About 1.25 min a set
-  // (1.75 per side) and 2 to set up. Over time: extras go first (not loaded, not in the busy version), then the busy-version
+  // Minus and plus (alpha lift_time; the athlete, Nov 16, 2026, option 1C): the minutes rebuild the session. About pace() min a set
+  // (learned, see above; 1.25 and 1.75 per side before) and 2 to set up. Over time: extras go first (not loaded, not in the busy version), then the busy-version
   // lifts, then sets drop to 1; with nothing cut, spare time adds a set to main lifts (loaded, both sides).
   // Past the planned minutes (the athlete, Nov 21, 2026: "Ill always want to see +5,+10,+15"): the time beyond the plan goes first
   // to the coach's extra lifts in their order, then one set at a time to those extras (3 at most), so each step adds something the step
@@ -287,7 +291,7 @@
   function fitTime(ex, mins, plan) {
     const over = N(plan) && mins > plan ? mins - plan : 0;
     const main = (e) => !e.extra_time && !e.finisher && /^lb/.test(e.load || '') && !e.per_side, rank = (e) => (e.extra_time ? 3 : e.finisher ? 2 : main(e) ? 0 : e.busy ? 1 : 2); // the width finisher goes before calves and the cable lift (the athlete, Dec 6, 2026)
-    const per = (e) => (e.per_side ? 1.75 : 1.25), cost = (L) => 2 + L.reduce((s, x) => s + x.n * per(x.e), 0);
+    const per = perSet, cost = (L) => 2 + L.reduce((s, x) => s + x.n * per(x.e), 0);
     const xs = ex.filter((e) => e.extra_time); if (over) { ex = ex.filter((e) => !e.extra_time); mins = plan; }
     let L = ex.map((e) => ({ e, n: N(e.sets) || 2 })).sort((a, b) => rank(a.e) - rank(b.e) || a.e.order - b.e.order); const k = L.length;
     while (cost(L) > mins && L.length > 1 && rank(L[L.length - 1].e) > 0) L.pop();
@@ -649,7 +653,7 @@
   // Made for you (the athlete, Nov 16: "i dont see any made for me today alternatives"): today-only versions of the current routine
   // that the page can run at once, since they use its own lifts: the short version, upper body only, legs only.
   function mfyList(m) {
-    const r = m.routine, est = (L) => Math.max(10, Math.round((2 + L.reduce((t, e) => t + (N(e.sets) || 2) * (e.per_side ? 1.75 : 1.25), 0)) / 5) * 5), L = [];
+    const r = m.routine, est = (L) => Math.max(10, Math.round((2 + L.reduce((t, e) => t + (N(e.sets) || 2) * perSet(e), 0)) / 5) * 5), L = [];
     const add = (id, name, ex, why, mins) => { if (ex.length && ex.length < m.ex.length) L.push({ id: 'mfy_' + id, name, ex: ex.map((e) => e.ex), minutes: mins || est(ex), best_for: why, mfy: true }); };
     add('short', 'Short version', m.ex.filter((e) => e.busy), 'The main lifts only, for a short day', N(r.busy_minutes));
     add('upper', 'Upper body', m.ex.filter((e) => !e.legs), 'Leaves your legs fresh for running and riding');
@@ -724,7 +728,7 @@
     ownPick.forEach((id, i) => { const e = m.xlib.get(id) || { name: id }; const li = el('li', null, `${e.name} · ${doseTxt(e)} `); const x = el('button', 'lx-oxbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + e.name);
       x.addEventListener('click', () => { ownPick.splice(i, 1); renderRoutines(m); }); li.append(x); chosen.append(li); });
     w.append(nl, nm, chosen);
-    const L = ownPick.map((id) => m.xlib.get(id)).filter(Boolean), mins = Math.max(10, Math.round((2 + L.reduce((t, e) => t + (N(e.sets) || 2) * (e.per_side ? 1.75 : 1.25), 0)) / 5) * 5);
+    const L = ownPick.map((id) => m.xlib.get(id)).filter(Boolean), mins = Math.max(10, Math.round((2 + L.reduce((t, e) => t + (N(e.sets) || 2) * perSet(e), 0)) / 5) * 5);
     if (L.length) {
       const x = { id: '', name: ownName || 'My routine', minutes: mins, plan_ex: ownPick.map((id, i) => ({ id, block: i < 2 ? '1' : '2' })) };
       const row = el('div', 'lx-racts'), use = el('button', 'ck-btn ck-btn--primary ck-btn--sm', 'Use today'); use.type = 'button';

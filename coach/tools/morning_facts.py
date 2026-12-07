@@ -1750,6 +1750,8 @@ def build(today):
     import steps  # noqa: E402  (morning run steps record, 6.28.0)
     f["steps"] = steps.section(today, ROOT)
     f["bp_week"] = section_bp_week(today)
+    import lift_pace  # noqa: E402  (learned lift minutes a set; size strength rows by it, Dec 7, 2026)
+    f["lift_pace"] = lift_pace.section(today, ROOT)
     import experiments  # noqa: E402  (personal experiments record, roadmap week 3)
     f["experiments"] = experiments.section(today, ROOT)
     f["flags"] = build_flags(f, th)
