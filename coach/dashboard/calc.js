@@ -7,10 +7,29 @@
 // and 506 reads in a 12 s open): a loading or missing answer is kept too, until the next onData. The harness counted 127
 // of 146 coach reads in one open as repeat reads while coach was still loading (Today's rowsOk); the status only changes
 // with new data, and new data always comes with onData, which clears the memo.
+// 6.222.1 (the athlete, Dec 7, 2026: "build it", after his open records showed the calcs rerunning on every draw: week_view 0.2 to
+// 0.5 s, fitness up to 0.6 s, the night calcs 0.25 to 0.4 s, all again on the second draw when only activities arrived):
+// new data now clears only what it can change. Each onData reads the three files once (they go into the memo) and
+// compares their marks (sig, below) with the last draw, with the day; a calc keeps its answer while none of its inputs, followed through
+// other calcs, changed. A dataset that is neither a file nor a calc is read again on every draw, as before.
 (() => {
   try {
-    const raw = dash.data.bind(dash); let memo = new Map();
-    dash.onData(() => { memo = new Map(); });
+    const raw = dash.data.bind(dash), def = dash.calc.bind(dash), FILES = ['coach', 'recovery', 'activities'];
+    const ins = new Map(); let memo = new Map(), last = new Map(), day = '';
+    dash.calc = (id, d) => { ins.set(id, (d && d.inputs) || []); return def(id, d); };
+    // a file's mark: its status, row count, first two rows (coach.json's build row, with built_at_utc, comes first after
+    // words.js drops the words row) and last five (each Garmin pull appends days and activities and stamps the newest day
+    // with last_changed_utc). Reading the whole file into text cost 30 ms a draw in the harness, about as much as it saves.
+    const sig = (r) => { if (!r) return ''; const d = Array.isArray(r.data) ? r.data : [];
+      return [r.status, d.length, JSON.stringify(d.slice(0, 2)), JSON.stringify(d.slice(-5))].join('|'); };
+    dash.onData(() => {
+      const now = new Map(), was = memo, today = new Date().toDateString(), moved = new Set(); memo = new Map();
+      for (const id of FILES) { const r = raw(id); if (r) memo.set(id, r); now.set(id, sig(r)); if (now.get(id) !== last.get(id)) moved.add(id); }
+      const fresh = day === today; last = now; day = today;
+      const dirty = (id, seen = new Set()) => { if (FILES.includes(id)) return moved.has(id); if (!ins.has(id) || seen.has(id)) return true;
+        seen.add(id); return ins.get(id).some((i) => dirty(i, new Set(seen))); };
+      if (fresh) for (const [id, r] of was) if (ins.has(id) && !dirty(id)) memo.set(id, r);
+    });
     dash.data = (id) => { if (memo.has(id)) return memo.get(id); const r = raw(id); if (r) memo.set(id, r); return r; };
   } catch (e) { /* the runtime's dash object is fixed: reads stay direct */ }
 })();
