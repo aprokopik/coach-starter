@@ -298,6 +298,10 @@
   {
    "id": "list_goals",
    "status": "alpha"
+  },
+  {
+   "id": "strength_tile_per_week",
+   "status": "beta"
   }
  ]
 }

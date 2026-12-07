@@ -40,7 +40,7 @@ SPLIT = {"p1": 1, "p5": 1, "p60": 1, "t40k": 3, "t20k": 3, "t90k": 3, "t100k": 3
 # convention or guide with no study behind it. The page colours bands by basis. Default per marker, with per-band overrides by label.
 BASIS = {"vo2": "research", "rhr": "research", "le8": "research", "strength": "research", "sauna": "research", "consistency": "research",
          "5k": "research", "half": "research", "marathon": "research", "swim": "research", "wkg": "research", "ftp": "research", "durability": "research", "traildur": "research", "sleepreg": "coach", "run": "research", "bike": "research",
-         "trail": "coach", "trailgap": "coach", "trailspeed": "coach", "climb": "coach", "climb150": "coach", "climbsteep": "coach", "lifts": "coach", "aerobic": "research", "vo2bike": "research", "vo2run": "research"}
+         "trail": "coach", "trailgap": "coach", "trailspeed": "coach", "climb": "coach", "climb150": "coach", "climbsteep": "coach", "lifts": "research", "aerobic": "research", "vo2bike": "research", "vo2run": "research"}
 BASIS_OVERRIDE = {("consistency", "Better"): "coach", ("consistency", "Best"): "coach", ("consistency", "Watch"): "coach",
                   ("swim", "Cutoff risk"): "race",
                   ("durability", "Low decoupling"): "research", ("durability", "Moderate decoupling"): "research", ("durability", "High decoupling"): "research"}
@@ -68,7 +68,7 @@ ANCHOR = {
     "sauna": "Laukkanen 2015 cut-offs, fixed.",
     "consistency": "Research cut-off (3 days) fixed; the Better and Best tiers are coach guides, fixed.",
     "trail": "Coach guide in hours of the longest run, fixed. The plan line is the block's planned long run and changes only at a block start.",
-    "lifts": "Coach guide in percent against your own baseline, fixed; each lift's baseline is its first 2 logged sessions.",
+    "lifts": "WHO 2020 and Momma 2022 cut-offs, fixed (the same as Strength days on Health).",
     "trailspeed": "Coach guide anchored on a 100K with 3,350 m of climbing inside an 18 h cutoff (about 8:05 per effort km for the whole day, aid stops and fade included), fixed. No population norm exists for trail speed at a set heart rate.",
     "trailgap": "Coach guide anchored on a 100K with an 18 h cutoff (the same anchor as trail speed), fixed. No population norm exists for trail pace at a set heart rate.",
     "climb150": "Coach guide by grade band, fixed, built on mountain running references: 1,000 m/h is the strong-amateur vertical kilometre mark at hard effort, and climb rate peaks around 18 to 25% grade. No population norm exists for climbing at a set heart rate.",
@@ -722,10 +722,23 @@ def sublevel(v, tiers, n=3):
 FOOTING = {"easy": "1 smooth", "moderate": "2 mild", "tough": "3 technical", "hard": "4 rugged", "expert": "5 scramble",
            "smooth": "smooth", "roots": "roots and rocks", "technical": "technical", "mud": "mud or snow"}
 GROUND = {"wet": "wet", "mud": "mud", "snow": "snow or ice"}
-# Strength progression, percent vs your own baseline (coach guide, Nov 1, 2026)
-LIFT_TIERS = [("Below baseline", None, -3, "more than 3% under your baseline: check sleep, food and the deficit"), ("Holding", -3, 3, "within 3%: the goal while in a deficit"),
-              ("Progressing", 3, 10, "3–10% over baseline"), ("Strong progress", 10, None, "10%+ over baseline")]
 SAUNA_TIERS = [("Occasional", None, 2, "under 2 a week (Laukkanen 2015 reference: once a week)"), ("Regular", 2, 4, "2–3 a week: lower cardiovascular mortality than once (Laukkanen 2015)"), ("Frequent", 4, None, "4–7 a week: lowest in that cohort (Laukkanen 2015)")]
+
+
+def lift_progress(per):
+    """Main lift progress for the Strength tile's second line: per = {exercise id: {date: best score}}. Each lift with 3+
+    logged sessions against its own baseline (the best of its first 2), averaged at its latest session; Calculated."""
+    ch = []
+    for s in per.values():
+        ds = sorted(s)
+        if len(ds) >= 3:
+            ch.append((s[ds[-1]] / max(s[d] for d in ds[:2]) - 1) * 100)
+    if not ch:
+        return {"value": None, "n": 0, "line": "log a main lift 3 times to show progress"}
+    v = sum(ch) / len(ch)
+    r = round(v)
+    return {"value": round(v, 1), "n": len(ch), "line": "main lifts holding at baseline" if r == 0 else f"main lifts {r:+d}% vs baseline"}
+
 
 
 def hm(minutes):
@@ -2040,10 +2053,11 @@ def build(today, rows_so_far):
         marker("fitness", 9, "traildur", "Trail durability", "—", "", "Needs a 75+ min trail run with detail", "", td_why, td_how, "Estimated", "dots")
 
     # Strength progression (the athlete, Nov 1, 2026): main lifts' estimated 1-rep max against their own baseline (best of the first
-    # 2 logged sessions), averaged over the lifts; per-lift detail stays on the Lifts tab.
+    # 2 logged sessions), averaged over the lifts. Since Dec 7, 2026 it is the second line of the Strength tile, which leads with
+    # lifts per week (the athlete picked "Fill it with lifts per week"; the tile is written after the strength days below).
     try:
         import lifts as _lifts
-        lib = {e["id"]: e for e in _lifts.library()}
+        lib = _lifts.library()  # id -> row (a list comprehension over it read the ids and emptied this tile until Dec 7)
         log = _lifts.read_log()
         bwp = _lifts.bodyweights()
     except Exception:
@@ -2058,39 +2072,8 @@ def build(today, rows_so_far):
             continue
         s = per.setdefault(r["exercise_id"], {})
         s[r["date"]] = max(sc, s.get(r["date"], 0))
-    log_days = sorted({r["date"] for r in log if r.get("date")})
-    idx = {}
-    for exid, s in per.items():
-        ds = sorted(s)
-        if len(ds) < 3:
-            continue
-        base = max(s[d] for d in ds[:2])
-        for d in ds[2:]:
-            idx.setdefault(d, []).append((s[d] / base - 1) * 100)
-    for d in sorted(idx):
-        pt("lifts", d, round(_mean(idx[d]), 1), f"{len(idx[d])} lift{'s' if len(idx[d]) > 1 else ''} vs baseline")
-    n28 = sum(1 for d in log_days if T - timedelta(days=28) < _d(d) <= T)
-    if idx:
-        d = max(idx); v = _mean(idx[d])
-        movers = sorted(((s[max(s)] / max(s[x] for x in sorted(s)[:2]) - 1) * 100, lib[e]["name"]) for e, s in per.items() if len(s) >= 3)
-        marker("fitness", 10, "lifts", "Strength", f"{v:+.0f}", "% vs baseline",
-               f"{n28} session{'s' if n28 != 1 else ''} in 4 wk · " + (f"best mover {movers[-1][1]} {movers[-1][0]:+.0f}%" if movers else ""),
-               "good" if v >= 3 else "ok" if v >= -3 else "watch",
-               "Main lifts getting stronger protects ankles and calves on trail, holds muscle through a calorie deficit and supports long-term health. This tile reads progression; the Health tab counts strength days.",
-               "Each main lift's best estimated 1-rep max per session (Epley; body-weight work and warm-ups left out) against its own baseline, the best of its first 2 logged sessions; the tile averages the lifts with 3+ sessions. A swapped-in lift starts its own baseline. Calculated.",
-               "Calculated", "line")
-        annot("lifts", "Hold or rise through a calorie deficit; rise when fully fueled", f"{v:+.0f}% vs baseline", LIFT_TIERS, tier_of(v, LIFT_TIERS),
-              "Coach guide: progression against your own baseline, not a population standard. Home dumbbell and kettlebell lifts have no fair norms.")
-    else:
-        # one count of strength sessions on the page (the athlete, Nov 15, 2026: the block goal said 1 of 12 while this tile said 0): the
-        # tile names every strength session in 4 weeks, the same days the block goal and Health count, then how many carry weights
-        sd28 = {r["date"] for r in feel if r.get("discipline") == "strength" and _d(r["date"]) > T - timedelta(days=28)} | \
-               {a["local_start"][:10] for a in acts if "strength" in (a.get("type") or "").lower() and _d(a["local_start"]) > T - timedelta(days=28)}
-        nw = len(log_days)
-        marker("fitness", 10, "lifts", "Strength", "—", "",
-               f"{len(sd28)} strength session{'s' if len(sd28) != 1 else ''} in 4 wk · " + (f"{nw} with weights logged on Lifts · " if nw else "none with weights logged on Lifts yet · ") + ("2 logged set your baseline, the 3rd shows progress" if nw < 3 else "log a main lift 3 times to show progress"),
-               "", "Main lifts getting stronger protects ankles and calves on trail, holds muscle through a calorie deficit and supports long-term health.",
-               "Logged on the Lifts tab. Calculated.", "", "line")
+    lift_days = {r["date"] for r in log if r.get("date")}
+    lift_prog = lift_progress(per)
 
     # ---------------- Health and longevity ----------------
     # VO2max vs age and sex norms (vo2_norms.py: FRIEND 2022 by sex, age band and test mode; the group comes from the profile)
@@ -2275,7 +2258,7 @@ def build(today, rows_so_far):
         if v_:
             pt("le8", we, round(v_[0]), f"{v_[1]} of 8 parts")
     # Strength days per week (last 4 weeks), plus a weekly series for the chart
-    sdays_all = set()
+    sdays_all = {d_ for d_ in lift_days if _d(d_) <= T}
     for r in feel:
         if r.get("discipline") == "strength":
             sdays_all.add(r["date"])
@@ -2286,13 +2269,7 @@ def build(today, rows_so_far):
         wk_ = _mon(T) - timedelta(weeks=i)
         n_ = sum(1 for d_ in sdays_all if wk_ <= _d(d_) < wk_ + timedelta(days=7))
         pt("strength", wk_, n_, "this week so far" if i == 0 else f"week of {wk_.strftime('%b %-d')}")
-    sdays = set()
-    for r in feel:
-        if r.get("discipline") == "strength" and _d(r["date"]) > T - timedelta(days=28):
-            sdays.add(r["date"])
-    for a in acts:
-        if "strength" in (a.get("type") or "").lower() and _d(a["local_start"]) > T - timedelta(days=28):
-            sdays.add(a["local_start"][:10])
+    sdays = {d_ for d_ in sdays_all if _d(d_) > T - timedelta(days=28)}
     spw = len(sdays) / 4
     marker("health", 4, "strength", "Strength days", f"{spw:.1f}", "per week",
            f"last 4 weeks · target 2+", "good" if spw >= 2 else "watch",
@@ -2301,6 +2278,23 @@ def build(today, rows_so_far):
     annot("strength", "2 sessions a week (WHO guideline; your strength routine), 40 to 60 min a week in total",
           f"{spw - 2:+.1f} sessions/week vs 2", STR_TIERS, tier_of(spw, STR_TIERS),
           "WHO 2020 guideline (LO-01) and Momma 2022 meta-analysis (LO-05): 10–17% lower mortality with any strength training, largest gain around 30–60 min/week, no added longevity benefit at higher doses (performance is another matter). Reported.")
+    # Strength tile on Fitness (the athlete, Dec 7, 2026: "Fill it with lifts per week"): the same strength days as Health, as lifts
+    # per week over 4 weeks against the 2 a week goal, with main lift progress as its second line. The chart is the 4-week
+    # average at each week's end, so it reads like the number on the tile.
+    full = []
+    for i in range(HIST_WEEKS, 0, -1):
+        wk_ = _mon(T) - timedelta(weeks=i)
+        full.append((wk_, sum(1 for d_ in sdays_all if wk_ <= _d(d_) < wk_ + timedelta(days=7))))
+    for j, (wk_, _n) in enumerate(full):
+        pt("lifts", wk_, round(_mean([n for _, n in full[max(0, j - 3):j + 1]]), 2), f"4 weeks to the week of {wk_.strftime('%b %-d')}")
+    marker("fitness", 10, "lifts", "Strength", f"{spw:.1f}", "per week",
+           "last 4 weeks · goal 2 · " + lift_prog["line"], "",
+           "Two strength sessions a week is the longevity dose (WHO 2020, Momma 2022), and stronger main lifts protect ankles and calves on trail and hold muscle through a calorie deficit.",
+           "Strength days in the last 4 weeks, divided by 4: lifts logged on Lifts, strength sessions rated on the dashboard or recorded on the watch. "
+           "Second line: each main lift's best estimated 1-rep max per session (Epley; body-weight work and warm-ups left out) against its own baseline, "
+           "the best of its first 2 logged sessions, averaged over the lifts with 3+ sessions. Calculated.", "Calculated", "line")
+    annot("lifts", "2 sessions a week (WHO guideline; your strength routine)", f"{spw - 2:+.1f} sessions/week vs 2", STR_TIERS, tier_of(spw, STR_TIERS),
+          "WHO 2020 guideline (LO-01) and Momma 2022 meta-analysis (LO-05), the same levels as Strength days on Health. Calculated.")
     # Sleep regularity: SD of the sleep midpoint over 28 nights
     allmids = []
     for f in sorted(glob.glob("data/daily/*.json")):
