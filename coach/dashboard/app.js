@@ -2741,9 +2741,11 @@
     const nb = el('p', 'ck-note ft-basis'); nb.append(ruleSpan(`Each column is one hilly run or hike: a dot per grade, ${U.metric() ? 'metres' : 'ft'} per hour at ${ANC().run} bpm. Compare each colour with its own past; steeper ground reads higher at the same effort.`, 'app.js drawClimbRuns: the splits 10 to 15%, 15 to 20% and 20%+ come from trail_effort.SPLITS, each needing 3 min in the run'));
     box.before(nb);
   }
+  const SWP = (k) => k === 'swim' || k === 'swimspeed_c';
   function drawMarker(m, box, lg, note, withWhy, ownKey) { // ownKey: markerDetail draws the block key under the chart (Fitness tab, 6.98.0)
     const allPts = kind('mpt').filter((p) => p.key === m.key && N(p.value) !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
     const pts = inSpan(allPts);
+    if (box.parentNode) box.parentNode.querySelectorAll(':scope > .ft-basis').forEach((x) => x.remove());
     box.querySelectorAll(':scope > .ft-zoom, :scope > .ft-clipnote').forEach((n) => n.remove()); // a chart with its own layout (climb, consistency) must not keep the previous tile's range bar above it
     if (lg) lg.replaceChildren();
     if (note) note.textContent = withWhy ? [m.why, m.how].filter(Boolean).join(' ') : (m.how || '');
@@ -2768,7 +2770,7 @@
     const rows = pts.map((p) => ({ date: p.date, value: N(p.value), raw: N(p.raw), off: N(p.off), extra: p.extra })); // off: a session shown but not scored (durability: hard or uneven days, outdoor rides)
     const hasOff = rows.some((r) => r.off !== null);
     const hasRaw = rows.some((r) => r.raw !== null);
-    const fmt = m.key === 'swim' ? (v) => mss(v / 60) : RT(m.key) ? (v) => rtime(v) : (m.key === 'trailgap' || m.key === 'trailspeed') ? (v) => mss(v) : (v) => f1(v).replace(/\.0$/, '');
+    const fmt = SWP(m.key) ? (v) => mss(v / 60) : RT(m.key) ? (v) => rtime(v) : (m.key === 'trailgap' || m.key === 'trailspeed') ? (v) => mss(v) : (v) => f1(v).replace(/\.0$/, '');
     const hasBlocks = kind('level_block').some((b) => b.key === m.key); const bcm = hasBlocks ? blockContext(m.key, allPts.map((p) => ({ date: p.date, value: N(p.value), extra: p.extra }))) : null; const blockDraw = bcm ? blockDrawFor(bcm, fmt) : [];
     const bxEnd = bcm ? isoN(Math.max(TN + 28, bcm.cur ? dayN(bcm.cur.end) : TN)) : null;
     const ts = tiersOf(m); const vmin = d3.min(rows, (r) => r.value), vmax = d3.max(rows.flatMap((r) => [r.value, r.raw, r.off]).filter((v) => v !== null));
@@ -2787,7 +2789,7 @@
         const bl = el('p', 'ck-note ft-basis'); bl.append(ruleSpan(`Bands: ${basisOf(main).label}${odd.length ? ' · ' + odd.join(' · ') : ''}`, 'app.js drawMarker: each band carries its basis in the marker row tiers (research, race target or coach guide)'));
         box.before(bl);
       } }
-    const dotTag = m.key === 'durability' && hasRaw ? 'each steady session' : hasRaw ? (/^swim/.test(m.key) ? 'each swim' : /^(p1|p5|p20|p60|t\d+(k|mi))$/.test(m.key) ? 'each ride' : 'each run') : m.key === 'durability' ? 'each long session' : m.key === 'traildur' ? 'each long trail run' : m.key === 'swim' ? 'each swim' : null;
+    const dotTag = m.key === 'durability' && hasRaw ? 'each steady session' : hasRaw ? (/^swim/.test(m.key) ? 'each swim' : /^(p1|p5|p20|p60|t\d+(k|mi))$/.test(m.key) ? 'each ride' : 'each run') : m.key === 'durability' ? 'each long session' : m.key === 'traildur' ? 'each long trail run' : SWP(m.key) ? 'each swim' : null;
     // level charts: the series names sit on one key line above the chart, not as floating tags inside it (the athlete, Nov 15:
     // "best 90-day effort" and "each ride" floating among the bands read as clutter)
     const lineTag = m.key === 'durability' && hasRaw ? 'middle of last 3 steady' : hasRaw ? 'best of 90 days' : m.key === 'rhr' ? '28-night average' : dotTag;
@@ -2796,13 +2798,13 @@
       const parts = [m.chart === 'line' && lineTag ? `Line: ${lineTag}` : !hasRaw && dotTag ? `Dots: ${dotTag}` : null, hasRaw && dotTag ? `Dots: ${dotTag}` : null, hasOff ? 'Grey dots: hard, uneven or outdoor, not scored' : null].filter(Boolean);
       if (parts.length) { const kl = el('p', 'ck-note ft-basis ft-key'); kl.textContent = parts.join(' · '); box.before(kl); }
     }
-    const axisL = m.key === 'trailgap' ? (U.metric() ? 'min:s per km' : 'min:s per mile') : m.key === 'trailspeed' ? 'min:s per effort km' : RT(m.key) ? (/^(half|marathon|t40k|t90k|t100k|t100mi)$/.test(m.key) ? 'time, h:mm:ss' : m.key === '10k' ? 'time' : 'time, min:s') : m.key === 'swim' ? 'min:s per 100 yd' : undefined;
-    const lowerBetter = m.key === 'swim' || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed') || m.key === 'durability' || m.key === 'traildur' || m.key === 'rhr' || m.key === 'sleepreg';
+    const axisL = m.key === 'trailgap' ? (U.metric() ? 'min:s per km' : 'min:s per mile') : m.key === 'trailspeed' ? 'min:s per effort km' : RT(m.key) ? (/^(half|marathon|t40k|t90k|t100k|t100mi)$/.test(m.key) ? 'time, h:mm:ss' : m.key === '10k' ? 'time' : 'time, min:s') : SWP(m.key) ? 'min:s per 100 yd' : undefined;
+    const PC = SWP(m.key) || RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed'; const lowerBetter = PC || m.key === 'durability' || m.key === 'traildur' || m.key === 'rhr' || m.key === 'sleepreg';
     lineChart(box, rows, {
-      key: 'marker-' + m.key, h: 190, narrow: ts.length ? { h: 280 } : undefined, today: false, axisLabel: axisL, nice: !lowerBetter || m.key === 'rhr' || m.key === 'sleepreg', main: 0, head: 0, fmt, unit: m.unit || '', words: (m.key === 'swim' || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed')) ? ['slower', 'faster'] : undefined, title: m.chart_title || m.label, window: spanName(), marks: { source: 'coach', field: 'value', where: 'kind=mpt&key=' + m.key, key: 'date' },
-      yFixed: closeR ? ((m.key === 'swim' || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed')) ? [closeR[1], closeR[0]] : closeR) : undefined, clip: !!closeR,
-      yDomain: (m.key === 'swim' || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed')) ? [d3.max([vmax, ...inc]) + (m.key === 'swim' ? 5 : 0.5), d3.min([vmin, ...inc]) - (m.key === 'swim' ? 5 : 0.5)] : undefined,
-      yTicks: (m.key === 'swim' || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed') || closeR) ? (() => { const hi = closeR ? closeR[1] : d3.max([vmax, ...inc]), lo = closeR ? closeR[0] : d3.min([vmin, ...inc]); const span = hi - lo; const step = m.key === 'swim' ? (span > 150 ? 30 : span > 60 ? 20 : span > 24 ? 5 : 2) : (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed') ? (span > 12 ? 4 : span > 8 ? 2 : span > 3 ? 1 : 0.5) : d3.tickStep(lo, hi, 4); return d3.range(Math.ceil(lo / step) * step, hi + 1e-9, step); })() : undefined,
+      key: 'marker-' + m.key, h: 190, narrow: ts.length ? { h: 280 } : undefined, today: false, axisLabel: axisL, nice: !lowerBetter || m.key === 'rhr' || m.key === 'sleepreg', main: 0, head: 0, fmt, unit: m.unit || '', words: PC ? ['slower', 'faster'] : undefined, title: m.chart_title || m.label, window: spanName(), marks: { source: 'coach', field: 'value', where: 'kind=mpt&key=' + m.key, key: 'date' },
+      yFixed: closeR ? (PC ? [closeR[1], closeR[0]] : closeR) : undefined, clip: !!closeR,
+      yDomain: PC ? [d3.max([vmax, ...inc]) + (SWP(m.key) ? 5 : 0.5), d3.min([vmin, ...inc]) - (SWP(m.key) ? 5 : 0.5)] : undefined,
+      yTicks: (SWP(m.key) || (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed') || closeR) ? (() => { const pad = !closeR && SWP(m.key) ? 5 : 0; const hi = closeR ? closeR[1] : d3.max([vmax, ...inc]) + pad, lo = closeR ? closeR[0] : d3.min([vmin, ...inc]) - pad; const span = hi - lo; const step = SWP(m.key) ? (span > 150 ? 30 : span > 60 ? 20 : span > 24 ? 5 : 2) : (RT(m.key) || m.key === 'trailgap' || m.key === 'trailspeed') ? (span > 12 ? 4 : span > 8 ? 2 : span > 3 ? 1 : 0.5) : d3.tickStep(lo, hi, 4); return d3.range(Math.ceil(lo / step) * step, hi + 1e-9, step); })() : undefined,
       yInclude: [...inc, ...(blockDraw.length && zoom !== 'close' ? nearLines : [])], blocks: blockDraw.length ? (ownKey ? blockDraw.map((b) => ({ ...b, goal: undefined })) : blockDraw) : undefined, xDomain: [spanStart(allPts), bxEnd || TODAY], today: !!bxEnd,
       tbands: !ts.length ? undefined : zoom === 'close' ? subBands(m, last, (t) => basisOf(t.basis).tone) : tbands, sublines: zoom === 'close' ? undefined : subEdges(m), yMin: ['strength', 'sauna', 'le8', 'sleepreg', 'wkg'].includes(m.key) ? 0 : undefined,
       hbands: (m.key === 'durability' || m.key === 'traildur') && !ts.length ? [[0, 5]] : undefined,

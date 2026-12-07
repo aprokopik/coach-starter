@@ -875,8 +875,43 @@ def cooper_swim_tiers(g, dist=None, unit="yd", fmt=None):
     return out[::-1]
 
 
+# Swim bests come from the watch's own length list (6.216.2, the athlete, Dec 6, 2026: "My swim distances are captured from the other
+# swims"). Garmin names its fastestSplit_<n> keys by the pool's unit: a pool set to metres gets 100/400/750/1500, a pool set to
+# yards gets 91/457/914/1508 (100, 500, 1,000 and 1,650 yd), so reading fastestSplit_750 found only the Oct 6 swim, recorded
+# with the pool in metres before it was fixed. Counting lengths works for any pool unit. A window whose lengths average under
+# SWIM_GLITCH of that swim's median length is a watch miscount (Nov 12 has 12 to 16 s lengths, a 1:12 100 yd), so it is skipped.
+SWIM_GLITCH = 0.8
+
+
+def swim_lengths(js):
+    """[(active, seconds)] in pool order from an activity file's lap list; rest entries (no stroke) are not active."""
+    return [(bool(l.get("swimStroke")), float(l.get("duration") or 0))
+            for lap in ((js.get("splits") or {}).get("lapDTOs") or []) for l in (lap.get("lengthDTOs") or [])]
+
+
+def best_lengths(lengths, n):
+    """Fastest time over n active lengths in a row (rest between them counted), skipping miscounted windows; None if none."""
+    act = sorted(d for a, d in lengths if a and d > 0)
+    if len(act) < n:
+        return None
+    med, best = act[len(act) // 2], None
+    for s in range(len(lengths)):
+        if not lengths[s][0]:
+            continue
+        t = c = 0
+        for a, d in lengths[s:]:
+            t += d
+            c += a
+            if c == n:
+                break
+        if c == n and t >= SWIM_GLITCH * med * n and (best is None or t < best):
+            best = t
+    return best
+
+
 def swim_bests(acts, metres, lo, hi, root="."):
-    """[(date, minutes)] oldest first and the pool unit ('yd' or 'm'): Garmin's fastest split of this length inside each swim."""
+    """[(date, minutes)] oldest first and the pool unit ('yd' or 'm'): the fastest run of lengths of this distance, in the
+    pool's own unit, inside each pool swim; Garmin's fastestSplit only for a swim with no length list."""
     out, unit = [], "m"
     for a in acts:
         if "swim" not in (a.get("type") or "").lower():
@@ -884,14 +919,24 @@ def swim_bests(acts, metres, lo, hi, root="."):
         p = os.path.join(root, "data", "activities", f"{a['activity_id']}.json")
         if not os.path.exists(p):
             continue
-        sm = json.load(open(p)).get("summary") or {}
-        v = sm.get(f"fastestSplit_{metres}")
+        js = json.load(open(p))
+        sm = js.get("summary") or {}
+        u = sm.get("unitOfPoolLength") or {}
+        if (u.get("unitKey") or "").lower().startswith("yard"):
+            unit = "yd"
+        pool = (sm.get("poolLength") or 0) / (u.get("factor") or 100)  # cm over cm per unit: 2286 / 91.44 = 25 yd
+        lens = swim_lengths(js)
+        if lens and pool > 0:
+            n = metres / round(pool, 2)
+            v = best_lengths(lens, int(round(n))) if abs(n - round(n)) < 1e-6 else None
+        else:
+            v = sm.get(f"fastestSplit_{metres}")
         if not v or not lo * 60 <= v <= hi * 60:
             continue
-        if ((sm.get("unitOfPoolLength") or {}).get("unitKey") or "").lower().startswith("yard"):
-            unit = "yd"
         out.append((a["local_start"][:10], round(v / 60, 3)))
     return sorted(out), unit
+
+
 # Power by duration ranks against a population of riders, not the athlete's own baseline (the athlete, Nov 12, 2026: "based off of some
 # population, not me baseline"): the Allen and Coggan power profile categories, W/kg, lower edge of each category from Fair up
 # (Training and Racing with a Power Meter, as tabled at cyclistshub.com/average-cycling-power, read Nov 12, 2026 through a page
@@ -1422,7 +1467,7 @@ def build(today, rows_so_far):
                     continue
                 # the norms are filed in metres: for a yard pool, the same pace over the yard distance
                 dist_marker("pair", 4, sk, f"Best {sl} {pu}", f"{sl} {pu}", seg, eff, dist_scales("swim", sk, general_tiers=cooper_swim_tiers(NG, metres, pu), elite_rec=("swim", metres if pu == "yd" else metres * YD_PER_M)), "swim",
-                            f"Fastest {sl} {pu} inside any pool swim, from Garmin (lengths counted by the watch).",
+                            f"Fastest {sl} {pu} inside any pool swim, from the lengths the watch counted.",
                             conv=lambda nd, pu=pu: nd if (nd.get("pool_unit") or "m") == pu else dict(nd, breakpoints=[[round(v / YD_PER_M if pu == "yd" else v * YD_PER_M, 3), pc] for v, pc in nd["breakpoints"]]))
                 sp.append(sk)
             if sp:

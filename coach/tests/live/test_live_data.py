@@ -20,6 +20,7 @@ import goal_check  # noqa: E402
 import key_check  # noqa: E402
 import lifts  # noqa: E402
 import race_check  # noqa: E402
+import markers  # noqa: E402
 
 
 class LiveData(unittest.TestCase):
@@ -34,6 +35,25 @@ class LiveData(unittest.TestCase):
     def test_no_lift_on_the_never_list(self):
         # the athlete, Dec 6, 2026: his right elbow does not extend fully, so no barbell deadlifts (profile.json lift_limits)
         self.assertEqual(lifts.limit_clashes(lifts.station_groups()), [])
+
+    def test_every_pool_swim_reaches_the_swim_distances(self):
+        # 6.216.2 (the athlete, Dec 6, 2026: "My swim distances are captured from the other swims"): each pool swim long enough for a
+        # distance has a best at it, whatever unit the pool was set to; a gap means a swim the distance tiles silently dropped
+        import csv
+        acts = [a for a in csv.DictReader(open("data/activities.csv")) if "swim" in (a.get("type") or "").lower()]
+        missing = []
+        for _, sl, dist, lo, hi, _ in markers.SWIM_DIST:
+            have = {d for d, _ in markers.swim_bests(acts, dist, lo, hi)[0]}
+            for a in acts:
+                p = f"data/activities/{a['activity_id']}.json"
+                if not os.path.exists(p):
+                    continue
+                sm = json.load(open(p)).get("summary") or {}
+                u = sm.get("unitOfPoolLength") or {}
+                pool = (sm.get("poolLength") or 0) / (u.get("factor") or 100)
+                if pool and (sm.get("activeLengths") or 0) * pool >= dist * 1.2 and a["local_start"][:10] not in have:
+                    missing.append(f"{a['local_start'][:10]} {sl}")
+        self.assertEqual(missing, [])
 
     def test_week_has_three_key_sessions(self):
         self.assertEqual(key_check.problems(key_check._load("coach/plan.json"), key_check._load("coach/week.json")), [])

@@ -88,6 +88,25 @@ def swims(acts, summ, anchors=None):
     return sorted(out, key=lambda r: r["date"])
 
 
+def chart_rows(rs, today, anchor, key="swimspeed_c"):
+    """Rows for the Swim pace at heart rate panel's chart (6.216.2, the athlete, Dec 6, 2026: "a new swim pace at heart rate showed up
+    with not visible data": the panel had only the list of levels, nothing marked, until two swims count). The same page-only
+    marker as Bike speed (bike_speed.chart_rows, read by metrics.js under alpha panel_standard): one mpt point per counted swim of
+    the last year at its 28-day average (the figure the tile reads), the swim's own scaled pace in extra. No level bands: the swim
+    levels are against your own baseline. [] with no swim. Pure."""
+    yr = [r for r in rs if r["date"] > today - timedelta(days=365)]
+    if not yr:
+        return []
+    out = [{"kind": "marker", "section": "calc", "order": 0, "key": key, "label": f"Swim pace at {anchor} bpm", "value": "", "unit": "/100 yd",
+            "sub": "", "status": "", "why": "", "how": f"Dots: each swim, scaled to {anchor} bpm, as the 28-day average up to it", "ev": "Estimated",
+            "chart": "dots", "better": -1, "tiers": "", "basis": "coach"}]
+    for r in yr:
+        w = [x["sec"] for x in rs if r["date"] - timedelta(days=27) <= x["date"] <= r["date"]]
+        out.append({"kind": "mpt", "key": key, "date": r["date"].isoformat(), "value": round(sum(w) / len(w), 1),
+                    "extra": f"swim {_mss(r['sec'])} /100 yd at {r['hr']:.0f} bpm"})
+    return out
+
+
 SWIM_MAX_LESS = 7  # maximum heart rate in front crawl is about 7 bpm under running (Olstad et al. 2019, Sports 7:235)
 SWIM_POWER_EXP = 2.6  # metabolic power of front crawl grows about as speed^2.6 (energy cost C = 0.67 v^1.61, Capelli et al. 1998, in Zamparo et al. 2020)
 

@@ -346,8 +346,11 @@ def rows(root=".", today=None):
         fig["bikespeed"] = bs
         if alpha.on("panel_standard", os.path.join(root, "coach", "ops", "alpha.json")):
             lift_chart += bike_speed.chart_rows(bs, bs["scale"], today)  # alpha panel_standard: the Bike speed panel's level chart
-    ss = swim_speed.figure(swim_speed.swims(acts, summ, anc), today, anc["swim"])
+    srs = swim_speed.swims(acts, summ, anc)
+    ss = swim_speed.figure(srs, today, anc["swim"])
     if ss:
+        if alpha.on("panel_standard", os.path.join(root, "coach", "ops", "alpha.json")):
+            lift_chart += swim_speed.chart_rows(srs, today, anc["swim"])  # the Swim pace at heart rate panel's chart (6.216.2)
         # wrist heart rate in water is rough: no level from fewer than MIN_SWIMS swims, against any scale
         ss["scale"] = swim_speed.scale(grp, anc["swim"]) if ss["n"] >= swim_speed.MIN_SWIMS else None
         fig["swimspeed"] = ss
