@@ -437,7 +437,7 @@
       const opt = el('label', 'ck-seg-opt'); const inp = el('input', 'ck-vh-input'); inp.type = 'radio'; inp.name = 'mx-lay'; inp.value = v; inp.checked = lay === v;
       inp.addEventListener('change', () => { if (!inp.checked) return; lay = v; try { localStorage.setItem(LAY, v); } catch (e) { /* private window */ } focusNext = '#mx-lay input:checked'; rerender(); }); opt.append(inp, label); bar.append(opt);
     }
-    box.classList.toggle('ft-tiles--list', lay === 'list'); return bar;
+    box.classList.toggle('ft-tiles--list', lay === 'list'); box.classList.toggle('ft-list-goals', lay === 'list' && alpha('list_goals')); return bar; // List cards drawn like the block goals (alpha list_goals, theme.css)
   }
   // this block's focus metrics (the live block brief): a Focus chip on their tile and on their Map row
   function focusKeys() {

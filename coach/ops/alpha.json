@@ -294,6 +294,10 @@
   {
    "id": "pinned_back",
    "status": "alpha"
+  },
+  {
+   "id": "list_goals",
+   "status": "alpha"
   }
  ]
 }

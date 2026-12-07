@@ -682,3 +682,27 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .ck .dc-kv-k { color: var(--ck-fg-3); }
 .ck .dc-kv-v { color: var(--ck-fg); font-variant-numeric: tabular-nums; }
 .ck .dc-card .dc-w { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--ck-s1); color: var(--ck-good); }
+/* Fitness List view looks like the block goals (the athlete, Dec 6, 2026: "I want list view to look like the block goals", then
+   "B but reorg for thinner"): one short row per metric, the level steps along its top edge, a filled number in the sport
+   colour, the name with its qualifier and the level under it, the figure on the right in the sport colour. A tile with
+   readings (Power and Speed) draws its picked reading the same way, its switch on a second row. Small text stays for the
+   opened card. Alpha list_goals: metrics.js adds .ft-list-goals */
+#dash-root .ck .ft-tiles--list.ft-list-goals{gap:8px}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile:not([hidden]){min-height:0;height:auto;display:grid;grid-template-columns:22px minmax(0,1fr) auto;grid-template-rows:auto auto;grid-template-areas:"n h f" "n c f";align-items:center;gap:0 8px;padding:14px 14px 9px}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile > .ck-tile-head{grid-area:1/1/2/3;height:auto;padding:0;align-items:center;min-width:0}
+#dash-root .ck .ft-tiles--list.ft-list-goals .ft-label{font-size:15px;line-height:20px;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:start;white-space:normal;overflow:visible}
+#dash-root .ck .ft-tiles--list.ft-list-goals .ft-label > span:last-child{min-width:0;white-space:normal} /* names never cut: a long one wraps */
+#dash-root .ck .ft-tiles--list.ft-list-goals .ft-subt{display:inline-block;margin:0 0 0 5px;font-size:15px;font-style:normal;font-weight:inherit;color:inherit;line-height:20px;overflow:visible}
+#dash-root .ck .ft-tiles--list.ft-list-goals .ft-rk,#dash-root .ck .ft-tiles--list.ft-list-goals .ft-tile.is-focus .ft-rk{width:22px;min-width:22px;height:22px;margin:0;padding:0;border:0;border-radius:50%;box-shadow:none;background:var(--sp,var(--o-grey));color:var(--o-panel);font-size:12px;font-weight:800}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile:not(.nx) > .ft-fig,#dash-root .ck .ft-tiles--list.ft-list-goals .nx-card.is-on .ft-barname b:last-child{grid-area:f;display:block;justify-self:end;font-size:20px;line-height:22px;font-weight:800;color:var(--sp,var(--ck-fg));white-space:nowrap}
+#dash-root .ck .ft-tiles--list.ft-list-goals :is(.ft-fig,.ft-barname) .ck-unit{font-size:14px;color:inherit}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile > .ft-subl{display:none}
+#dash-root .ck .ft-tiles--list.ft-list-goals :is(.ft-tile,.nx-card.is-on) > :is(.ft-chip,.ft-lvrow){grid-area:c;justify-self:start;margin:3px 0 0;padding:0 7px;font-size:11.5px;line-height:17px}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile > .ft-badge{display:none} /* the level is the one status on a List card; the coaching mark (On track, OK, Watch) stays on Grid and in the opened card (the athlete, Dec 6, 2026: "Yes" to dropping the OK on Durability) */
+#dash-root .ck .ft-tiles--list.ft-list-goals :is(.ft-tile,.nx-card.is-on) > .ft-steps{position:absolute;top:0;bottom:auto;left:0;right:0;width:auto;height:6px;margin:0;grid-column:auto}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx{grid-template-rows:auto auto auto;grid-template-areas:"n h f" "n c f" "t t t"}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .nx-card.is-on{grid-area:1/1/3/4;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;grid-template-areas:"n h f" "n c f";margin:-14px -14px 0;padding:14px 14px 0;min-height:0;position:relative;overflow:hidden;background:none;border-radius:14px 14px 0 0}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .nx-card.is-on .ft-barname{display:contents}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .nx-card.is-on .ft-barname b:first-child{display:none}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .ck-tile-head{position:relative;z-index:1;pointer-events:none}
+#dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile > .ft-tog{position:static;grid-area:t;height:22px;margin-top:6px}
