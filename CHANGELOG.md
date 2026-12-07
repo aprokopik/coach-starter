@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.221.0 (2026-12-07)
+- Tools, Feature: none (a fix to the live checks; nothing on the page changes). The morning run runs the live data checks (coach/tests/live) and says any failing one as a data quality line (`morning_facts.live_check_flags`, from main() only so unit tests stay off live files), and the rule map grade check lists every bad row at once, so a new bad row is a new failure line that safe_push.py holds. Why: the rule map checks were red on main from Dec 1 to Dec 7 with nobody told. CI runs the live checks without blocking, safe_push.py holds a push only for a failure line main does not already show, and the grade check stopped at its first bad row, so each later one hid behind it. Covers every live check, not only the rule map.
+
 ## 6.220.0 (2026-12-07)
 - Tools, Feature: none (safeguards and a fix to the Squat tile). Guards against empty or broken tiles (the kit maker, Dec 7, 2026, after the Strength tile RCA: "When something gets added, how do you ensure and audit that it is sufficient and complete?", then picked All three). The Strength tile failed three ways at once: a coding error, a catch-all handler that hid it, and an Add a metric list that offered it as ready with no data. Covers every metric the list offers and every builder error from here on.
 

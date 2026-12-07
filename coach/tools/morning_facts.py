@@ -1760,6 +1760,27 @@ def build(today):
     return f
 
 
+def live_check_flags(root=None):
+    """The live data checks (coach/tests/live) that fail today, as one data quality line (Dec 7, 2026). CI runs them after
+    every push but only reports, and from Dec 1 to Dec 7 four PRs left the rule map checks red with nobody told; the
+    morning run now says it the day a check goes red. Run from main() only, never from build(), so unit tests stay off
+    live files."""
+    import subprocess
+    root = root or ROOT
+    if not os.path.isdir(os.path.join(root, "coach", "tests", "live")):
+        return []
+    try:
+        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "coach/tests/live"], cwd=root,
+                           capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return [{"rule": "data quality", "text": f"Live data checks could not run ({e}). Say it in the check-in's last line."}]
+    failed = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+) ", r.stderr, re.M)))
+    if r.returncode == 0 or not failed and "OK" in r.stderr[-50:]:
+        return []
+    names = ", ".join(n.replace("test_", "").replace("_", " ") for n in failed) or "see coach/tests/live"
+    return [{"rule": "data quality", "text": f"Live data checks failing: {names}. Say it in the check-in's last line; a thread fixes it (python3 -m unittest discover -s coach/tests/live)."}]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", help="YYYY-MM-DD (default: today in the athlete's timezone)")
@@ -1770,6 +1791,7 @@ def main():
     tz = ZoneInfo(prof.get("timezone", "America/New_York"))
     today = d(args.date) if args.date else datetime.now(tz).date()
     f = build(today)
+    f["flags"] += live_check_flags()
     with open(args.out, "w") as fh:
         json.dump(f, fh, indent=1, ensure_ascii=False, default=str)
         fh.write("\n")
