@@ -11,6 +11,7 @@
 
 Pure functions; catalog.py reads the files.
 """
+import json
 from datetime import date, timedelta
 
 PATTERNS = (("squat", "lift_squat"), ("hinge", "lift_hinge"), ("push", "lift_push"), ("pull", "lift_pull"))
@@ -296,6 +297,9 @@ def slot_pick(cands, g, bw, age, word, today=None):
     return ex, r
 
 
+ALT_FIELDS = ("value", "unit", "level", "stage", "pct", "next", "when", "why", "pctl", "level1", "pctl1", "cmp", "have")
+
+
 def slot_figures(strength_rows, exercises, log_rows, g, bw, age, today=None, pins=None, keeps=None):
     """{tile key: figure} for the four slots. Each row reads the strongest recent set of ANY logged exercise in its pattern
     and plane (slot_pick); with nothing logged, the routine's lift says what to log. pins {tile key: {plane or "main": exercise
@@ -330,6 +334,10 @@ def slot_figures(strength_rows, exercises, log_rows, g, bw, age, today=None, pin
             if len(cands) > 1 or pin:
                 ranked = sorted(((ex, sn.row(ex, ss, g, bw, age, word)) for ex, ss in cands), key=lambda t: -_stage1(t[1]))
                 extra["opts"] = ";".join(f"{ex.get('id')}|{ex.get('name')}|{r.get('level', '')}" for ex, r in ranked)
+                # each logged lift's own figure, so a pick on the tile switches it at once (the athlete, Dec 7, 2026: "Fix now", after
+                # his front squat pick waited for the next coach update); the coach's next build confirms it
+                extra["alts"] = json.dumps({ex.get("id"): {k: r[k] for k in ALT_FIELDS if r.get(k) not in (None, "")} | {"ex": ex.get("name")}
+                                            for ex, r in ranked}, ensure_ascii=False, separators=(",", ":"))
             ex = pick[0] if pick else slot_lift(strength_rows, exercises, pat, plane)
             if not ex:
                 what = f"{word.lower()} {pat}" if plane else pat

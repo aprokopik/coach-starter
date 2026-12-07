@@ -158,6 +158,7 @@
     return f;
   }
   function ladderPanel(m) {
+    if (has(m.s1_ex)) m = pinView(m);
     const sl = strSlot(m); const ev = sl ? liftEveryone(m, sl) : false; // the Everyone coin on a lift past Trained reads the level among everyone
     if (ev) m = { ...m, [sl + '_level']: m[sl + '_level1'], [sl + '_next']: '', ladder_label: String(m.ladder_label || '').replace('people who lift', 'everyone') };
     if (sl && m[sl + '_plane']) m = { ...m, name: `${m.name} · ${m[sl + '_plane']}`, level: m[sl + '_level'] || '', next: m[sl + '_next'] || m[sl + '_why'] || '', fld: { next: m[sl + '_next'] ? sl + '_next' : sl + '_why' } }; // one plane's own level (nested readings)
@@ -165,7 +166,7 @@
     { const h = el('h3', 'ck-h3 mx-lifttitle', m.name); const lx = sl && !has(m[sl + '_none']) && m[sl + '_ex']; // the lift beside the title (the athlete, Dec 2, 2026: "more easily able to identify the lift")
       if (lx) h.append(CX.ck.mark(el('span', 'mx-liftname', lx), 'coach', sl + '_ex', mw(m))); p.append(h); } if (sl) { const lp = liftPinBox(m, sl); if (lp) p.append(lp); } if (sl && has(m[sl + '_cmp'])) p.append(liftCoins(m, sl)); if (m.ladder === 'reps' && m.goal) { const what = el('p', 'ck-note'); what.append(CX.ck.mark(el('span', null, m.what), 'coach', 'what', mw(m))); p.append(what); } // alpha strength_chart (the athlete picked A, Dec 2, 2026): the row's sets on its level bands, the same chart and zoom as Run pace
     // (key_lifts.slot_charts writes a page-only marker <tile>_s<i>, _e for the edges among everyone); the list of levels goes
-    const A0 = CX.app || {}; const smk = !A0.kind ? null : sl ? (alpha('strength_chart') ? A0.kind('marker').find((x) => x.key === `${m.key}_${sl}${ev ? '_e' : ''}`) : null)
+    const A0 = CX.app || {}; const smk = !A0.kind ? null : sl ? (alpha('strength_chart') && !has(m[sl + '_local']) ? A0.kind('marker').find((x) => x.key === `${m.key}_${sl}${ev ? '_e' : ''}`) : null)
       : alpha('panel_standard') ? A0.kind('marker').find((x) => x.key === `${m.key}_c`) || null : null; // every ranked panel draws the level chart, not the list (the athlete, Dec 4, 2026: "this should be a standard"; Bike speed first, catalog.py bike_speed.chart_rows)
     if (smk && A0.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '200px'); box.style.minHeight = '230px'; box.dataset.source = 'coach'; p.append(box, el('p', 'ck-sub', `Bands: ${m.ladder_label || 'levels'}. ${smk.how || ''}.`));
       requestAnimationFrame(() => { if (box.isConnected) { try { A0.drawMarker(smk, box, null, null, false); } catch (e) { box.replaceChildren(el('p', 'ck-note', 'The chart could not draw.')); } } }); }
@@ -195,6 +196,25 @@
     if (!db) { liftPins[id].err = 'Not saved: this view cannot save. Open the dashboard from your Claude app.'; rerender(); return; }
     db.doc('lift_pin/' + id).set({ key: m.key, plane, pin_ex: ex, keep: keep || '', saved_at: at }).catch((e) => { liftPins[id].err = `Not saved (${e && e.code ? e.code : 'error'}). Try again.`; rerender(); });
     rerender();
+  }
+  // A pick shows at once (the athlete, Dec 7, 2026: "Fix now", after his front squat pick waited for the next coach update): the
+  // coach sends each logged lift's own figure as <slot>_alts (key_lifts.ALT_FIELDS), and a saved pick on this device draws
+  // that lift's row until the coach's next build carries the same pick. <slot>_local marks a row drawn this way.
+  const ALT = ['value', 'unit', 'level', 'stage', 'pct', 'next', 'when', 'why', 'pctl', 'level1', 'pctl1', 'cmp', 'have'];
+  function pinView(m) {
+    let out = m;
+    for (let i = 1; i <= (Number(m.s_n) || 1); i++) {
+      const sl = 's' + i; const plane = String(m[sl + '_plane'] || '').toLowerCase() || 'main'; const mine = liftPins[`${m.key}-${plane}`];
+      if (!mine || mine.err || !has(m[sl + '_alts'])) continue;
+      let alts; try { alts = JSON.parse(m[sl + '_alts']); } catch (e) { continue; }
+      const want = mine.pin_ex === 'auto' ? Object.keys(alts)[0] : mine.pin_ex; const a = alts[want];
+      if (!a || want === m[sl + '_id']) continue;
+      out = { ...out, [sl + '_id']: want, [sl + '_ex']: a.ex, [sl + '_pinned']: mine.pin_ex === 'auto' ? '' : 1, [sl + '_local']: 1,
+        [sl + '_stronger']: '', [sl + '_stronger_id']: '', [sl + '_stronger_level']: '' };
+      for (const k of ALT) out[sl + '_' + k] = a[k] === undefined ? '' : a[k];
+      if (i === 1) out = { ...out, level: a.level || '', next: a.next || '' };
+    }
+    return out;
   }
   function liftPinBox(m, sl) {
     const { mark } = CX.ck; const f = (k) => m[`${sl}_${k}`];
@@ -229,6 +249,7 @@
   // alpha strength_levels (the athlete, Nov 16, 2026): Squat, Hinge, Pull and Push slots, each row with its exercise, best set, stage
   // coins, a percentile level and three steps of reps toward the next level (key_lifts.slot_figures, strength_norms.py)
   function strengthTile(m) {
+    m = pinView(m);
     const { mark } = CX.ck; const w = mw(m);
     const b = el('button', 'ck-tile ck-tile-btn ft-tile mx-fig mx-str'); b.type = 'button'; b.dataset.k = m.key; b.id = 'f-' + m.key; b.dataset.sport = CX.sportTok(m.sport);
     b.setAttribute('aria-expanded', String(ui.open === m.key)); b.setAttribute('aria-controls', 'mx-ladder');

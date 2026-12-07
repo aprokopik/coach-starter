@@ -236,6 +236,10 @@
    "status": "alpha"
   },
   {
+   "id": "lift_pick_instant",
+   "status": "beta"
+  },
+  {
    "id": "strength_any_lift",
    "status": "beta"
   },
