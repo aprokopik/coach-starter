@@ -12,7 +12,7 @@
   const DOW = now.getDay(); // 0 Sun … 6 Sat
   const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   const fD = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  let db = null, docs = new Map(), loaded = false, loadErr = '', morningDone = null, morningSaved = false, liftDays = null;
+  let db = null, docs = new Map(), loaded = false, loadErr = '', morningRead = null, morningDoc = null, liftDays = null;
   const ui = {}; // survey id -> {step, open}
   const timers = {};
 
@@ -303,12 +303,14 @@
     const r = rows(); if (!r || !loaded) return [];
     const S = r.filter((x) => x.kind === 'ci_survey'); const Q = r.filter((x) => x.kind === 'ci_q');
     const out = [];
-    // morningSaved: a save on this page (the Today check card or the Check-in tab form) since it opened (6.17.1)
-    if (morningDone === false && !morningSaved) out.push({ id: 'morning', name: 'Morning check-in' });
+    // the morning check-in stays due until all five are answered or its card's Done is tapped (morningFull)
+    if (morningRead !== null && !morningFull()) out.push({ id: 'morning', name: 'Morning check-in' });
+    // a survey stays due until every question is answered or it is finished (Finish, or the Today card's last question);
+    // one saved answer is not done (the athlete, Dec 7, 2026: the check-in "disappeared" after the first answer)
     for (const s of S.sort((a, b) => a.order - b.order)) {
       const per = periodOf(s.id); if (per.next || later(s.id)) continue;
       const d = docs.get(docId(s.id)); const qs = questions(s.id, Q);
-      if (!d || qs.some((q) => !answered(q, d.answers || {}) && !d.saved_at)) out.push({ id: s.id, name: s.name });
+      if (!d || !(qs.every((q) => answered(q, d.answers || {})) || d.finished === true)) out.push({ id: s.id, name: s.name });
     }
     return out;
   }
@@ -327,12 +329,13 @@
     // when that form is folded to its summary (done), brings the summary into view; aria-expanded says whether the form's
     // questions are showing, aria-controls names the card. The cards keep their place and order under the list.
     const row = (ic, name, sub, b, key, ctrl, open, go) => { const li = el('li'); const btn = el('button', 'ck-row ci-drow'); btn.type = 'button'; btn.dataset.ci = key; btn.setAttribute('aria-controls', ctrl); btn.setAttribute('aria-expanded', String(open)); btn.addEventListener('click', go); const main = el('span', 'ck-row-main'); main.append(name); if (sub) main.append(sub); const end = el('span', 'ck-row-end'); end.append(b, icon('chevron', 'ck-chev')); btn.append(icon(ic), main, end); li.append(btn); list.append(li); };
-    // a morning check-in saved today shows Done at any hour, whether it was saved before the page opened or on it
-    // (morningSaved: a save on this page since it opened; dueList() reads it too, 6.17.1)
-    if (morningDone !== null) {
-      const done = morningDone || morningSaved; const late = morningLate(); const b = done ? badge('good', 'Done') : late ? badge('watch', 'Overdue') : badge('unknown', 'Due');
+    // a morning check-in shows Done at any hour once all five are answered or its card's Done is tapped (morningFull);
+    // part answered it stays Due and says how many are in (Dec 7, 2026)
+    if (morningRead !== null) {
+      const done = morningFull(); const late = morningLate(); const b = done ? badge('good', 'Done') : late ? badge('watch', 'Overdue') : badge('unknown', 'Due');
       if (!done && late) b.setAttribute('data-rule', 'forms.js morningView: from 12:00 the morning form folds');
-      const sub = el('span', 'ck-row-s'); if (done) sub.append('Saved for today'); else if (late) sub.append('Not logged this morning'); else sub.append('Before the ', RUN_AT(), ' check-in');
+      const k = morningCount();
+      const sub = el('span', 'ck-row-s'); if (done) sub.append('Saved for today'); else if (k) sub.append(`${k} of 5 answered`); else if (late) sub.append('Not logged this morning'); else sub.append('Before the ', RUN_AT(), ' check-in');
       const fm = $('fm-form'); row('sleep', el('span', 'ck-row-t', 'Morning check-in'), sub, b, 'morning', 't-feel', !!fm && !fm.hidden, openMorning);
     }
     for (const s of S) {
@@ -350,7 +353,7 @@
     const card = $('t-feel'), fm = $('fm-form'), sm = $('fm-summary'); if (!card) return;
     goTo(card);
     if (fm && !fm.hidden) { focusIn(fm.querySelector('input')); return; }
-    if (sm && !sm.hidden) { if (morningDone || morningSaved) { const t = $('fm-sumtext'); t.tabIndex = -1; focusIn(t); } else { $('fm-edit').click(); goTo(card); } }
+    if (sm && !sm.hidden) { if (morningFull()) { const t = $('fm-sumtext'); t.tabIndex = -1; focusIn(t); } else { $('fm-edit').click(); goTo(card); } }
   }
   // a survey row: Done shows the card's summary (its Done badge, date and Review or change); anything else opens the survey
   // at its first unanswered question, as Start or Continue does
@@ -366,7 +369,10 @@
   function refreshDue() { const r = rows(); if (!r || !loaded) return; renderDue(r.filter((x) => x.kind === 'ci_survey').sort((a, b) => a.order - b.order), r.filter((x) => x.kind === 'ci_q')); }
   // every morning save, from either place, clears it from the due list and the Today line at once (6.17.1: the line kept
   // "1 check-in due" until a reload after the Today card saved)
-  window.CX.onMorningSaved = () => { morningSaved = true; refreshDue(); renderStrip(); };
+  // the saved document comes with each call, so the due list reads what is in it, not only that something saved (Dec 7, 2026)
+  window.CX.onMorningSaved = (doc) => { if (doc) morningDoc = doc; refreshDue(); renderStrip(); };
+  const morningFull = () => (window.CX.morningComplete ? window.CX.morningComplete(morningDoc) : !!morningDoc);
+  const morningCount = () => (window.CX.morningCount ? window.CX.morningCount(morningDoc) : 0);
   window.CX.renderCiDue = refreshDue;
   const RUN_AT = () => window.CX.runAt();
 
@@ -445,7 +451,7 @@
       docs = new Map(q.docs.filter((x) => x.exists).map((x) => [x.id, JSON.parse(JSON.stringify(x.data()))]));
       loaded = true;
     } catch (e) { loadErr = 'Could not load your answers. Reopen the page to try again.'; loaded = true; }
-    try { const t = await db.doc('feel_daily/' + TODAY).get(); morningDone = t.exists; } catch (e) { morningDone = null; }
+    try { const t = await db.doc('feel_daily/' + TODAY).get(); if (t.exists && !morningDoc) morningDoc = t.data(); morningRead = true; } catch (e) { morningRead = null; }
     try { const l = await db.collection('lift_log').get(); liftDays = l.docs.filter((x) => x.exists).map((x) => x.id); } catch (e) { liftDays = []; }
     renderTab(); renderStrip(); readyFn();
   })();

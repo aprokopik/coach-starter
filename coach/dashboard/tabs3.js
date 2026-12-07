@@ -152,8 +152,10 @@
     const sv = document.querySelectorAll('#ci-surveys > article.ci-card').length, n = due + un;
     $('t3-ci-t').textContent = n ? 'Check-ins due' : 'Check-ins'; $('t3-ci-n').textContent = n ? String(n) : 'All done';
     $('t3-ci').classList.toggle('is-due', !!n);
-    // the last one due was just answered: the open group shuts, so the card leaves Today at once (the athlete, Dec 5, 2026)
-    if (!n && hadDue && ciOpen) { ciOpen = false; chrome(); }
+    // the last one due was just answered: the open group shuts, so the card leaves Today at once (the athlete, Dec 5, 2026); never
+    // while a question still shows in it (the athlete, Dec 7, 2026: the morning check-in shut after its first answer)
+    const asking = !!$('t3-ci-b').querySelector('#t-qc:not([hidden]) #t-qc-q, [id^="ci-"][id$="-qh"]');
+    if (!n && hadDue && ciOpen && !asking) { ciOpen = false; chrome(); }
     hadDue = !!n;
     $('t3-sv-n').textContent = sv ? `${sv} due` : 'None due'; $('t3-rate-n').textContent = un ? `${un} not rated` : 'All rated';
     $('t3-dot').hidden = !due;

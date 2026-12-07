@@ -45,6 +45,13 @@
     if (goneDay === A().TODAY) return true;
     try { return localStorage.getItem(KEY) === A().TODAY; } catch (e) { return false; } };
   const blank = (v) => v === null || v === undefined || v === '';
+  // When the morning check-in is done (the athlete, Dec 7, 2026: "After selecting the first response, it disappeared"):
+  // all five answered, or Done tapped on this card today. One saved answer is not done: the due list (checkins.js), the
+  // Check-ins group on Today (tabs3.js) and this card after a reload all read these, so a part answered check-in stays asked.
+  const FIVE = ['sleep_q', 'energy', 'legs', 'stress', 'pain'];
+  CX.morningCount = (d) => (d ? FIVE.filter((k) => !blank(d[k])).length : 0);
+  CX.morningFull = (d) => CX.morningCount(d) === FIVE.length;
+  CX.morningComplete = (d) => CX.morningFull(d) || gone();
   const painWord = (p) => { p = Number(p); return p <= 0 ? 'None' : p <= 2 ? 'Twinge' : p <= 4 ? 'Hurts' : 'Stop'; };
   function summary() {
     const out = [];
@@ -78,7 +85,7 @@
     CX.feelToday = feel; if (CX.renderEarly) CX.renderEarly(); // the early read on Readiness (alpha survey_read)
     return queue(() => db.doc('feel_daily/' + A().TODAY).set(feel), () => {
       if (CX.reloadMorning) CX.reloadMorning(); // the Check-in tab form shows the same answers
-      if (CX.onMorningSaved) CX.onMorningSaved(); // the due list and Today's check-ins line drop the morning check-in
+      if (CX.onMorningSaved) CX.onMorningSaved(feel); // the due list and Today's line drop it once all five are in (morningComplete)
     });
   }
 
@@ -143,7 +150,7 @@
       ch.addEventListener('click', () => { open = true; steps = buildSteps(true); at = 0; where = false; paint(true); });
       // Done (the athlete, Nov 11): the finished card leaves Today for the rest of the day; the answers stay on the Check-in tab
       const dn = el('button', 'ck-btn ck-btn--primary', 'Done'); dn.type = 'button';
-      dn.addEventListener('click', () => { gone(true); card.hidden = true; const t = $('t-hero'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } });
+      dn.addEventListener('click', () => { gone(true); if (CX.onMorningSaved) CX.onMorningSaved(feel); card.hidden = true; const t = $('t-hero'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } });
       const bar = el('div', 'qc-end'); bar.append(dn, ch);
       const ns = el('p', 'qc-st'); ns.setAttribute('aria-live', 'polite'); // a save still failing after the last answer shows here too
       body.append(p, bar, ns); syncLine(); if (focus) dn.focus(); return;
@@ -238,6 +245,7 @@
     feel = body;
     const card = A().$('t-qc'); if (!card || card.hidden) return;
     if (at >= steps.length) { paint(false); return; }
+    if (!CX.morningFull(body) && steps.some((x) => FIVE.includes(x.id))) { paint(false); return; } // still part answered: keep asking (Dec 7, 2026)
     const id = steps[at] && steps[at].id, left = buildSteps(false);
     if (!left.length) { card.hidden = true; steps = []; at = 0; return; }
     steps = left; const i = steps.findIndex((x) => x.id === id); at = i >= 0 ? i : 0; where = false; paint(false);
@@ -255,6 +263,7 @@
     const [t, y, tap, log, put] = await Promise.all([get('feel_daily/' + TODAY), get('feel_daily/' + Y), get('lift_tap/' + TODAY), get('lift_log/' + Y), get('seen/morning-card')]);
     CX.feelToday = t; if (CX.renderEarly) CX.renderEarly();
     if (put && put.day === TODAY) goneDay = TODAY;
+    if (gone() && CX.onMorningSaved) CX.onMorningSaved(t); // the due list hears a Done from an earlier open
     if (gone()) return; // Done lasts the day, skipped steps too (qcdone.js)
     feel = t; yest = y && Number(y.scale) === 5 ? y : null;
     const plan = wv.filter((r) => r.kind === 'plan' && r.date === Y && (r.type === 'strength' || LIFT.test(r.title || '')));
@@ -267,7 +276,8 @@
       const t = A().P(TODAY), d1 = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1)), firstSun = 1 + ((7 - d1.getUTCDay()) % 7);
       if (sv && !sv.done && sv.qs.length && t.getUTCDate() >= firstSun) mon = sv;
     }
-    steps = buildSteps(!(feel && feel.saved_at)); at = 0;
+    // part answered in an earlier open: ask again from the first blank question (Dec 7, 2026); all five in: no morning questions
+    steps = buildSteps(!CX.morningFull(feel)); at = Math.max(0, steps.findIndex((x) => !x.id.startsWith('m-') && x.cur() === null));
     // Answered in an earlier open: no card (the athlete, Nov 15, 2026: "Morning check still pops up at the top"); the answers stay on the Check-in tab
     if (!steps.length) return;
     paint(false);

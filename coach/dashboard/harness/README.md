@@ -47,6 +47,7 @@ Tab ids: `today`, `checkins`, `week`, `lifts`, `trends` (Fitness), `goals` (Heal
 - Closest to a new level: `node nexttap.js <index.html>`: taps the Fitness Scorecard's "Closest to a new level" card and checks the tile it opens is on screen with focus; exit 1 when it is not.
 - Range taps hold: `node spanhold.js <index.html>`: with the 5K tile open on Fitness, and on Health, taps 1M, 3M, 1Y and All and checks the open tile (or the block under the range row) stays put, once with the window scrolling and once in an app style box thrown to its top after the tap (the athlete, Nov 19, 2026); exit 1 when anything moves.
 - Morning card Done: `node qcdone.js <index.html>`: taps Done on the finished Morning check-in card with browser storage throwing, then opens again from that store; exit 1 when the card shows again.
+- Part answered check-in: `node qcpartial.js <index.html>`: on the three tab page with only the morning check-in due, the first answer must keep Check-ins open, the card on Energy and the morning check-in in the due count; a reopen with only Sleep saved asks from Energy; all five answered empties the count and shuts the group (the athlete, Dec 7, 2026); exit 1 on a failure.
 - `node contrast.js <page.html>`: a spot probe of a few Today and Week texts on the live host colours (build with `--host live`).
 
 ## Speed
