@@ -245,11 +245,11 @@
   },
   {
    "id": "finish_line",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "fitness_load",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "shared_words",
