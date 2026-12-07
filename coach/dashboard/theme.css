@@ -654,3 +654,24 @@ html:not(.sw-known) [data-sw=out] { display: none; }
 .t3 #r-tl-more:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 .t3 .t3-goal .bk-state { display: flex; align-items: flex-start; gap: 4px; white-space: normal; line-height: 1.25; }
 .t3 .t3-goal .bk-state .ck-i { flex: none; }
+/* donecard.js (alpha done_card, Dec 6 2026): a finished session shows what you did, plan checks, the coach's line and Details */
+.ck .dc-card { display: grid; gap: var(--ck-s1); margin: var(--ck-s1) 0 var(--ck-s3); padding: var(--ck-s2) var(--ck-s3); border: 1px solid var(--ck-line); border-left: 4px solid var(--ck-good); border-radius: var(--ck-r2); background: var(--ck-surface); }
+.ck .td-done.dc-box { display: block; padding: 0; border: 0; background: none; }
+.ck .dc-sum { margin: 0; font-size: var(--ck-t2); font-weight: var(--ck-w-bold); color: var(--ck-fg); font-variant-numeric: tabular-nums; }
+.ck .dc-chks { display: grid; gap: 2px; }
+.ck .dc-chk { display: grid; grid-template-columns: 1.1em 5.2em 1fr; gap: var(--ck-s1); align-items: baseline; font-size: var(--ck-t3); color: var(--ck-fg-2); }
+.ck .dc-chk-i { font-weight: var(--ck-w-bold); color: var(--ck-good); }
+.ck .dc-chk[data-s="warn"] .dc-chk-i { color: var(--ck-watch); }
+.ck .dc-chk-k { color: var(--ck-fg); }
+.ck .dc-coach { margin: 0; padding-top: var(--ck-s1); border-top: 1px solid var(--ck-line); font-size: var(--ck-t3); color: var(--ck-fg); }
+.ck .dc-coach.is-wait span { color: var(--ck-fg-3); }
+.ck .dc-foot { display: flex; align-items: center; gap: var(--ck-s2); min-height: var(--ck-tap); }
+.ck .dc-rated { font-size: var(--ck-t3); color: var(--ck-fg-2); }
+/* Rate stands out (the athlete picked A, Dec 6 2026): a wide filled button in the page's action colour; gold stays for key sessions */
+.ck .dc-foot .td-rate { flex: 1; min-height: var(--ck-tap); padding: 0 var(--ck-s4); background: var(--ck-accent); color: var(--ck-on-accent); font-weight: var(--ck-w-bold); }
+.ck .dc-foot .td-rate:hover { background: var(--ck-accent); filter: brightness(1.08); }
+.ck .dc-det { display: grid; gap: 2px; } .ck .dc-det[hidden] { display: none; }
+.ck .dc-kv { display: grid; grid-template-columns: 6.5em 1fr; gap: var(--ck-s2); font-size: var(--ck-t3); }
+.ck .dc-kv-k { color: var(--ck-fg-3); }
+.ck .dc-kv-v { color: var(--ck-fg); font-variant-numeric: tabular-nums; }
+.ck .dc-card .dc-w { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--ck-s1); color: var(--ck-good); }

@@ -558,8 +558,10 @@
       const multi = usePlan && todays.length > 1 && alpha('day_sessions'), bnd = $('t-bounds'); if (bnd.parentNode !== $('t-presc-b')) { $('t-presc-b').append(bnd); $('t-presc-b').after($('t-presc-s'), $('t-more')); }
       const sized = !pd || pd.type !== 'rest', det = $('t-pdet'); det.replaceChildren(); det.hidden = !usePlan;
       box.hidden = !usePlan; $('t-presc-a').hidden = usePlan; $('t-presc-b').hidden = !sized || multi; $('t-presc-s').hidden = !sized; $('t-purpose').hidden = usePlan || !t.purpose; $('t-rule').hidden = usePlan || !t.choice_rule;
-      state.usePlan = usePlan; state.sized = sized; state.multi = multi;
+      state.usePlan = usePlan; state.sized = sized; state.multi = multi; const DC = SZC.doneCard;
       state.from = mvd ? `Moved ${mvd.type === 'rest' ? 'to' : 'here from'} ${fWdLong(mvd.moved)}` : usePlan || !stale ? '' : `From ${fWd(P(t.date))}'s check-in`;
+      // two-a-days: the last element of each session's block, where its Done line goes (6.211.1)
+      state.sessEnd = new Map();
       if (usePlan) {
         for (const [i, r] of todays.entries()) {
           const w = `kind=day&date=${r.date}&order=${r.order}`;
@@ -567,19 +569,21 @@
           if (!multi) box.append(h);
           else { // two or more: each session its own symbol and sizes, done whenever (the athlete, Nov 16)
             const ic = el('span', 'ck-sport td-sport td-sport-s'); ic.append(sportIcon(glyphOf(r)), el('span', 'ck-vh', String(r.type)));
-            const row = el('div', 'td-sess-row'), tx = el('div', 'td-sess-tx');
+            const row = el('div', 'td-sess-row'), tx = el('div', 'td-sess-tx'); row.dataset.order = String(r.order);
             const lead = !i && N(r.rank) === 0 && todays.length > 1;
             if (lead) tx.append(mark(el('span', 'td-main', 'Main session'), 'coach', null, w, 'session_rank.py rank 0 (coach/engine/session_rank.json)'));
             tx.append(h); row.append(ic, tx); box.append(row);
             // less time (the athlete, Nov 21, 2026: "which one is more important if they have less time"): keep the lead whole, the next one goes to its Min
-            if (lead) {
+            if (lead && !(DC && DC.any(todays))) {
               const nx = todays[1], nw = `kind=day&date=${nx.date}&order=${nx.order}`, fm = N(nx.fallback_minutes);
               const word = { bike: 'ride', run: 'run', swim: 'swim', strength: 'lift' }[String(glyphOf(nx))] || 'other session';
               const lt = el('p', 'td-less'); lt.append(el('b', null, 'Short on time? '), 'Keep this one whole. ');
               lt.append(fm ? mark(el('span', null, `Cut the ${word} to ${hmin(fm)}`), 'coach', null, nw, 'Min of the next session (fallback_minutes)') : `Cut the ${word} short`, truthy(nx.rank_keep) ? '.' : ', or skip it.');
               box.append(lt);
             }
-            if (r.type !== 'rest') { const f = i ? sizeBar(r, w, i) : null; box.append(...(i ? [f, ...sessFoot(r, w, f)] : [bnd, $('t-presc-s'), $('t-more')])); }
+            if (DC && DC.put(box, r, w, i, renderSoon));
+            else if (r.type !== 'rest') { const f = i ? sizeBar(r, w, i) : null; box.append(...(i ? [f, ...sessFoot(r, w, f)] : [bnd, $('t-presc-s'), $('t-more')])); }
+            state.sessEnd.set(String(r.order), box.lastElementChild);
           }
           if ((r.detail || (hasSay(r) && alpha('day_sessions'))) && (!multi || !i)) det.append(alpha('day_sessions') ? noteList(r, w) : plainEl(mark(el('p', 'ck-session-text', r.detail), 'coach', 'detail', w)));
           if (multi && !i && N(r.rank) === 0 && r.rank_why) { const wd = el('span', 'ck-row-more td-notes'); wkKv(wd, 'Why first').append(mark(el('span', null, r.rank_why), 'coach', 'rank_why', w)); det.append(wd); }
@@ -613,20 +617,35 @@
     state.keyN = keyToday.length ? (N(keyToday[0].pillar) !== null ? `Key ${N(keyToday[0].pillar)} of 3` : 'Key session') : '';
     renderPath();
     const doneBox = $('t-done'); doneBox.replaceChildren();
-    const doneToday = (rowsOk('week_view') || []).filter((r) => r.date === TODAY && r.done_text);
-    doneBox.hidden = !doneToday.length;
-    if (doneToday.length) {
-      const dw = el('span', 'ck-notice-w'); dw.append(icon('check'), 'Done today'); doneBox.append(dw);
-      for (const r of doneToday) {
-        const fl = String(r.flags || '');
-        const hmm = (x) => { x = Math.round(Number(x)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; }; // plain reading (6.47.0): the size control's own h:mm
-        const note = fl.includes('over') ? ` · longer than Max (${hmm(r.upper_minutes)})` : fl.includes('short') ? ' · under the plan' : r.status === 'fallback' ? ' · the Min size, which counts' : r.status === 'swapped' ? ' · a different discipline than planned' : '';
-        doneBox.append(mark(el('span', null, r.done_text + note), 'week_view', null, `date=${r.date}&kind=${r.kind}&order=${r.order}`, 'done'));
-      }
-      const ids = doneToday.flatMap((r) => String(r.done_ids || '').split(';').filter(Boolean));
-      const rated = ids.map((id) => (window.CX.live && window.CX.live.get(id)) || null).find(Boolean) || doneToday.find((r) => r.rpe !== null && r.rpe !== undefined);
-      if (rated) doneBox.append(mark(el('span', 'ck-sub', `You rated it ${rated.rpe} of 10 for effort.`), 'week_view', null, null, 'rpe'));
-      else { const go = el('button', 'ck-btn ck-btn--quiet td-rate', 'Rate how hard it felt'); go.type = 'button'; go.addEventListener('click', () => { show('checkins', true); const f = $('t-session'); if (f) { f.scrollIntoView({ block: 'start' }); const h = $('t-session-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }); const p = el('span', 'ck-sub', 'The coach uses your effort rating to set the next days. '); doneBox.append(p, go); }
+    let doneToday = (rowsOk('week_view') || []).filter((r) => r.date === TODAY && r.done_text);
+    if (SZC.doneCard) doneToday = SZC.doneCard.slot(doneBox, doneToday, renderSoon);
+    // plain reading (6.47.0): the size control's own h:mm
+    const hmm = (x) => { x = Math.round(Number(x)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+    const doneLine = (r) => { const fl = String(r.flags || '');
+      const note = fl.includes('over') ? ` · longer than Max (${hmm(r.upper_minutes)})` : fl.includes('short') ? ' · under the plan' : r.status === 'fallback' ? ' · the Min size, which counts' : r.status === 'swapped' ? ' · a different discipline than planned' : '';
+      return mark(el('span', null, r.done_text + note), 'week_view', null, `date=${r.date}&kind=${r.kind}&order=${r.order}`, 'done'); };
+    // the effort rating of these sessions, or the button that opens the form on the first one
+    const rateBit = (rows, host) => {
+      const ids = rows.flatMap((r) => String(r.done_ids || '').split(';').filter(Boolean));
+      const rated = ids.map((id) => (window.CX.live && window.CX.live.get(id)) || null).find(Boolean) || rows.find((r) => r.rpe !== null && r.rpe !== undefined);
+      if (rated) { host.append(mark(el('span', 'ck-sub', `You rated it ${rated.rpe} of 10 for effort.`), 'week_view', null, null, 'rpe')); return; }
+      const go = el('button', 'ck-btn ck-btn--quiet td-rate', 'Rate how hard it felt'); go.type = 'button'; go.addEventListener('click', () => window.CX.openRate(ids[0])); // forms.js
+      host.append(el('span', 'ck-sub', 'The coach uses your effort rating to set the next days. '), go);
+    };
+    // two-a-days (the athlete, Dec 6, 2026: "I would also like to see the done rate my activity directly under the activity"): each
+    // session's Done line and Rate sit right under that session, matched by its plan order; anything else stays in the shared box
+    const own = state.multi ? doneToday.filter((r) => state.sessEnd.has(String(r.order))) : [];
+    for (const r of own) {
+      const n = el('div', 'ck-notice td-done td-done-s'); n.dataset.s = 'good'; n.dataset.source = 'week_view'; n.dataset.order = String(r.order);
+      const dw = el('span', 'ck-notice-w'); dw.append(icon('check'), 'Done'); n.append(dw, doneLine(r)); rateBit([r], n);
+      state.sessEnd.get(String(r.order)).after(n);
+    }
+    const rest = doneToday.filter((r) => !own.includes(r));
+    doneBox.hidden = !rest.length && !doneBox.children.length;
+    if (rest.length) {
+      const dw = el('span', 'ck-notice-w'); dw.append(icon('check'), own.length ? 'Also done today' : 'Done today'); doneBox.append(dw);
+      for (const r of rest) doneBox.append(doneLine(r));
+      rateBit(rest, doneBox);
     }
     const chips = $('t-chips'); chips.replaceChildren();
     const b = blockAt(TODAY);

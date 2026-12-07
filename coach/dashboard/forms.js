@@ -135,6 +135,29 @@
     } catch (e) { status('fm-status', 'Could not load your answers.', 'err'); }
   }
 
+  // Rate how hard it felt (6.211.1): open the Rate a session form wherever the layout keeps it, on the tapped session, then bring it on screen.
+  // On the three tab page the form sits on Today inside the shut Check-ins group and a shut "Rate a session" fold, so the
+  // old tap scrolled to a hidden card and the page only jumped (the athlete, Dec 6, 2026: "it just jumps up a little bit and does
+  // not give me the ability to rate the lift"). harness/ratetap.js checks it on both layouts. It lives here with the form it opens (app.js was at the store cap).
+  function openRate(id) {
+    window.CX.show('checkins', true);
+    const f = document.getElementById('t-session'); if (!f) return;
+    // the session the tap came from, when the form lists it (two-a-days: each Rate opens its own)
+    const sel = document.getElementById('fs-act');
+    if (typeof id === 'string' && sel && sel.value !== id && [...sel.options].some((o) => o.value === id)) { sel.value = id; sel.dispatchEvent(new Event('change')); }
+    for (let d = f.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    // the fold with its "Rate a session" title, where there is one; the title lands below a sticky bar (the date line)
+    const to = f.closest('details') || f;
+    const cover = () => {
+      for (let e = document.elementFromPoint(innerWidth / 2, 1); e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'sticky' || p === 'fixed') return e.getBoundingClientRect().bottom; }
+      return 0; };
+    const land = () => { to.scrollIntoView({ block: 'start' }); const c = cover(), t = to.getBoundingClientRect().top; if (t < c + 8) window.scrollBy(0, t - c - 8); const h = to === f ? document.getElementById('t-session-h') : to.querySelector('summary');
+      if (h) { if (to === f) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
+    // again after the redraw settles (the three tab page redraws Today after the tap, and the cards above the form change height)
+    land(); requestAnimationFrame(() => setTimeout(land, 0)); setTimeout(land, 350);
+  }
+  window.CX.openRate = openRate;
+
   // ---------- session ----------
   const sForm = $('fs-form'); const sel = $('fs-act');
   let acts = [], logged = new Map(), sTimer = null, sSaving = Promise.resolve(), sEditing = false;

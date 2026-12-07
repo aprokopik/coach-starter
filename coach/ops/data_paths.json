@@ -105,7 +105,8 @@
     "coach/CURRENT-STATE.md (when something changed)",
     "coach/BACKLOG.md",
     "coach/races.json (race plan or status)",
-    "coach/week_reviews.csv (week_review.py ingest, done, told)"
+    "coach/week_reviews.csv (week_review.py ingest, done, told)",
+    "coach/session_notes.csv (Send 8a, alpha done_card)"
    ],
    "cadence": "daily",
    "evidence": {
@@ -185,7 +186,8 @@
     "coach/refresh.json",
     "coach/dashboard/coach.json",
     "coach/vo2max.csv",
-    "coach/week_reviews.csv (week_review.py ingest, done)"
+    "coach/week_reviews.csv (week_review.py ingest, done)",
+    "coach/session_notes.csv (step 3a, alpha done_card)"
    ],
    "cadence": "every 2 hours 9:41 AM to 9:41 PM ET, and the 7:45 run",
    "evidence": {

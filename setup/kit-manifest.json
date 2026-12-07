@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.214.3",
+ "version": "6.215.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -42,6 +42,7 @@
   "coach/dashboard/cockpit.css",
   "coach/dashboard/cockpit.js",
   "coach/dashboard/daypick.js",
+  "coach/dashboard/donecard.js",
   "coach/dashboard/earned.js",
   "coach/dashboard/finishline.js",
   "coach/dashboard/fitload.js",
@@ -72,6 +73,7 @@
   "coach/dashboard/harness/pw.js",
   "coach/dashboard/harness/qcdone.js",
   "coach/dashboard/harness/racetap.js",
+  "coach/dashboard/harness/ratetap.js",
   "coach/dashboard/harness/readyword.js",
   "coach/dashboard/harness/render.js",
   "coach/dashboard/harness/resttimer.js",
@@ -216,6 +218,7 @@
   "coach/tools/ride_dist.py",
   "coach/tools/safe_push.py",
   "coach/tools/segments.py",
+  "coach/tools/session_notes.py",
   "coach/tools/session_rank.py",
   "coach/tools/setup_answers.py",
   "coach/tools/size_budget.py",

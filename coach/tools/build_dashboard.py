@@ -11,7 +11,7 @@ import csv
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 def num(v):
@@ -116,6 +116,15 @@ for r in read_csv("coach/feel_daily.csv"):
         "pain_site": text(r.get("pain_site")),
         "raw": ";".join(text(r.get(k)) for k in ("sleep_q", "energy", "legs", "stress", "pain")),
     })
+
+# The coach's line on a finished session (alpha done_card; the athlete, Dec 6, 2026): coach/session_notes.csv, written by the 7:45
+# check-in for yesterday's sessions (RUNBOOK Send, "Session notes"); donecard.js shows `say` on the card and `more` in Details.
+# Only the last 14 days ride along, so coach.json stays small.
+_sn_from = (datetime.now(timezone.utc).date() - timedelta(days=15)).isoformat()
+for r in read_csv("coach/session_notes.csv"):
+    if text(r.get("date")) >= _sn_from and text(r.get("say")):
+        rows.append({"kind": "session_note", "date": text(r.get("date")), "order": num(r.get("order")),
+                     "say": text(r.get("say")), "more": text(r.get("more"))})
 
 for r in read_csv("coach/feel_sessions.csv"):
     if not text(r.get("date")):

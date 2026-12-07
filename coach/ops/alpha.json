@@ -286,6 +286,10 @@
   {
    "id": "lift_ab_days",
    "status": "beta"
+  },
+  {
+   "id": "done_card",
+   "status": "alpha"
   }
  ]
 }
