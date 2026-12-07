@@ -1788,6 +1788,33 @@ html[data-rs] #t-nm-btn, html[data-rs] #t-hn { display: none !important; }
 .ck :is(.hb-sum-i, .hb-line) .hb-c-pill { grid-area: auto; justify-self: center; }
 .ck .hb-sum-i { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 13.5px; }
 .ck .hb-line { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 0; font-size: 14px; line-height: 1.35; } .ck .hb-line .hb-c-pill { flex: none; }
+/* the Habits page (the athlete, Dec 7, 2026: "the detail page ... need aestetic work"): the Progress tile grown taller, one colour */
+.ck .hb-dlist { display: grid; gap: 12px; }
+.ck .hb-d { position: relative; overflow: hidden; display: grid; gap: 12px; padding: 18px 14px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hb-tc) 40%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--hb-nc) 14%, transparent), transparent 140px); }
+.ck .hb-d[data-tier=none] { --hb-tc: var(--ck-fg-3); --hb-nc: var(--ck-fg-3); } .ck .hb-d[data-tier=grey] { --hb-tc: var(--hb-grey); --hb-nc: var(--hb-grey); } .ck .hb-d[data-tier=silver] { --hb-tc: var(--hb-silver); --hb-nc: var(--hb-silver); } .ck .hb-d[data-tier=gold] { --hb-tc: var(--hb-gold); --hb-nc: var(--hb-gold); } .ck .hb-d[data-tier=diamond] { --hb-tc: var(--hb-dia); --hb-nc: var(--hb-dia); }
+.ck .hb-d.hb-slot { padding-top: 14px; background: none; box-shadow: none; border: 1.5px dashed var(--ck-fg-3); }
+.ck .hb-d-h { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "c t p"; align-items: center; column-gap: 12px; }
+.ck .hb-d-h .hb-c-pill { grid-area: p; align-self: start; }
+.ck .hb-d .hb-c-sub { white-space: normal; }
+.ck .hb-road4 { display: flex; align-items: flex-start; }
+.ck .hb-r-st { display: grid; justify-items: center; gap: 4px; flex: none; width: 52px; }
+.ck .hb-r-st small { font-size: 11px; color: var(--ck-fg-3); white-space: nowrap; } .ck .hb-r-st.is-on small { color: var(--ck-fg-2); } .ck .hb-r-st.is-next small { color: var(--ck-fg); font-weight: 650; }
+.ck .hb-r-st.is-next .hb-coin { border-color: var(--hb-nc); border-style: solid; }
+.ck .hb-r-line { flex: 1; height: 2px; margin-top: 12px; background: var(--ck-line); } .ck .hb-r-line.is-on { background: var(--hb-nc); }
+.ck .hb-d-next { margin: -4px 0 0; font-size: 13px; color: var(--ck-fg-2); }
+.ck .hb-d-sec { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--ck-line); }
+.ck .hb-d-k { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ck-fg-3); }
+.ck .hb-d .hb-week { margin-top: 0; }
+.ck .hb-d-line { margin: 0; font-size: 14px; line-height: 1.4; }
+.ck .hb-d-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ck-fg-2); }
+.ck .hb-d .hb-kudos { --hb-k: var(--hb-tc); margin-top: 0; }
+.ck .hb-chipbtn { justify-self: start; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ck-fg-3); background: none; color: var(--ck-fg-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ck .hb-d .hb-offer { margin-top: 0; box-shadow: inset 0 0 0 1.5px var(--o-gold-mark); }
+.ck .hb-d .hb-acts { margin-bottom: 0; }
+.ck .hb-d .hb-cue { margin: 0; }
+.ck .hb-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 2px 4px; }
+.ck .hb-sec-h b { font-size: 15px; } .ck .hb-sec-h span { font-size: 13px; color: var(--ck-fg-3); }
+.ck #t-adh.hb-full .hb-owned { padding-top: 14px; }
 /* habit level ups (alpha habits_v2; the athlete, Dec 7, 2026: "need big cudos and maybe the same pop up for habit levels"): the Fitness
    level up screen in the habit's tier, with confetti at every habit level (big kudos) */
 .ck #t-lvup[data-hb] .td-lvx-num { font-size: 40px; letter-spacing: -.02em; }

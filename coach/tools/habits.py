@@ -220,7 +220,11 @@ def state(today, data, mf, oc, root="."):
                     "unit": c.get("unit", ""), "since": g.get("on", "")})
         for L in cat["levels"]:
             out.append({"kind": "habit_badge", "habit": g.get("id"), "level": L["id"], "on": g.get("on", ""), "target": g.get("target")})
-    out.append({"kind": "habit_meta", "levels": json.dumps(cat["levels"]), "catalog": json.dumps({k: {"name": v["name"], "title": v["title"], "default": v["default"], "who": v.get("who", "")} for k, v in cat["catalog"].items()}),
+    # the coach's pick for an open slot (the athlete, Dec 7, 2026: "for add habit id like to see a coach reccomendation"): the first of
+    # the coach's ranked list (habits.json recommend.next_rank, each with its reason) that is not on and not yours
+    gone = set(active) | {g.get("id") for g in h.get("graduated") or []}
+    pick = next(({"id": x["id"], "why": x["why"]} for x in cat["recommend"]["next_rank"] if x["id"] not in gone and x["id"] in cat["catalog"]), None)
+    out.append({"kind": "habit_meta", "pick": json.dumps(pick) if pick and len(active) < HABITS_MAX else "", "levels": json.dumps(cat["levels"]), "catalog": json.dumps({k: {"name": v["name"], "title": v["title"], "default": v["default"], "who": v.get("who", "")} for k, v in cat["catalog"].items()}),
                 "kudos": json.dumps(cat["kudos"])})
     return out
 
