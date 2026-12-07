@@ -17,7 +17,7 @@
 (() => {
   const T0 = performance.now(), ms = () => Math.round(performance.now() - T0);
   const rec = { v: 3, at: new Date().toISOString(), page_age_ms: Math.round(T0), data: {}, ready_ms: null, w: window.innerWidth, h: window.innerHeight,
-    stalls: [], store: [], dash: { calls: 0, ms: 0 }, draws: [] };
+    stalls: [], store: [], dash: { calls: 0, ms: 0, ids: {} }, draws: [] };
   const readyCheck = () => { const r = document.getElementById('t-ready'); if (rec.ready_ms === null && r && r.textContent && r.textContent !== '—') rec.ready_ms = ms(); };
   // heartbeat: a late tick means the main thread was busy for that long
   let last = performance.now(), beats = 0;
@@ -55,10 +55,14 @@
   // the datasets and each draw
   try {
     const data = dash.data.bind(dash), onData = dash.onData.bind(dash);
-    dash.data = (id) => { const s = performance.now(); const r = data(id); rec.dash.calls++; rec.dash.ms += performance.now() - s; return r; };
+    // ids (6.216.2): calls and ms per dataset, so the phone names the dataset its reads spend on
+    dash.data = (id) => { const s = performance.now(); const r = data(id); const d = performance.now() - s; rec.dash.calls++; rec.dash.ms += d;
+      const q = rec.dash.ids[id] || (rec.dash.ids[id] = [0, 0]); q[0]++; q[1] += d; return r; };
     dash.onData = (fn) => onData(() => { const s = ms(); try { fn(); } finally { const d = ms() - s; if (rec.draws.length < 60 && d >= 5) rec.draws.push([s, d]); } });
     onData(() => {
-      if (!wrapAll.done) { wrapAll.done = true; try { wrapAll(); } catch (e) { /* timing only */ } }
+      // 6.216.2: the live runtime can run this at once, before any other page file has run (Dec 6 records: parts empty),
+      // so the wrap waits for the first draw that has the page's helpers (window.CX.app, app.js)
+      if (!wrapAll.done && window.CX && window.CX.app) { wrapAll.done = true; try { wrapAll(); } catch (e) { /* timing only */ } }
       for (const id of ['coach', 'recovery', 'activities']) { const d = data(id); if (d && d.status === 'ok' && rec.data[id] === undefined) rec.data[id] = ms(); }
       setTimeout(readyCheck, 0); // after the page's own draw, which registers after this file
     });
@@ -66,7 +70,7 @@
   let saved = false;
   async function save() {
     if (saved) return; saved = true; clearInterval(hb);
-    rec.dash.ms = Math.round(rec.dash.ms); rec.saved_ms = ms(); try { parts(); } catch (e) { rec.parts = {}; } rec.lvx = (() => { const b = document.getElementById('t-lvup'); return b ? (b.hidden ? 'closed' : 'open') : 'none'; })(); rec.h_now = window.innerHeight; rec.doc_h = document.documentElement.scrollHeight;
+    rec.dash.ms = Math.round(rec.dash.ms); rec.dash.ids = Object.fromEntries(Object.entries(rec.dash.ids).map(([k, v]) => [k, [v[0], Math.round(v[1])]]).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12)); rec.saved_ms = ms(); try { parts(); } catch (e) { rec.parts = {}; } rec.lvx = (() => { const b = document.getElementById('t-lvup'); return b ? (b.hidden ? 'closed' : 'open') : 'none'; })(); rec.h_now = window.innerHeight; rec.doc_h = document.documentElement.scrollHeight;
     try {
       const nav = performance.getEntriesByType('navigation')[0];
       if (nav) rec.page_dom_ms = Math.round(nav.domContentLoadedEventEnd - T0) || null;
