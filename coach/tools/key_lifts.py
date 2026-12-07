@@ -367,9 +367,11 @@ def slot_figures(strength_rows, exercises, log_rows, g, bw, age, today=None, pin
 
 
 # Health order of the Strength group (the athlete, Nov 16, 2026: "strength as a habit should be number one ... and then squat is number
-# two"); the old Strength (lifts) and Lift strength tiles give way to the slots. alpha strength_levels only.
+# two"); the old Lift strength tile gives way to the slots. alpha strength_levels only. The Strength (lifts) tile came back
+# as lifts per week (the athlete, Dec 7, 2026, "Fill it with lifts per week", 6.219.0) and is shown when picked, so it is no longer
+# left out: leaving it out made the page draw its catalog row, a dash, although the marker had its figure (6.226.1).
 STRENGTH_ORDER = ("lifthabit", "lift_squat", "lift_hinge", "lift_pull", "lift_push", "pushup")
-STRENGTH_OFF = ("lifts", "liftbest")
+STRENGTH_OFF = ("liftbest",)
 
 
 def strength_order(rows):

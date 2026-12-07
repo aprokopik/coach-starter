@@ -137,6 +137,10 @@ class OfferedMetricsHaveData(unittest.TestCase):
     def test_every_ready_metric_has_a_figure(self):
         rows = self.rows
         mk = {r["key"]: r for r in rows if r.get("kind") == "marker"}
+        # the page draws a Fitness marker's tile only where a fit_kpi row places it; without one metrics.js draws the catalog
+        # row, which has no figure of its own (Dec 7, 2026: key_lifts.STRENGTH_OFF dropped the Strength row, so the filled
+        # marker still showed as a dash)
+        placed = {r["key"] for r in rows if r.get("kind") == "fit_kpi"}
         pts = {}
         for r in rows:
             if r.get("kind") == "mpt" and r.get("value") not in (None, ""):
@@ -146,7 +150,10 @@ class OfferedMetricsHaveData(unittest.TestCase):
             if c.get("kind") != "cat_metric" or c.get("state") != "ready":
                 continue
             k, m = c["key"], mk.get(c["key"])
-            if m is not None:
+            if m is not None and m.get("section") == "fitness" and k not in placed and c.get("shown"):
+                if c.get("value") in (None, "") and not c.get("s1_value"):
+                    empty.append(f"{k}: the marker has a figure but no fit_kpi row places its tile, so the page shows a dash")
+            elif m is not None:
                 if m.get("section") == "calc":  # the page calculates run and bike from the fitness rows
                     continue
                 if str(m.get("value") or "").strip() in ("", "—"):

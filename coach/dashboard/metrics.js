@@ -600,8 +600,15 @@
 
   // ---------- the hook: called by app.js groupFitness after it has laid the tiles out ----------
   // box: #f-tiles; tiles: Map key -> tile element for every metric that has a marker (shown or not)
+  // One open panel on Fitness (the athlete, Dec 7, 2026: "below squat, if I select bike time or run time, it glitches and does not open
+  // while the other squat is open"). app.js opens its tiles (Run time, Bike time, Run pace) with CX.state.fit and never knew
+  // about ui.open here, so the Squat panel stayed and the new one opened beside it. A tile app.js opened since the last draw
+  // closes this file's panel; this file's tiles already clear CX.state.fit when they open.
+  let seenFit = null;
   CX.metricTiles = (box, tiles) => {
     const M = metrics(); if (!M.length) return;
+    if (CX.state.fit && CX.state.fit !== seenFit) ui.open = null;
+    seenFit = CX.state.fit;
     const I = inputs(); const byKey = new Map(M.map((m) => [m.key, m]));
     const finish = () => { if (ui.err) { const e = el('p', 'ck-note mx-err'); e.setAttribute('role', 'alert'); e.textContent = ui.err; box.append(e); } if (focusNext) { const f = box.querySelector(focusNext); focusNext = null; if (f) { f.focus({ preventScroll: true }); if (scrollNext) f.scrollIntoView({ block: 'start' }); } } scrollNext = false; };
     if (ui.view === 'map') {
