@@ -308,7 +308,7 @@ def _zone(profile=PROFILE):
         from zoneinfo import ZoneInfo
         with open(profile) as fh:
             return ZoneInfo(json.load(fh)["timezone"])
-    except Exception:
+    except (OSError, ValueError, KeyError):  # no profile, broken JSON, no or unknown zone: UTC
         return timezone.utc
 
 

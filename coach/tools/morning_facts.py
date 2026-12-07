@@ -1359,7 +1359,7 @@ def _hb_last(root, ev):
                         m = re.search(r"\d{4}-\d{2}-\d{2}", line)
                         return m.group(0) if m else None
             return None
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):  # a missing or unreadable feed file reads as no date: the heartbeat calls it late
         return None
     return None
 
@@ -1605,6 +1605,7 @@ def build_flags(f, th):
     flags += new_scale_flags(date.fromisoformat(f["meta"]["date"]))
     bc = wt.get("body_comp") or {}
     flags += heartbeat_flags(f)
+    flags += build_problem_flags()
     flags += goal_flags(f)
     flags += steps_flags(f)
     flags += lean_flags(bc, f["weight"].get("strength_guard"))
@@ -1641,6 +1642,18 @@ def section_bp_week(today):
         return nw
     except Exception as e:  # never block the check-in
         return {"error": f"bp_cadence.py failed: {e}"}
+
+
+def build_problem_flags():
+    """What the dashboard build caught and kept going past (build row `problems`, 6.222.0; the athlete, Dec 7, 2026, after the
+    Strength tile sat empty for five weeks behind a silent fallback): one data quality line, so it is said the day it breaks."""
+    try:
+        rows = __import__("coach_json").decode(read_json("coach/dashboard/coach.json", {}).get("rows", []))  # words put back (6.192.0)
+    except (OSError, ValueError, ImportError):
+        return []
+    b = next((r for r in rows if isinstance(r, dict) and r.get("kind") == "build"), {})
+    p = b.get("problems") if isinstance(b.get("problems"), str) else ""
+    return [{"rule": "data quality", "text": f"Dashboard build problem: {p}. Say it in the check-in's last line; a thread fixes it."}] if p else []
 
 
 def new_scale_flags(today):

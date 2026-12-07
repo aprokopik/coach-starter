@@ -211,7 +211,14 @@ def row(ex, sess, g, bw, age, name=None):
     gp = ex.get("gp") or {}
     base = {"ex": exn, "plane": name or ""}
     if not gp.get("std"):
-        return {**base, "level": "", "why": "Own progress only: no population table for this exercise yet"}
+        own = {**base, "level": "", "why": "Own progress only: no population table for this exercise yet"}
+        if sess:  # still show the best logged set (Dec 7, 2026: the Squat slot pinned to walking lunges showed no figure)
+            last = max(sess)
+            load, reps = top_set(sess[last])
+            lw = load_word(ex, load)
+            own.update({"value": f"{lw} × {reps:g}" if lw else f"{reps:g}", "unit": "" if lw else (" a side" if ex.get("per_side") else " reps"),
+                        "when": f"{last.strftime('%b')} {last.day}"})
+        return own
     if not g or not g.get("sex") or not bw:
         return {**base, "level": "", "why": "Add your sex, birth year and a weigh-in to place it"}
     if not sess:

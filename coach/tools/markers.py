@@ -591,7 +591,7 @@ DUR_HR = {"run": 163, "bike": 156}  # filled from coach/zones.json (top of zone 
 def _zone3_top(path="coach/zones.json"):
     try:
         rows = json.load(open(path)).get("rows") or []
-    except Exception:
+    except (OSError, ValueError):  # no zones file yet, or a broken one: no zone 3 line
         return
     for r in rows:
         if r.get("zone") == 3 and r.get("set") in DUR_HR and r.get("hi"):
@@ -723,6 +723,28 @@ FOOTING = {"easy": "1 smooth", "moderate": "2 mild", "tough": "3 technical", "ha
            "smooth": "smooth", "roots": "roots and rocks", "technical": "technical", "mud": "mud or snow"}
 GROUND = {"wet": "wet", "mud": "mud", "snow": "snow or ice"}
 SAUNA_TIERS = [("Occasional", None, 2, "under 2 a week (Laukkanen 2015 reference: once a week)"), ("Regular", 2, 4, "2–3 a week: lower cardiovascular mortality than once (Laukkanen 2015)"), ("Frequent", 4, None, "4–7 a week: lowest in that cohort (Laukkanen 2015)")]
+
+# What went wrong while building the markers (the athlete, Dec 7, 2026, after the Strength tile sat empty for five weeks behind a
+# silent fallback): build_dashboard.py writes it to the build row's `problems`, morning_facts.py says it in the check-in and
+# the live data checks fail on it, so a broken tile is reported the day it breaks.
+PROBLEMS = []
+
+
+def lift_scores(lib, log, bwp):
+    """{exercise id: {date: best estimated 1-rep max}} for the main lifts in a lift log (weighted lifts only, warm-ups out).
+    lib is lifts.library() (id -> row), log lifts.read_log() rows, bwp lifts.bodyweights(). Tested with the real library."""
+    import lifts as _lifts
+    per = {}
+    for r in log:
+        ex = lib.get(r.get("exercise_id"))
+        if not ex or ex.get("load") not in ("lb", "lb_added") or "warmup" in (ex.get("pattern") or ""):
+            continue
+        sc, _basis = _lifts.set_score(ex, _f(r.get("load_lb")), _f(r.get("reps")), _lifts.bw_on(bwp, r["date"]))
+        if sc is None:
+            continue
+        s = per.setdefault(r["exercise_id"], {})
+        s[r["date"]] = max(sc, s.get(r["date"], 0))
+    return per
 
 
 def lift_progress(per):
@@ -2060,18 +2082,12 @@ def build(today, rows_so_far):
         lib = _lifts.library()  # id -> row (a list comprehension over it read the ids and emptied this tile until Dec 7)
         log = _lifts.read_log()
         bwp = _lifts.bodyweights()
-    except Exception:
+    except OSError:  # no lift library or log on file yet: the tile reads its empty path
         lib, log, bwp = {}, [], []
-    per = {}
-    for r in log:
-        ex = lib.get(r.get("exercise_id"))
-        if not ex or ex.get("load") not in ("lb", "lb_added") or "warmup" in (ex.get("pattern") or ""):
-            continue
-        sc, basis = _lifts.set_score(ex, _f(r.get("load_lb")), _f(r.get("reps")), _lifts.bw_on(bwp, r["date"]))
-        if sc is None:
-            continue
-        s = per.setdefault(r["exercise_id"], {})
-        s[r["date"]] = max(sc, s.get(r["date"], 0))
+    except Exception as e:  # noqa: BLE001 - any other failure is a bug: keep the build, report it (Dec 7, 2026, Strength tile RCA)
+        PROBLEMS.append(f"Strength tile could not read the lift log ({type(e).__name__}: {e})")
+        lib, log, bwp = {}, [], []
+    per = lift_scores(lib, log, bwp)
     lift_days = {r["date"] for r in log if r.get("date")}
     lift_prog = lift_progress(per)
 

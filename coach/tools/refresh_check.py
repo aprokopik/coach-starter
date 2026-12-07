@@ -128,7 +128,7 @@ def local_date(now):
     try:
         from zoneinfo import ZoneInfo
         return now.astimezone(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
-    except Exception:  # no tz database: UTC minus 5 h is close enough for a same-morning match
+    except (ImportError, KeyError):  # no tz database: UTC minus 5 h is close enough for a same-morning match
         from datetime import timedelta
         return (now - timedelta(hours=5)).strftime("%Y-%m-%d")
 

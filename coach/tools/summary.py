@@ -42,7 +42,7 @@ def _person_tz():
     from zoneinfo import ZoneInfo
     try:
         return ZoneInfo(json.load(open("coach/athlete/profile.json")).get("timezone") or "America/New_York")
-    except Exception:  # noqa: BLE001
+    except (OSError, ValueError, KeyError):  # no profile, broken JSON or an unknown zone name: the original athlete's clock
         return ZoneInfo("America/New_York")
 
 def _csv(path):

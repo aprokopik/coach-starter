@@ -120,5 +120,43 @@ class LiftDays(unittest.TestCase):
                 self.assertEqual((p.get("mode"), p.get("per_week")), ("light", 1), b["key"])
 
 
+class OfferedMetricsHaveData(unittest.TestCase):
+    """Every metric the Add a metric list offers as ready shows a figure (the athlete, Dec 7, 2026, picked All three after the
+    Strength tile sat empty from Nov 1 to Dec 7: its lift log read failed behind a silent fallback, and the list still
+    offered it as ready). Reads the committed coach.json, so the CI run after each build reports a tile the day it empties."""
+
+    @classmethod
+    def setUpClass(cls):
+        import coach_json
+        cls.rows = coach_json.load(os.path.join(ROOT, "coach", "dashboard", "coach.json"))["rows"]
+
+    def test_build_caught_no_problems(self):
+        b = next(r for r in self.rows if r.get("kind") == "build")
+        self.assertFalse(b.get("problems"), b.get("problems"))
+
+    def test_every_ready_metric_has_a_figure(self):
+        rows = self.rows
+        mk = {r["key"]: r for r in rows if r.get("kind") == "marker"}
+        pts = {}
+        for r in rows:
+            if r.get("kind") == "mpt" and r.get("value") not in (None, ""):
+                pts[r["key"]] = pts.get(r["key"], 0) + 1
+        empty = []
+        for c in rows:
+            if c.get("kind") != "cat_metric" or c.get("state") != "ready":
+                continue
+            k, m = c["key"], mk.get(c["key"])
+            if m is not None:
+                if m.get("section") == "calc":  # the page calculates run and bike from the fitness rows
+                    continue
+                if str(m.get("value") or "").strip() in ("", "—"):
+                    empty.append(f"{k}: marker has no value ({m.get('sub') or 'no sub'})")
+                elif m.get("chart") and not pts.get(k):
+                    empty.append(f"{k}: marker has a value but no chart points")
+            elif c.get("value") in (None, "") and not c.get("s1_value") and not c.get("sub"):
+                empty.append(f"{k}: no figure and no line saying what fills it")
+        self.assertEqual(empty, [])
+
+
 if __name__ == "__main__":
     unittest.main()

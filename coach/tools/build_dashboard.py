@@ -271,7 +271,7 @@ from zoneinfo import ZoneInfo
 # Today on the person's own clock: profile.json `timezone` (the original athlete's is America/New_York); 6.93.0
 try:
     TZ = ZoneInfo(read_json("coach/athlete/profile.json", {}).get("timezone") or "America/New_York")
-except Exception:  # noqa: BLE001 - an unknown zone name keeps the original clock
+except (OSError, ValueError, KeyError):  # an unknown zone name (ZoneInfoNotFoundError is a KeyError) keeps the original clock
     TZ = ZoneInfo("America/New_York")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import markers  # noqa: E402
@@ -283,6 +283,8 @@ rows.append(hr_anchor.row(".", datetime.now(TZ).date()))
 import steady_run  # noqa: E402
 rows.append(steady_run.row(read_csv("data/activities.csv"), hr_anchor.current()["run"], "."))
 rows.extend(markers.build(datetime.now(TZ).date(), rows))
+# Problems the marker build caught and kept going past (6.222.0): on the build row, so the check-in and the live checks report them
+rows[0]["problems"] = "; ".join(markers.PROBLEMS)
 # Habits to build, the rows the Today card shows (the athlete, Nov 15, 2026); profile.json habits is their one home (BLOCK-BRIEF.md 2.5)
 # At most three at once (the athlete, Nov 16, 2026); habits.py HABITS_MAX is the one home for that number
 import habits  # noqa: E402
