@@ -1608,7 +1608,9 @@
   $('w-next').addEventListener('click', () => { state.week = isoN(dayN(state.week) + 7); renderWeek(); });
 
   function drawLoad() {
-    const card = $('w-load'), box = $('c-load'); const wk = rowsOk('weekly'); const st = dsState('weekly');
+    const card = $('w-load'), box = $('c-load');
+    // a closed panel (three tabs: Today's This week so far, shut until a circle is tapped) is drawn when it opens (6.215.0, first draw speed)
+    if (card.classList.contains('t3-shut')) { card.dataset.stale = '1'; return; } delete card.dataset.stale; const wk = rowsOk('weekly'); const st = dsState('weekly');
     if (st) { if (st === 'error' && window.CKC) window.CKC.clear(box); cardState(card, st, 'The weekly totals did not arrive. Nothing saved is lost.'); return; }
     cardState(card, null);
     if (!wk) return;
@@ -2835,13 +2837,15 @@
     else if (state.page === 'lifts') { if (window.CX.renderLifts) window.CX.renderLifts(); }
     else if (window.CX.renderRaces) window.CX.renderRaces(); // season.js
     if (window.CX.t3) window.CX.t3.after(); // tabs3.js (alpha three_tabs): the cards this home borrows from other pages
-    if (/^(ok|error)$/.test(ds('coach').status)) document.documentElement.classList.add('sw-known'); // the switches are known: [data-sw] shows (index.html cx-tabs; missing can be before the first data, so the 8 s timer covers it)
+    // the switches are known: [data-sw] shows (index.html cx-tabs; missing can be before the first data, so the 8 s timer covers it)
+    if (/^(ok|error)$/.test(ds('coach').status)) document.documentElement.classList.add('sw-known');
     window.CX.rendered = true;
   }
   window.CX.render = render;
-  setTimeout(() => document.documentElement.classList.add('sw-known'), 8000); // coach data stuck loading: show the [data-sw] parts anyway
+  // coach data stuck loading: show the [data-sw] parts anyway
+  setTimeout(() => document.documentElement.classList.add('sw-known'), 8000);
   // the helpers season.js (loaded next) reads
-  window.CX.app = { sizeBar, sessFoot, noTime, hmin, glyphOf, dayRows, statusOf, stBadge, wvWhere, isKey, $, CKC, renderBound, renderPath, renderToday, renderWeek, renderTrends, renderGoals, renderNight, alpha, READY_S, READY_MEAN, ST_NAME, nmBar, badge, show, drawMarker, section, sentences, kvRow, plainEl, speedChart, levelUps, COL, GARMIN_MAX_H, KEY_RULE_FROM, N, P, RACE_TONE, TN, TODAY, adhOf, cardState, dayN, daysTo, dsState, el, f1, fDay, fDow, fMon, fWd, hm, icon, inDays, isoN, autoStage, kind, ladderOf, levelOf, mark, milestoneInfo, mkSpan, monday, neutralChip, nextRace, now, pad2, renderRaceTile, rowsOk, ruleSpan, seasonTile, seriesFor, skillSeries, startDay, SKILL_ICON, spaced, sportGroups, sportIcon, stamp, state, truthy };
+  window.CX.app = { sizeBar, sessFoot, noTime, hmin, glyphOf, dayRows, statusOf, stBadge, wvWhere, isKey, $, CKC, renderBound, renderPath, renderToday, renderWeek, drawLoad, renderTrends, renderGoals, renderNight, alpha, READY_S, READY_MEAN, ST_NAME, nmBar, badge, show, drawMarker, section, sentences, kvRow, plainEl, speedChart, levelUps, COL, GARMIN_MAX_H, KEY_RULE_FROM, N, P, RACE_TONE, TN, TODAY, adhOf, cardState, dayN, daysTo, dsState, el, f1, fDay, fDow, fMon, fWd, hm, icon, inDays, isoN, autoStage, kind, ladderOf, levelOf, mark, milestoneInfo, mkSpan, monday, neutralChip, nextRace, now, pad2, renderRaceTile, rowsOk, ruleSpan, seasonTile, seriesFor, skillSeries, startDay, SKILL_ICON, spaced, sportGroups, sportIcon, stamp, state, truthy };
   Object.assign(window.CX, { stageInfo, lineChart, legend, inSpan, spanStart, spanName, drawWeight, sportCol, sportTok, sportGroups, seasonTile, blockContext, kind, ck: { icon, badge, neutralChip, mark, ruleSpan, cardState, dsState },
     weekSoFar: (w) => { const d = TN - dayN(w) + 1; return d >= 1 && d < 7 ? { x: w, days: d, of: 7 } : null; } }); // the open week of a per-week bar chart
   // Check-ins due on Today (Phase 6): checkins.js renderStrip writes the due count into #t-ci's data-n, the names into

@@ -27,10 +27,21 @@
   const go = (h) => { fin = false; A().show(HOME[h], true, true); };
   const flUp = () => document.querySelector('#r-fl .fl-back');
   const watch = (node, opts, fn) => { try { new MutationObserver(fn).observe(node, opts); } catch (e) { /* the first state stays */ } };
+  // Opens on the last layout (6.215.0, F36; the athlete, Dec 6, 2026, on the tab bar waiting for the coach data: "feels like it takes
+  // longer to load"): this device remembers whether three_tabs was on (localStorage cx-t3), and until the switches are known
+  // the bar shows Today, Plan and Progress as inert stand-ins (theme.css .t3-pre); build() swaps in the real tabs, and with
+  // the switch off the stand-ins hide once html.sw-known is set (app.js render)
+  const remember = (v) => { try { localStorage.setItem('cx-t3', v ? '1' : '0'); } catch (e) { /* this device only */ } };
+  { let pre = false; try { pre = localStorage.getItem('cx-t3') === '1'; } catch (e) { pre = false; }
+    const nav = document.querySelector('.cx-tabs');
+    if (pre && nav && document.documentElement.dataset.tabs !== '7') {
+      document.documentElement.classList.add('t3-pre');
+      for (const h of Object.keys(HOME)) { const b = document.createElement('button'); b.type = 'button'; b.className = 't3-tab t3-pre-tab'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-selected', String(h === 'today')); b.textContent = NAME[h]; nav.append(b); } } }
 
   // ---------- one-time build: the tab bar and each card's new home ----------
   function build() {
     built = true; document.documentElement.classList.add('t3');
+    document.querySelectorAll('.t3-pre-tab').forEach((b) => b.remove()); document.documentElement.classList.remove('t3-pre');
     const nav = document.querySelector('.cx-tabs'), keys = Object.keys(HOME);
     keys.forEach((h, i) => {
       const b = btn('t3-tab', () => go(h)); b.id = 't3-' + h; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', HOME[h]); b.append(NAME[h]);
@@ -69,6 +80,7 @@
     lift.append(icon('strength'), 'Lift'); document.querySelector('#cx-top .cx-titlerow').append(lift);
     // This week so far: the Week totals circles and their panel, closed until a circle is tapped
     const tot = $('w-totals'), pan = $('w-load');
+    pan.classList.add('t3-shut'); // shut from the first draw, so app.js drawLoad leaves its chart until a circle opens it
     tot.addEventListener('click', (e) => {
       const t = e.target.closest && e.target.closest('.wk-tab'); if (!t) return;
       wkOpen = !(wkOpen && tot.dataset.t3 === t.id); tot.dataset.t3 = t.id; week();
@@ -150,6 +162,7 @@
     const tot = $('w-totals'); $('w-load').classList.toggle('t3-shut', !wkOpen);
     const h = tot.querySelector('h2'); if (h) h.textContent = 'This week so far';
     if (!wkOpen) for (const t of tot.querySelectorAll('.wk-tab')) t.setAttribute('aria-selected', 'false');
+    else if ($('w-load').dataset.stale) A().drawLoad(); // the chart skipped while shut draws on open
   }
   function lift() {
     const a = A(), row = a.kind('outcome_week').find((x) => x.start === a.monday(a.TODAY));
@@ -191,7 +204,8 @@
     page(p) { if (!on()) return p; if (p === 'checkins') { ciOpen = true; return 'today'; } if (p !== 'races') fin = false; return p; },
     // render(): draw what else this home holds, then set the bar, the back button and the folds
     after() {
-      if (busy || !on() || !CX.ck) return; if (!built) build();
+      if (!on()) { if (document.documentElement.dataset.tabs !== '7' && window.dash && dash.data('coach').status === 'ok') remember(false); return; }
+      if (busy || !CX.ck) return; if (!built) { build(); remember(true); }
       const a = A(), pg = a.state.page;
       busy = true;
       try {

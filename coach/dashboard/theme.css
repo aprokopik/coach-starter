@@ -580,6 +580,11 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 /* Switch drawn parts wait unseen until the switches are known (index.html data-sw, app.js render; 6.214.2) */
 html:not(.sw-known) [data-sw] { visibility: hidden; }
 html:not(.sw-known) [data-sw=out] { display: none; }
+/* the remembered three tab bar while the switches load (tabs3.js, 6.215.0): stand-ins show, the seven tabs do not */
+html.t3-pre:not(.sw-known) .cx-tabs[data-sw] { visibility: visible; }
+html.t3-pre:not(.sw-known) #dash-root .cx-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known .t3-pre-tab { display: none; }
+#dash-root .cx-tabs .t3-pre-tab { font-size: 14px; pointer-events: none; }
 /* ---------- Three tabs: Today, Plan, Progress (tabs3.js, alpha three_tabs, 6.198.0). Step 1 of the build plan is the
    structure; the looks pass is step 2. Everything here sits under .t3, which only tabs3.js sets. ---------- */
 .t3 #dash-root .cx-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
