@@ -299,6 +299,10 @@ rows.append(streak.build())
 # The three outcomes, one row per finished Sunday to Saturday week (roadmap week 2, Measure; 6.8.0)
 import outcomes  # noqa: E402
 rows.extend(outcomes.history(datetime.now(TZ).date()))
+# Habit life cycle (6.220.0 prototype, alpha habits_v2; the athlete, Dec 6, 2026): weeks steady toward 13, one miss kept, Level up or
+# Graduate at steady; coach/engine/habits.json is the catalog, profile.json habits the picks, targets and start dates
+_hd = outcomes.rc.load_data(); _hd["profile"] = read_json("coach/athlete/profile.json", {})
+rows.extend(habits.state(datetime.now(TZ).date(), _hd, outcomes.mf, outcomes))
 # Health Pillars (Health tab) and the Check-ins tab's survey definitions (the athlete, Nov 1, 2026)
 import pillars  # noqa: E402
 rows.extend(pillars.build(datetime.now(TZ).date(), rows))

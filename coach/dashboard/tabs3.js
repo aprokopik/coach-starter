@@ -24,7 +24,7 @@
   const icon = (n, c) => CX.ck.icon(n, c);
   const btn = (cls, fn) => { const b = el('button', cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const nextWeek = () => { const a = A(); return a.isoN(a.dayN(a.monday(a.TODAY)) + 7); };
-  const go = (h) => { fin = false; A().show(HOME[h], true, true); };
+  const go = (h) => { fin = false; if (CX.habits) CX.habits.reset(); A().show(HOME[h], true, true); };
   const flUp = () => document.querySelector('#r-fl .fl-back');
   const watch = (node, opts, fn) => { try { new MutationObserver(fn).observe(node, opts); } catch (e) { /* the first state stays */ } };
   // Opens on the last layout (6.215.0, F36; the athlete, Dec 6, 2026, on the tab bar waiting for the coach data: "feels like it takes
@@ -51,7 +51,7 @@
     const dot = el('span', 't3-dot'); dot.id = 't3-dot'; dot.hidden = true; dot.setAttribute('aria-hidden', 'true'); $('t3-today').append(dot);
     // one back button, one level up each tap (the athlete, Dec 4, 2026, on two stacked back buttons): a race's Finish line page goes
     // back to the race list, the list to Progress; finishline.js's own "All races" button is hidden and tapped from here
-    const back = btn('t3-back', () => { if (fin) { const up = flUp(); if (up) up.click(); else fin = false; chrome(); window.scrollTo(0, 0); } else go(BACK[A().state.page] || 'today'); }); back.id = 't3-back'; back.hidden = true;
+    const back = btn('t3-back', () => { if (A().state.page === 'races' && CX.habits && CX.habits.full()) { CX.habits.close(); return; } if (fin) { const up = flUp(); if (up) up.click(); else fin = false; chrome(); window.scrollTo(0, 0); } else go(BACK[A().state.page] || 'today'); }); back.id = 't3-back'; back.hidden = true;
     document.querySelector('.cx-bar').after(back);
     buildToday(); buildPlan(); buildProgress();
     if (window.dash && window.dash.onData) window.dash.onData(() => { dirty = true; });
@@ -191,7 +191,8 @@
   function chrome() {
     const pg = A().state.page, home = UP[pg] || 'today';
     for (const h of Object.keys(HOME)) { const t = $('t3-' + h), s = h === home; t.setAttribute('aria-selected', String(s)); t.tabIndex = s ? 0 : -1; }
-    const back = $('t3-back'), to = pg === 'races' && fin ? 'progress' : BACK[pg];
+    const hab = pg === 'races' && !!(CX.habits && CX.habits.full());
+    const back = $('t3-back'), to = pg === 'races' && (fin || hab) ? 'progress' : BACK[pg];
     back.hidden = !to;
     if (to) {
       back.replaceChildren(icon('chevron', 'ck-chev'), fin && flUp() ? 'Finish line' : NAME[to]);
@@ -202,7 +203,7 @@
       if (dock) dock.prepend(back); else $(pg).prepend(back);
     }
     $('t3-lift').hidden = pg !== 'today';
-    const rc = $('races'); rc.classList.toggle('t3-fin', fin); rc.classList.toggle('t3-st', fin || !!rec);
+    const rc = $('races'); rc.classList.toggle('t3-fin', fin); rc.classList.toggle('t3-hab', hab); rc.classList.toggle('t3-st', fin || !!rec);
     for (const b of document.querySelectorAll('.t3-recbtn')) b.setAttribute('aria-pressed', String(rec === b.dataset.k));
     $('t3-ci-b').hidden = !ciOpen; $('t3-ci-h').setAttribute('aria-expanded', String(ciOpen)); $('t3-ci').classList.toggle('is-open', ciOpen);
     // surveys that are due answer on Today; the done and not due ones sit at the foot of Health
@@ -211,7 +212,9 @@
 
   CX.t3 = {
     // show(): the Check-in page is the group on Today now
-    page(p) { if (!on()) return p; if (p === 'checkins') { ciOpen = true; return 'today'; } if (p !== 'races') fin = false; return p; },
+    // habits2.js: the Habits card opens its own page in place on Progress, with the one back button (the athlete, Dec 7, 2026)
+    habits(v) { if (!on()) { if (CX.renderPlanCard) CX.renderPlanCard(); return; } fin = false; rec = null; A().show('races', true, true); },
+    page(p) { if (!on()) return p; if (p !== 'races' && CX.habits) CX.habits.reset(); if (p === 'checkins') { ciOpen = true; return 'today'; } if (p !== 'races') fin = false; return p; },
     // render(): draw what else this home holds, then set the bar, the back button and the folds
     after() {
       if (!on()) { if (document.documentElement.dataset.tabs !== '7' && window.dash && dash.data('coach').status === 'ok') remember(false); return; }

@@ -354,16 +354,16 @@
       const m = kind('marker').find((x) => x.key === tile); if (!m) continue;
       out.push({ id: `${tile}|stage-${au.cur}|${au.promoted}`, key: tile, label: m.label, stage: au.cur, scale: au.scale.label, date: au.promoted, goal: null });
     }
+    if (window.CX.habitUps) out.push(...window.CX.habitUps());
     // one entry per skill: its highest new LV (a jump of two shows once, as the higher LV), goals after levels
-    const best = new Map(); for (const u of out) { if (u.goal || u.stage) continue; const b = best.get(u.key); if (!b || u.lv > b.lv) best.set(u.key, u); }
-    const byDate = (x, y) => (x.date < y.date ? 1 : -1); return [...out.filter((u) => u.stage).sort(byDate), ...[...best.values()].sort(byDate), ...out.filter((u) => u.goal).sort(byDate)];
+    const best = new Map(); for (const u of out) { if (u.goal || u.stage || u.habit) continue; const b = best.get(u.key); if (!b || u.lv > b.lv) best.set(u.key, u); }
+    const byDate = (x, y) => (x.date < y.date ? 1 : -1); return [...out.filter((u) => u.stage).sort(byDate), ...[...best.values()].sort(byDate), ...out.filter((u) => u.habit), ...out.filter((u) => u.goal).sort(byDate)];
   }
   // 6.149.1: a level up of a skill and day already seen is seen (test_live_app_checks.py)
-  const lvJumpSeen = (u, seen) => !u.stage && !u.goal && [...seen].some((id) => { const [k, l, d] = id.split('|'); return k === u.key && d === u.date && !/^(stage-|goal-)/.test(l); });
+  const lvJumpSeen = (u, seen) => !u.stage && !u.goal && !u.habit && [...seen].some((id) => { const [k, l, d] = id.split('|'); return k === u.key && d === u.date && !/^(stage-|goal-)/.test(l); });
   const lvSeen = () => { let loc = []; try { loc = JSON.parse(localStorage.getItem('cx-lvseen') || '[]') || []; } catch (e) { loc = []; } return [...new Set([...loc, ...(window.CX.lvSeenShared ? window.CX.lvSeenShared() : [])])]; }; // this device's and the store's (metrics.js)
-  // Level up moment (6.48.0). the athlete, Nov 14, 2026, picked S2 "Lean" from the gold full screen takes (options pages
-  // (link not included in the kit), then (link not included in the kit), then
-  // (link not included in the kit), picked from (link not included in the kit)). It replaces the green
+  // Level up moment (6.48.0). the athlete, Nov 14, 2026, picked S2 "Lean" from the gold full screen takes (picked from
+  // (link not included in the kit); habit levels too since 6.220.0, habits2.js). It replaces the green
   // ribbon. The first open after a win shows one gold screen per skill, always in the same order (the standard he asked for):
   // gold rings with the new number, the win in words, the skill with what it measures, the stage path (or the level steps), one
   // sentence on why, the activity that earned it ("attach the achievement to the activity that pushed"), the button. A block goal
@@ -391,6 +391,7 @@
     return [...by.values()].map((g) => { const main = g.find((u) => u.stage) || g.find((u) => !u.goal) || g[0]; return { main, goals: g.filter((u) => u.goal && u !== main), ids: g.map((u) => u.id) }; });
   }
   function lvPath(u) { // the stages (a stage up) or the level before, the new one and the next (a level up), in the Map's language
+    if (u.path) return u.path();
     const m = kind('marker').find((x) => x.key === u.key); if (!m || (u.goal && !u.stage)) return null; let nodes = [];
     if (u.stage) {
       const sc = scaleSort(scalesOf(m)); const st = [...new Set(sc.map(stageNo))].sort((a, b) => a - b); if (!st.includes(3)) st.push(3); // the Map shows Elite even before a scale is on file
@@ -404,6 +405,7 @@
     return ol;
   }
   function lvWhy(u) { // one sentence: what earned it and what comes next
+    if (u.why) return u.why();
     if (u.stage) {
       const sm = kind('marker').find((x) => x.key === u.key); const below = sm ? scaleSort(scalesOf(sm)).filter((x) => stageNo(x) < u.stage).pop() : null;
       const ranked = below && tiersOf({ tiers: below.tiers }).some((x) => /^(Top|Bottom) /.test(x.label)); const who = below ? String(below.label || '').replace(/^General population$/i, 'everyone') : '';
@@ -420,14 +422,14 @@
     if (!groups.length) { box.hidden = true; box.replaceChildren(); if (lvOpen) { document.documentElement.classList.remove('td-lvx-on'); lvOpen = null; } return; }
     const g = groups[0]; if (lvOpen && lvOpen.ids.join() === g.ids.join() && !box.hidden) return; // a re-render keeps the screen as it is
     const u = g.main; const lvSt = (/^level (\d+)-/.exec(u.lvTxt || '') || [])[1]; // the athlete, Nov 15: no "1-4" on this screen; the level alone, the stage in words
-    const num = u.stage ? String(u.stage) : u.goal ? '✓' : String(u.lv || String(u.lvTxt || '').replace(/^level /, ''));
+    const num = u.num ? u.num : u.stage ? String(u.stage) : u.goal ? '✓' : String(u.lv || String(u.lvTxt || '').replace(/^level /, ''));
     const card = el('div', 'td-lvx-card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 't-lvx-h'); card.setAttribute('aria-describedby', 't-lvx-d');
     mark(card, 'coach', null, null, 'level-up');
     const rings = el('div', 'td-lvx-rings' + (num.length > 2 ? ' is-long' : '') + (u.goal && !u.stage ? '' : ' no-cap')); rings.setAttribute('aria-hidden', 'true');
     rings.append(el('span', 'td-lvx-r r3'), el('span', 'td-lvx-r r2'), el('span', 'td-lvx-r r1'), el('span', 'td-lvx-wave'), el('span', 'td-lvx-wave w2'), el('b', 'td-lvx-num', num), ...(u.goal && !u.stage ? [el('small', 'td-lvx-cap', 'Goal')] : [])); // a level up: the number alone (the athlete, Nov 15: "level" said once, in the heading)
-    const h = el('h2', 'td-lvx-h', u.stage ? `Stage ${u.stage} unlocked!` : u.goal ? 'Block goal reached!' : u.back ? `Back to ${u.rank}!` : 'Level up!'); h.id = 't-lvx-h';
-    const sk = el('div', 'td-lvx-sk'); const ic = el('span', 'td-lvx-ic'); ic.append(icon(SKILL_ICON(u.key))); sk.append(ic, el('b', null, u.label));
-    const area = SKILL_AREA[SKILL_ICON(u.key)]; const mean = SKILL_MEAN[u.key]; const stW = !u.stage && !u.goal && lvSt ? `Stage ${lvSt}` : ''; const sm = (mean || area || stW) ? el('p', 'td-lvx-mean', [mean, area, stW].filter(Boolean).join(' · ')) : null;
+    const h = el('h2', 'td-lvx-h', u.head ? u.head : u.stage ? `Stage ${u.stage} unlocked!` : u.goal ? 'Block goal reached!' : u.back ? `Back to ${u.rank}!` : 'Level up!'); h.id = 't-lvx-h';
+    const sk = el('div', 'td-lvx-sk'); const ic = el('span', 'td-lvx-ic'); ic.append(icon(u.icon || SKILL_ICON(u.key))); sk.append(ic, el('b', null, u.label));
+    const area = u.area || SKILL_AREA[SKILL_ICON(u.key)]; const mean = u.mean || SKILL_MEAN[u.key]; const stW = !u.stage && !u.goal && lvSt ? `Stage ${lvSt}` : ''; const sm = (mean || area || stW) ? el('p', 'td-lvx-mean', [mean, area, stW].filter(Boolean).join(' · ')) : null;
     const why = lvWhy(u); why.id = 't-lvx-d'; const path = lvPath(u);
     card.append(rings, h, sk, ...(sm ? [sm] : []), ...(path ? [path] : []), why);
     const ea = earnedOf(u);
@@ -439,7 +441,7 @@
     const conf = el('div', 'td-lvx-conf'); conf.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 30; i++) { const c = el('i'); c.style.left = `${(i * 37) % 97 + 1}%`; c.style.animationDelay = `${0.5 + ((i * 13) % 10) / 10}s`; c.style.setProperty('--y', `${105 + ((i * 7) % 25)}vh`); c.style.setProperty('--c', ['var(--ck-gold-ring)', 'var(--ck-gold-hi)', 'var(--ck-gold)'][i % 3]); conf.append(c); }
     const prev = lvOpen ? lvOpen.prev : document.activeElement;
-    box.classList.toggle('is-level', !u.stage && !u.goal); // the athlete, Nov 15: silver for a level up, gold (and confetti) only for a stage or a goal
+    box.classList.toggle('is-level', !u.stage && !u.goal && !u.habit); box.dataset.hb = u.habit || ''; // the athlete, Nov 15: silver for a level up, gold (and confetti) only for a stage or a goal
     box.replaceChildren(conf, card); box.hidden = false; document.documentElement.classList.add('td-lvx-on'); lvOpen = { ids: g.ids, prev };
     const done = () => {
       const s = lvSeen(); for (const id of g.ids) if (!s.includes(id)) s.push(id);
@@ -2201,7 +2203,8 @@
   }
   function sportPick(m) {
     for (const id of ['f-sport', 'f-sportn']) { const o = $(id); if (o) o.remove(); }
-    if (m.key === 'climb') return m; // no selector on Climbing: its opened tile is the run by run chart with all three grades (the athlete, Nov 12, 2026)
+    // no selector on Climbing: its opened tile is the run by run chart with all three grades (the athlete, Nov 12, 2026)
+    if (m.key === 'climb') return m;
     // m.pair names one paired row, or several separated by commas (Climbing: Run, Hike and Steep grade bands, the athlete Nov 8, 2026);
     // a row's seg orders the options (lowest first), else the tile's own row comes first
     const pms = String(m.pair || '').split(',').map((k) => kind('marker').find((x) => x.key === k.trim())).filter(Boolean); if (!pms.length) return m;
@@ -2426,7 +2429,8 @@
   function levelBadge(lv, key) {
     const frag = document.createDocumentFragment(); if (!lv) return frag; const w = 'kind=marker&key=' + key;
     const bd = el('span', 'ft-chip'); bd.append(el('span', 'ck-vh', 'Level '), mark(el('span', null, lv.label), 'coach', null, w, 'level')); frag.append(bd);
-    bd.dataset.level = lv.label; const bp = lv.bandPct !== undefined ? lv.bandPct : lv.pct; bd.dataset.pct = bp === null || bp === undefined ? '' : String(bp); // read by the Map (metrics.js): the share of the whole level, now that the chip names the level, not the step
+    // read by the Map (metrics.js): the share of the whole level, now that the chip names the level, not the step
+    bd.dataset.level = lv.label; const bp = lv.bandPct !== undefined ? lv.bandPct : lv.pct; bd.dataset.pct = bp === null || bp === undefined ? '' : String(bp);
     if (lv.pct !== null && lv.of > 1) {
       // option 4 (the athlete, Nov 15, 2026): one segment per step inside the level; steps passed are full, the current one fills by
       // how far through it the reading is, steps above are empty

@@ -302,6 +302,10 @@
   {
    "id": "strength_tile_per_week",
    "status": "beta"
+  },
+  {
+   "id": "habits_v2",
+   "status": "alpha"
   }
  ]
 }

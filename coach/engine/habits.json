@@ -1,0 +1,43 @@
+{
+  "_doc": "Habit levels and the coach's 3 month pick (6.220.0 prototype, alpha habits_v2). the athlete, Dec 7, 2026: \"I want 3 days, 3 weeks, 3 months. That's the core 3 levels for habit building. After that, you can go to the next tier of the habit, or increase it ... only certain cases ... Such as lifting ... sleep regularity. You can't really level up once you've hit your goal ... Cardio could increase. But importantly is making sure people get appropriate respect and kudos at various stages\" and \"there should be a coach recommended option for when you complete all 3 months of the habit, based off of goals and performance objectives and health\". coach/tools/habits.py reads it; profile.json habits holds the picks, targets, start dates, cues and graduated habits. Evidence map: LIBRARY.md row Habit levels.",
+  "gap_weeks": 1,
+  "levels": [
+    {"id": "spark", "name": "3 days", "word": "Spark", "days": 3},
+    {"id": "groove", "name": "3 weeks", "word": "Groove", "weeks": 3},
+    {"id": "owned", "name": "3 months", "word": "Owned", "weeks": 13},
+    {"id": "year", "name": "1 year", "word": "Year", "weeks": 52, "bonus": true}
+  ],
+  "kudos": {
+    "spark": "3 days in. The first repeats build a habit the most, so keep the same cue.",
+    "groove": "3 weeks steady. You are past the point where most people stop.",
+    "owned": "3 months. This is part of who you are now: {who}.",
+    "year": "A full year. Few people keep a habit this long."
+  },
+  "catalog": {
+    "lift": {"name": "Lift days", "title": "Lift {n} days a week", "who": "you are someone who lifts", "unit": "days", "per": "week", "default": 2, "ladder": [2, 3, 4], "goal_dose": 2, "instant": "lift_log",
+             "dose_why": "2 lift days is the longevity dose: the biggest drop in risk comes at 30 to 60 min a week, with no extra years from more (Momma 2022). Keep it at 2 and use the slot for your next gap.",
+             "levelup_why": "Your goals now ask for more strength than the longevity dose: step up a day."},
+    "cardio": {"name": "Cardio hours", "title": "Cardio {n} hours a week", "who": "you train every week", "unit": "h", "per": "week", "default": 2, "ladder": [2, 3, 4, 5, 6, 7, 8, 9, 10], "dose_from": "budget_hours",
+               "dose_why": "Your hours already cover this block's training budget. Keep it here.",
+               "levelup_why": "Your race needs more hours than this habit holds: step up an hour, within this block's budget."},
+    "easy": {"name": "Easy days kept easy", "title": "Keep easy days easy", "who": "you keep easy days easy", "unit": "all", "per": "week", "default": 1, "ladder": [], "ceiling": true,
+             "ceiling_why": "Nothing higher to reach: every easy day kept easy is the goal. It moves to Yours, and the coach keeps watching it."},
+    "sleep_reg": {"name": "Regular sleep", "title": "Regular sleep, {n} nights a week", "who": "you are a steady sleeper", "unit": "nights", "per": "day", "default": 5, "ladder": [], "ceiling": true, "window_min": 45,
+                  "ceiling_why": "Nothing higher to reach once nights are regular. Regular sleep predicted lower mortality better than sleep length (Windred 2023). It moves to Yours, and the coach keeps watching it."},
+    "plan": {"name": "Days on plan", "title": "On plan {n} days a week", "who": "you follow through", "unit": "days", "per": "week", "default": 5, "ladder": [5, 6], "goal_dose": 5,
+             "dose_why": "5 of 7 leaves room for life. Keep it here."},
+    "mobility": {"name": "Mobility sessions", "title": "Mobility {n} times a week", "who": "you look after your joints", "unit": "sessions", "per": "week", "default": 2, "ladder": [2, 3], "goal_dose": 2,
+                 "dose_why": "2 a week covers your lower leg history. Keep it here."}
+  },
+  "recommend": {
+    "_doc": "At 3 months the coach picks one: levelup (next ladder step, when the goals need more than the current level and health allows), graduate (keep it at this level, it moves to Yours, the slot opens), or hold (stay on the card, no step up, while pain settles). Then names the next habit for the open slot. next_rank and pain_days_hold are hand set, flagged for grading.",
+    "pain_days_hold": 3,
+    "next_rank": [
+      {"id": "sleep_reg", "why": "Regular sleep is the strongest sleep signal for a long life (Windred 2023), and it feeds recovery for every session."},
+      {"id": "cardio", "why": "a 70.3 needs steady weekly hours, and bike is your biggest gain."},
+      {"id": "mobility", "why": "Your calf and ankle history makes 2 short sessions a week cheap insurance."},
+      {"id": "easy", "why": "Easy days kept easy protect the hard ones."},
+      {"id": "plan", "why": "Days on plan keeps the whole week together."}
+    ]
+  }
+}

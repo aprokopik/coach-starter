@@ -69,6 +69,7 @@
 
   CX.renderPlanCard = function () {
     const { $, el, mark, ruleSpan, monday, dayN, isoN, TODAY, adhOf, kind, fDay, P } = A(); const KEY_RULE_FROM = window.CX.keyFrom();
+    if (A().alpha && A().alpha('habits_v2') && CX.renderHabits2 && CX.renderHabits2()) return; // habit life cycle (6.220.0 prototype)
     const card = $('t-adh'), body = $('t-adh-body'); body.replaceChildren(); card.hidden = true;
     const adh = adhOf(), outs = kind('outcome_week'), tN = dayN(TODAY);
     const w0 = dayN(monday(TODAY)), weeks = Array.from({ length: WEEKS }, (_, i) => isoN(w0 - 7 * (WEEKS - 1 - i)));

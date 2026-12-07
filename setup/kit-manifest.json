@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.222.0",
+ "version": "6.223.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -48,6 +48,7 @@
   "coach/dashboard/fitload.js",
   "coach/dashboard/forms.js",
   "coach/dashboard/fresh.js",
+  "coach/dashboard/habits2.js",
   "coach/dashboard/harness/.gitignore",
   "coach/dashboard/harness/README.md",
   "coach/dashboard/harness/aggregate.js",
@@ -133,6 +134,7 @@
   "coach/engine/TEAM.md",
   "coach/engine/finish_line.json",
   "coach/engine/fitness_load.json",
+  "coach/engine/habits.json",
   "coach/engine/lift_extras.json",
   "coach/engine/schemas.json",
   "coach/engine/session_rank.json",
