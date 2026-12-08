@@ -1788,31 +1788,57 @@ html[data-rs] #t-nm-btn, html[data-rs] #t-hn { display: none !important; }
 .ck :is(.hb-sum-i, .hb-line) .hb-c-pill { grid-area: auto; justify-self: center; }
 .ck .hb-sum-i { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 13.5px; }
 .ck .hb-line { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 0; font-size: 14px; line-height: 1.35; } .ck .hb-line .hb-c-pill { flex: none; }
-/* the Habits page (the athlete, Dec 7, 2026: "the detail page ... need aestetic work"): the Progress tile grown taller, one colour */
-.ck .hb-dlist { display: grid; gap: 12px; }
-.ck .hb-d { position: relative; overflow: hidden; display: grid; gap: 12px; padding: 18px 14px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hb-tc) 40%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--hb-nc) 14%, transparent), transparent 140px); }
+/* the Habits page (the athlete, Dec 7, 2026: "the detail page ... need aestetic work", then "Too big per habit. Too much visual
+   space."): a compact tile a habit in one colour (its reached tier), shiny tier coins, three short lines */
+/* the Progress card: one row of three small tiles (the athlete, Dec 7, 2026), like the Health card's row of icons */
+.ck .hb-clist.hb-row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ck .hb-row3 .hb-c { grid-template-columns: 1fr; grid-template-areas: "c" "t" "p"; justify-items: center; text-align: center; padding: 14px 6px 10px; row-gap: 6px; }
+.ck .hb-row3 .hb-c-tx { justify-items: center; }
+.ck .hb-row3 .hb-c-n { font-size: 13.5px; line-height: 1.2; }
+.ck .hb-row3 .hb-c-sub, .ck .hb-row3 .hb-c-road { display: none; }
+.ck .hb-row3 .hb-c-pill { justify-self: center; font-size: 11px; padding: 2px 8px; }
+.ck .hb-row3 .hb-c-coin { width: 44px; height: 44px; font-size: 13px; }
+.ck .hb-row3 .hb-c-coin:not(.t-none), .ck .hb-d .hb-coin:not(.t-none) { background-image: linear-gradient(140deg, rgb(255 255 255 / 55%) 0%, rgb(255 255 255 / 0%) 38%, rgb(0 0 0 / 0%) 60%, rgb(0 0 0 / 22%) 100%), radial-gradient(circle at 35% 30%, var(--m1), var(--m2)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 25%), inset 0 -2px 5px rgb(0 0 0 / 25%), 0 0 10px color-mix(in srgb, var(--m2) 45%, transparent); }
+.ck .hb-row3 .hb-c-coin.t-diamond { background-image: linear-gradient(140deg, rgb(255 255 255 / 55%), transparent 40%), conic-gradient(from 30deg, #f2fdff, #7fe3ff, #c9b8ff, #f2fdff, #3fb6e3, #f2fdff); }
+.ck .hb-row3 .hb-c.hb-open { border: 1.5px dashed var(--ck-fg-3); box-shadow: none; background: none; }
+.ck .hb-row3 .hb-c.hb-open .hb-c-pill { color: var(--ck-fg-2); }
+.ck .hb-dlist { display: grid; gap: 10px; }
+.ck .hb-d { position: relative; overflow: hidden; display: grid; gap: 8px; padding: 14px 12px 11px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hb-tc) 45%, transparent), 0 0 18px color-mix(in srgb, var(--hb-nc) 12%, transparent); background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--hb-nc) 20%, transparent), transparent 70%); }
 .ck .hb-d[data-tier=none] { --hb-tc: var(--ck-fg-3); --hb-nc: var(--ck-fg-3); } .ck .hb-d[data-tier=grey] { --hb-tc: var(--hb-grey); --hb-nc: var(--hb-grey); } .ck .hb-d[data-tier=silver] { --hb-tc: var(--hb-silver); --hb-nc: var(--hb-silver); } .ck .hb-d[data-tier=gold] { --hb-tc: var(--hb-gold); --hb-nc: var(--hb-gold); } .ck .hb-d[data-tier=diamond] { --hb-tc: var(--hb-dia); --hb-nc: var(--hb-dia); }
-.ck .hb-d.hb-slot { padding-top: 14px; background: none; box-shadow: none; border: 1.5px dashed var(--ck-fg-3); }
-.ck .hb-d-h { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "c t p"; align-items: center; column-gap: 12px; }
-.ck .hb-d-h .hb-c-pill { grid-area: p; align-self: start; }
-.ck .hb-d .hb-c-sub { white-space: normal; }
-.ck .hb-road4 { display: flex; align-items: flex-start; }
-.ck .hb-r-st { display: grid; justify-items: center; gap: 4px; flex: none; width: 52px; }
-.ck .hb-r-st small { font-size: 11px; color: var(--ck-fg-3); white-space: nowrap; } .ck .hb-r-st.is-on small { color: var(--ck-fg-2); } .ck .hb-r-st.is-next small { color: var(--ck-fg); font-weight: 650; }
-.ck .hb-r-st.is-next .hb-coin { border-color: var(--hb-nc); border-style: solid; }
-.ck .hb-r-line { flex: 1; height: 2px; margin-top: 12px; background: var(--ck-line); } .ck .hb-r-line.is-on { background: var(--hb-nc); }
-.ck .hb-d-next { margin: -4px 0 0; font-size: 13px; color: var(--ck-fg-2); }
-.ck .hb-d-sec { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--ck-line); }
-.ck .hb-d-k { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ck-fg-3); }
-.ck .hb-d .hb-week { margin-top: 0; }
-.ck .hb-d-line { margin: 0; font-size: 14px; line-height: 1.4; }
-.ck .hb-d-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ck-fg-2); }
-.ck .hb-d .hb-kudos { --hb-k: var(--hb-tc); margin-top: 0; }
-.ck .hb-chipbtn { justify-self: start; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ck-fg-3); background: none; color: var(--ck-fg-2); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ck .hb-d.hb-slot { background: none; box-shadow: none; border: 1.5px dashed var(--ck-fg-3); }
+.ck .hb-d-h { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "c t p"; align-items: center; column-gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ck .hb-d.hb-slot .hb-d-h { cursor: default; }
+.ck .hb-d-h .hb-c-pill, .ck .hb-d-h .hb-start { grid-area: p; }
+.ck .hb-d-h .hb-c-coin { width: 42px; height: 42px; font-size: 12.5px; overflow: hidden; }
+.ck .hb-d .hb-c-n { font-size: 16px; }
+.ck .hb-d .hb-c-sub { white-space: nowrap; }
+/* shiny metal coins: a light edge, a top light, a slow sheen on the habit's own coin */
+.ck .hb-d .hb-coin.t-diamond { background-image: linear-gradient(140deg, rgb(255 255 255 / 55%), transparent 40%), conic-gradient(from 30deg, #f2fdff, #7fe3ff, #c9b8ff, #f2fdff, #3fb6e3, #f2fdff); }
+.ck .hb-d-h .hb-c-coin:not(.t-none)::after { content: ""; position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 60%), transparent); transform: rotate(20deg); animation: hb-sheen 4s ease-in-out infinite; }
+@keyframes hb-sheen { 0%, 65% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .ck .hb-d-h .hb-c-coin::after { animation: none; display: none; } }
+.ck .hb-d-road { display: flex; align-items: center; gap: 10px; padding-left: 54px; }
+.ck .hb-road4 { display: flex; align-items: center; flex: 1; min-width: 0; }
+.ck .hb-r-st { flex: none; display: grid; }
+.ck .hb-r-st .hb-coin { width: 22px; height: 22px; font-size: 8.5px; }
+.ck .hb-r-st.is-next .hb-coin { border: 1.5px solid var(--hb-nc); box-shadow: 0 0 8px color-mix(in srgb, var(--hb-nc) 50%, transparent); }
+.ck .hb-r-line { flex: 1; height: 2px; min-width: 8px; background: var(--ck-line); } .ck .hb-r-line.is-on { background: var(--hb-nc); box-shadow: 0 0 6px color-mix(in srgb, var(--hb-nc) 60%, transparent); }
+.ck .hb-d-next { flex: none; font-size: 12.5px; font-weight: 650; color: var(--ck-fg-2); white-space: nowrap; }
+.ck .hb-d .hb-week { margin-top: 0; padding-left: 54px; height: 16px; }
+.ck .hb-d .hb-week i { width: 20px; height: 14px; }
+.ck .hb-d .hb-wk-t { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck .hb-d .hb-kudos { --hb-k: var(--hb-tc); margin: 0 0 0 54px; padding: 4px 4px 4px 10px; gap: 8px; justify-content: space-between; font-size: 13px; border-radius: 999px; }
+.ck .hb-d .hb-kudos .hb-x { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.ck .hb-d-more { display: grid; gap: 6px; margin-left: 54px; padding-top: 8px; border-top: 1px solid var(--ck-line); }
+.ck .hb-d-line { margin: 0; font-size: 13.5px; line-height: 1.4; }
+.ck .hb-d-note { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ck-fg-2); }
+.ck .hb-d.hb-slot > .hb-d-note { margin-left: 54px; }
+.ck .hb-chipbtn { justify-self: start; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ck-fg-3); background: none; color: var(--ck-fg-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ck .hb-d.hb-slot > .hb-chipbtn, .ck .hb-d.hb-slot > .hb-acts { margin-left: 54px; }
 .ck .hb-d .hb-offer { margin-top: 0; box-shadow: inset 0 0 0 1.5px var(--o-gold-mark); }
 .ck .hb-d .hb-acts { margin-bottom: 0; }
-.ck .hb-d .hb-cue { margin: 0; }
-.ck .hb-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 2px 4px; }
+.ck .hb-d .hb-cue { margin: 0; font-size: 13px; }
+.ck .hb-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 2px 2px; }
 .ck .hb-sec-h b { font-size: 15px; } .ck .hb-sec-h span { font-size: 13px; color: var(--ck-fg-3); }
 .ck #t-adh.hb-full .hb-owned { padding-top: 14px; }
 /* habit level ups (alpha habits_v2; the athlete, Dec 7, 2026: "need big cudos and maybe the same pop up for habit levels"): the Fitness

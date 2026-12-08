@@ -73,64 +73,45 @@
   }
   const STATE_W = { done: 'Done this week', ontrack: 'On track', tight: 'Tight', behind: 'Behind' };
 
-  // the Habits page (the athlete, Dec 7, 2026: "the detail page ... need aestetic work"): each habit is the Progress tile grown
-  // taller, one colour (its reached tier), the top edge bar; inside: the four tier road, this week, one note and the cue
+  // the Habits page (the athlete, Dec 7, 2026: "the detail page ... need aestetic work"): each habit a tile in one colour (its
+  // reached tier) with the top edge bar
   function row(h, M) {
+    // compact (the athlete, Dec 7, 2026, on taller tiles: "Too big per habit. Too much visual space."): three short lines a habit,
+    // the coin, the tier road with what is next, this week; the note, cue and kudos words open on a tap
     const { el, TODAY, dayN, fDay, P } = A(); const m = model(h, M);
     const box = el('div', 'hb-d'); box.dataset.habit = h.id; box.dataset.tier = m.tier;
     const lv = m.lv, reached = lv.filter((x) => x.on), last = reached[reached.length - 1];
+    const open = local.open === h.id;
     const edge = el('span', 'hb-edge'); edge.setAttribute('aria-hidden', 'true'); const ef = el('i'); ef.style.width = Math.round(m.frac * 100) + '%'; edge.append(ef); box.append(edge);
-    // head: coin, name with the goal under it, the pill
-    const hd = el('div', 'hb-d-h');
+    const hd = el('button', 'hb-d-h'); hd.type = 'button'; hd.setAttribute('aria-expanded', String(open));
     const tx = el('span', 'hb-c-tx'); const nm = el('b', 'hb-c-n', h.name); if (Number(h.stage) > 1) nm.append(el('span', 'hb-c-st', 'Level ' + h.stage));
     tx.append(nm, el('span', 'hb-c-sub', h.title));
     hd.append(coin(m.tier, m.reached ? LV_S[m.lv[m.reached - 1].id] : '', 'hb-c-coin'), tx, el('span', 'hb-c-pill s-' + m.state, m.state === 'done' ? 'Done' : STATE_W[m.state]));
+    hd.addEventListener('click', () => { local.open = open ? null : h.id; CX.renderPlanCard(); });
     box.append(hd);
-    // the tier road: four coins joined by a line, reached ones in their tier, the next one named with when
-    const road = el('div', 'hb-road4'); road.setAttribute('role', 'img');
+    // the tier road on one line: small coins joined by a line, then what is next
+    const rw = el('div', 'hb-d-road'); const road = el('div', 'hb-road4'); road.setAttribute('role', 'img');
     road.setAttribute('aria-label', lv.map((x, i) => `${TIER_W[i + 1]} at ${(M.levels[i] || {}).name}: ${x.on ? 'reached ' + fDay(P(x.on)) : 'not yet'}`).join('; '));
     lv.forEach((x, i) => {
       if (i) road.append(el('i', 'hb-r-line' + (x.on ? ' is-on' : '')));
       const st = el('span', 'hb-r-st' + (x.on ? ' is-on' : m.nextL && m.nextL.id === x.id ? ' is-next' : ''));
-      st.append(coin(x.on ? TIER[i + 1] : 'none', LV_S[x.id] || '', 'is-sm'), el('small', null, x.on ? fDay(P(x.on)) : TIER_W[i + 1]));
-      road.append(st);
+      const c = coin(x.on ? TIER[i + 1] : 'none', LV_S[x.id] || '', 'is-sm'); if (x.on) c.title = `${TIER_W[i + 1]}, ${fDay(P(x.on))}`; st.append(c); road.append(st);
     });
-    box.append(road);
-    if (m.to) box.append(el('p', 'hb-d-next', m.to.days ? `${m.nextW} at 3 days in a row` : `${m.nextW} in ${m.left2} week${m.left2 === 1 ? '' : 's'} · week ${Math.min(m.have, m.to.weeks)} of ${m.to.weeks}`));
-    // kudos: a level reached in the last 7 days, in the tile's own colour
-    if (last && dayN(last.on) >= dayN(TODAY) - 7 && !local.seen[h.id + last.id]) {
-      const k = el('div', 'hb-kudos'); const t = el('div', 'hb-kudos-t');
-      t.append(el('b', null, `${TIER_W[LV_T[last.id]]} reached ${fDay(P(last.on))}`), el('span', null, (M.kudos[last.id] || '').replace('{who}', (M.cat[h.id] || {}).who || 'it is yours')));
-      const x = el('button', 'hb-x', 'Nice'); x.type = 'button'; x.addEventListener('click', (e) => { e.stopPropagation(); local.seen[h.id + last.id] = 1; try { localStorage.setItem('cx-hb-seen', JSON.stringify(local.seen)); } catch (er) { /* private mode */ } CX.renderPlanCard(); });
-      k.append(t, x); box.append(k);
-    }
-    // this week: one box per step of the goal, then where it stands and the next chance
-    const sec = el('div', 'hb-d-sec'); sec.append(el('span', 'hb-d-k', 'This week'));
+    rw.append(road, el('span', 'hb-d-next', !m.to ? '1 year steady' : m.to.days ? `${m.nextW} at 3 days` : `${m.nextW} in ${m.left2} wk`));
+    box.append(rw);
+    // this week on one line: the boxes, then where it stands and the next chance
     const wk = el('div', 'hb-week'); wk.setAttribute('role', 'img');
     const n = m.n, tgt = m.tgt;
     if (h.unit === 'all') wk.append(el('i', m.metNow ? 'on' : n === 0 ? 'miss' : null));
     else { const d = n || 0, cells = h.unit === 'h' ? Math.max(tgt, Math.ceil(d)) : Math.max(tgt, d); for (let k = 0; k < cells; k++) wk.append(el('i', k < Math.floor(d) ? 'on' : (k < d ? 'half' : null))); }
-    const wt = h.unit === 'all' ? (n == null ? 'No easy day yet' : m.metNow ? 'All kept easy' : 'One ran hard') : h.unit === 'h' ? `${n || 0} of ${tgt} h` : `${n || 0} of ${tgt}`;
-    wk.setAttribute('aria-label', 'This week: ' + wt); wk.append(el('span', 'hb-wk-t', wt)); sec.append(wk);
-    sec.append(el('p', 'hb-d-line', m.line));
-    const note = h.last === 'missed once' && !m.metNow ? 'Missed once last week. Your run holds if this week counts.'
-      : h.last === 'restart' && !m.metNow ? 'New run. Your badges stay; the weeks count from here.' : '';
-    if (note) sec.append(el('p', 'hb-d-note', note));
-    box.append(sec);
-    // the when, then cue (LIBRARY PR-14: if then plans, d = 0.65)
-    const cue = local.cue[h.id] != null ? local.cue[h.id] : h.cue;
-    if (cue) box.append(el('p', 'hb-cue', 'When, then: ' + cue));
-    else {
-      const b = el('button', 'hb-chipbtn', '+ When, then cue'); b.type = 'button';
-      b.addEventListener('click', (e) => {
-        e.stopPropagation(); const f = el('div', 'hb-cuef'); const inp = el('input', 'ck-input'); inp.placeholder = 'After work Tue and Sat, I lift'; inp.maxLength = 60;
-        const s = el('button', 'ck-btn ck-btn--sm', 'Save'); s.type = 'button';
-        s.addEventListener('click', async () => { const t = inp.value.trim(); if (!t) return; local.cue[h.id] = t; await put('habit_cue', h.id, { id: h.id, cue: t }); CX.renderPlanCard(); });
-        f.append(inp, s); b.replaceWith(f); inp.focus();
-      });
-      box.append(b);
+    wk.setAttribute('aria-label', 'This week: ' + m.short); wk.append(el('span', 'hb-wk-t', m.short)); box.append(wk);
+    // a level reached in the last 7 days: one line of respect (the big pop-up carries the rest)
+    if (last && dayN(last.on) >= dayN(TODAY) - 7 && !local.seen[h.id + last.id]) {
+      const k = el('div', 'hb-kudos'); k.append(el('b', null, `${TIER_W[LV_T[last.id]]} reached ${fDay(P(last.on))}`));
+      const x = el('button', 'hb-x', 'Nice'); x.type = 'button'; x.addEventListener('click', (e) => { e.stopPropagation(); local.seen[h.id + last.id] = 1; try { localStorage.setItem('cx-hb-seen', JSON.stringify(local.seen)); } catch (er) { /* private mode */ } CX.renderPlanCard(); });
+      k.append(x); box.append(k);
     }
-    // at 3 months: the coach's pick, from goals, performance and health (habits.py recommend)
+    // at 3 months: the coach's pick, from goals, performance and health (habits.py recommend); always shown, it asks for a tap
     if (h.rec) {
       const ch = local.choice[h.id], off = el('div', 'hb-offer');
       const lab = { levelup: `Level up to ${h.unit === 'h' ? h.next + ' h' : h.next}`, graduate: 'Graduate, keep it as is', hold: 'Hold here for now' };
@@ -145,6 +126,27 @@
       }
       box.append(off);
     }
+    if (!open) return box;
+    // opened: the full line, one note, the cue, the dates each tier was reached
+    const more = el('div', 'hb-d-more');
+    more.append(el('p', 'hb-d-line', m.line));
+    const note = h.last === 'missed once' && !m.metNow ? 'Missed once last week. Your run holds if this week counts.'
+      : h.last === 'restart' && !m.metNow ? 'New run. Your badges stay; the weeks count from here.' : '';
+    if (note) more.append(el('p', 'hb-d-note', note));
+    if (reached.length) more.append(el('p', 'hb-d-note', reached.map((x) => `${TIER_W[LV_T[x.id]]} ${fDay(P(x.on))}`).join(' · ') + (m.to && !m.to.days ? ` · week ${Math.min(m.have, m.to.weeks)} of ${m.to.weeks}` : '')));
+    const cue = local.cue[h.id] != null ? local.cue[h.id] : h.cue;
+    if (cue) more.append(el('p', 'hb-cue', 'When, then: ' + cue));
+    else {
+      const b = el('button', 'hb-chipbtn', '+ When, then cue'); b.type = 'button';
+      b.addEventListener('click', (e) => {
+        e.stopPropagation(); const f = el('div', 'hb-cuef'); const inp = el('input', 'ck-input'); inp.placeholder = 'After work Tue and Sat, I lift'; inp.maxLength = 60;
+        const s = el('button', 'ck-btn ck-btn--sm', 'Save'); s.type = 'button';
+        s.addEventListener('click', async () => { const t = inp.value.trim(); if (!t) return; local.cue[h.id] = t; await put('habit_cue', h.id, { id: h.id, cue: t }); CX.renderPlanCard(); });
+        f.append(inp, s); b.replaceWith(f); inp.focus();
+      });
+      more.append(b);
+    }
+    box.append(more);
     return box;
   }
 
@@ -153,18 +155,17 @@
   function slotTile(M, used, free) {
     const { el } = A(); const box = el('div', 'hb-d hb-slot'); box.dataset.tier = 'none';
     const picked = Object.keys(local.pick);
-    const hd = el('div', 'hb-d-h'); const tx = el('span', 'hb-c-tx');
-    tx.append(el('b', 'hb-c-n', picked.length ? 'Starting Monday' : 'Open slot'), el('span', 'hb-c-sub', picked.length ? picked.map((id) => (M.cat[id] || {}).name || id).join(', ') : `${free} of ${MAX} free`));
-    hd.append(coin('none', '+', 'hb-c-coin'), tx); box.append(hd);
-    if (picked.length) return box;
     const add = async (id) => { local.pick[id] = 1; await put('habit_pick', id, { id }); CX.renderPlanCard(); };
-    const pk = M.pick && M.pick.id && !used.has(M.pick.id) ? M.pick : null;
-    if (pk) {
-      const c = M.cat[pk.id] || {}; const off = el('div', 'hb-offer');
-      off.append(el('p', 'hb-offer-h', 'Coach pick: ' + (c.name || pk.id)), el('p', 'hb-offer-why', pk.why));
-      const b = el('button', 'ck-btn ck-btn--primary ck-btn--sm', `Start ${String(c.title || c.name || pk.id).replace('{n}', c.default)}`); b.type = 'button'; b.addEventListener('click', () => add(pk.id));
-      const acts = el('div', 'hb-acts'); acts.append(b); off.append(acts); box.append(off);
-    }
+    const pk = !picked.length && M.pick && M.pick.id && !used.has(M.pick.id) ? M.pick : null, pc = pk ? M.cat[pk.id] || {} : null;
+    // one line: the open slot with the coach's pick and its Start button; the reason under it, short
+    const hd = el('div', 'hb-d-h'); const tx = el('span', 'hb-c-tx');
+    tx.append(el('b', 'hb-c-n', picked.length ? 'Starting Monday' : pk ? pc.name || pk.id : 'Open slot'),
+      el('span', 'hb-c-sub', picked.length ? picked.map((id) => (M.cat[id] || {}).name || id).join(', ') : pk ? 'Coach pick' : `${free} of ${MAX} free`));
+    hd.append(coin('none', '+', 'hb-c-coin'), tx);
+    if (pk) { const b = el('button', 'ck-btn ck-btn--primary ck-btn--sm hb-start', 'Start'); b.type = 'button'; b.addEventListener('click', () => add(pk.id)); hd.append(b); }
+    box.append(hd);
+    if (picked.length) return box;
+    if (pk) box.append(el('p', 'hb-d-note', pk.why));
     const others = Object.entries(M.cat).filter(([k]) => !used.has(k) && (!pk || k !== pk.id));
     if (others.length) {
       const t = el('button', 'hb-chipbtn', local.slotOpen ? 'Hide the others' : `Other habits (${others.length})`); t.type = 'button';
@@ -187,7 +188,7 @@
     const g = el('div', 'hb-lib-g');
     for (const id of ids) {
       const r = el('div', 'hb-lib-r'); r.append(el('span', 'hb-lib-n', (M.cat[id] || {}).name || id));
-      for (const L of M.levels) { const e = earned.find((x) => x.habit === id && x.level === L.id); const c = el('span', 'hb-lib-c'); c.append(badge(L.id, !!e), el('small', null, e ? fDay(P(e.on)) : L.name)); r.append(c); }
+      for (const L of M.levels) { const e = earned.find((x) => x.habit === id && x.level === L.id); const c = el('span', 'hb-lib-c'); c.append(badge(L.id, !!e, true), el('small', null, e ? fDay(P(e.on)) : L.name)); r.append(c); }
       g.append(r);
     }
     wrap.append(g); return wrap;
@@ -256,10 +257,22 @@
     const live = hs.filter((h) => local.choice[h.id] !== 'graduate');
     if (!local.full) { // the Progress card: three lines and a way in
       $('t-adh-h').textContent = 'Habits';
-      const list = el('div', 'hb-clist'); for (const h of live) list.append(cRow(h, M)); body.append(list);
+      // one row of three small tiles, like the Health card's row (the athlete, Dec 7, 2026: "how should the progress page look now?");
+      // an open slot is a dashed tile with the coach's pick
+      const list = el('div', 'hb-clist hb-row3'); for (const h of live) list.append(cRow(h, M));
       const earned = kind('habit_badge').length, free = MAX - live.length;
+      const used = new Set([...live.map((h) => h.id), ...owned.map((o) => o.id)]);
+      const pk = M.pick && M.pick.id && !used.has(M.pick.id) ? M.pick : null; const picked = Object.keys(local.pick);
+      for (let i = 0; i < free; i++) {
+        const o = el('button', 'hb-c hb-open'); o.type = 'button'; o.dataset.tier = 'none';
+        const nm = i === 0 && picked.length ? (M.cat[picked[0]] || {}).name || picked[0] : i === 0 && pk ? (M.cat[pk.id] || {}).name || pk.id : 'Open slot';
+        const tx = el('span', 'hb-c-tx'); tx.append(el('b', 'hb-c-n', nm));
+        o.append(coin('none', '+', 'hb-c-coin'), tx, el('span', 'hb-c-pill', i === 0 && picked.length ? 'Monday' : i === 0 && pk ? 'Coach pick' : 'Add'));
+        o.addEventListener('click', () => openFull(true)); list.append(o);
+      }
+      body.append(list);
       const more = el('button', 'hb-more'); more.type = 'button';
-      more.append(el('span', null, `Levels, badges${live.some((h) => h.rec) ? ', coach pick' : ''}${free > 0 ? `, ${free} open slot${free > 1 ? 's' : ''}` : ''}`), el('span', 'hb-more-n', `${earned} badge${earned === 1 ? '' : 's'}`));
+      more.append(el('span', null, `Levels, badges${live.some((h) => h.rec) ? ', coach pick' : ''}`), el('span', 'hb-more-n', `${earned} badge${earned === 1 ? '' : 's'}`));
       more.addEventListener('click', () => openFull(true)); body.append(more);
       return true;
     }

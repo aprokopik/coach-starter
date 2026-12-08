@@ -81,7 +81,7 @@ def missing(race, rows, today, tpl=None):
     if days <= 7:
         need("race_week")
         if race.get("wx_kind") != rw.get("wx_kind", "forecast"):
-            out.append("wx_kind forecast (NWS, RUNBOOK step 6)")
+            out.append("wx_kind forecast (race_weather.py apply, RUNBOOK step 6)")
         elif _filled(race.get("wx_at")):
             try:
                 age = (today - date.fromisoformat(str(race["wx_at"])[:10])).days

@@ -48,6 +48,9 @@ jobs:
       - name: Day forecast (only when the profile names a town; never fails the pull)
         run: python scripts/pull_weather.py || true
 
+      - name: Race forecast (races 16 or fewer days out; never fails the pull)
+        run: python scripts/pull_race_weather.py || true
+
       - name: Commit changes
         run: |
           git config user.name "garmin-pull-bot"

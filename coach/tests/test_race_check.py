@@ -30,7 +30,7 @@ class TestRaceCheck(unittest.TestCase):
         rows = [{"kind": "race_note", "race_id": "x", "section": s, "text": "t"} for s in ("Lead-in", "Pacing", "Fueling", "Stop rule", "After")]
         rows += [{"kind": "race_kit", "race_id": "x", "item_id": str(i)} for i in range(5)]
         gaps = race_check.missing(r, rows, date(2026, 11, 15))
-        self.assertIn("wx_kind forecast (NWS, RUNBOOK step 6)", gaps)
+        self.assertIn("wx_kind forecast (race_weather.py apply, RUNBOOK step 6)", gaps)
         r.update(wx_kind="forecast", wx_at="2026-11-10", wx_days="d")
         self.assertTrue(any(g.startswith("forecast refresh") for g in race_check.missing(r, rows, date(2026, 11, 15))))
         r["wx_at"] = "2026-11-15"

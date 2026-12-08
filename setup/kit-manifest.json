@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.226.1",
+ "version": "6.228.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -219,6 +219,7 @@
   "coach/tools/pillars.py",
   "coach/tools/race_check.py",
   "coach/tools/race_rows.py",
+  "coach/tools/race_weather.py",
   "coach/tools/readiness.py",
   "coach/tools/reconcile.py",
   "coach/tools/refresh_check.py",
@@ -250,6 +251,7 @@
   "scripts/backfill_garmin.py",
   "scripts/body_comp.py",
   "scripts/pull_garmin.py",
+  "scripts/pull_race_weather.py",
   "scripts/pull_strava.py",
   "scripts/pull_weather.py",
   "scripts/setup_strava.py",

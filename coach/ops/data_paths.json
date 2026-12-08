@@ -396,6 +396,24 @@
    "alert": false,
    "fallback": "none needed: a failed fetch leaves the last file, and the page shows a forecast only for a day the file has",
    "owner": "pipeline"
+  },
+  {
+   "id": "race_weather",
+   "what": "Race forecast for every registered or planned race 16 or fewer days out (6.228.0, Dec 8, 2026): replaces the morning run's own NWS page fetch, which waited for a permission tap and was refused most race weeks",
+   "route": "GitHub Actions pull-garmin.yml, the step after the day forecast (scripts/pull_race_weather.py): each race's start area lat/lon only, NWS API for US races within 7 days, Open-Meteo otherwise or as fallback; the morning run copies race week (7 days or fewer) into coach/races.json with coach/tools/race_weather.py apply (RUNBOOK Data step 6)",
+   "writes": [
+    "data/race_weather.json"
+   ],
+   "cadence": "with every Garmin pull (rewritten even with no race near, so the stamp shows the step ran)",
+   "evidence": {
+    "kind": "json_field",
+    "file": "data/race_weather.json",
+    "field": "fetched_at_utc"
+   },
+   "max_age_hours": 36,
+   "alert": true,
+   "fallback": "the last forecast per race stays in the file and in races.json with its date (wx_at, wx_src); the check-in says how old it is",
+   "owner": "pipeline"
   }
  ],
  "consumers_outside_repo": [
