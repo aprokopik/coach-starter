@@ -318,6 +318,10 @@
   {
    "id": "lift_goal_boxes",
    "status": "alpha"
+  },
+  {
+   "id": "daily_addon",
+   "status": "beta"
   }
  ]
 }

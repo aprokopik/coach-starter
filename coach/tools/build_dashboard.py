@@ -204,6 +204,16 @@ for r in read_json("coach/lift_history.json", {"rows": []}).get("rows", []):
 rows.extend(lifts.proposal_rows())
 import lift_pace  # noqa: E402  (learned minutes a set, the athlete Dec 7, 2026: option A)
 rows.append(lift_pace.row("."))
+import lift_extras  # noqa: E402  (the day's ready add-on, the athlete Dec 10, 2026: "one on the ready each day")
+from datetime import datetime as _dt
+from zoneinfo import ZoneInfo as _Z
+try:
+    _ad = lift_extras.addon_row(read_json("coach/week.json", {"rows": []}).get("rows", []),
+                                _dt.now(_Z(read_json("coach/athlete/profile.json", {}).get("timezone") or "America/New_York")).date())
+except (OSError, ValueError, KeyError):  # a missing rule or library file: no add-on row, the rest of the page builds
+    _ad = None
+if _ad:
+    rows.append(_ad)
 lifts.resolve_plans(rows, {r.get("id") for r in read_json("coach/my_routines.json", {"rows": []}).get("rows", [])})  # Use today plans, the exercise list, Made by you
 
 # Time in heart rate zones per activity: Garmin's 2-minute all-day HR samples inside each

@@ -184,6 +184,149 @@ def pick(rows, start=None, root=ROOT):
     return dict(sorted(out.items()))
 
 
+def _log_rows(root=ROOT):
+    """(date, exercise id) for every logged set in coach/strength_log.csv."""
+    path = os.path.join(root, "coach", "strength_log.csv")
+    out = []
+    if not os.path.exists(path):
+        return out
+    with open(path) as fh:
+        for r in csv.DictReader(fh):
+            try:
+                if r.get("exercise_id"):
+                    out.append((_date(r["date"]), r["exercise_id"]))
+            except (KeyError, ValueError):
+                continue
+    return out
+
+
+def addons(rows, start=None, root=ROOT, today=None):
+    """{date: [[a, b], [c, d]]}: a ready upper add-on (two supersets) for every day of the schedule from `start` on
+    (the athlete, Dec 10, 2026: "make these sessions up each week based on the schedule ... one on the ready each day"; then
+    "review/research and have committed to architecture best for these kind of routines and the exersice selection").
+    Rule and sources: lift_extras.json `addon`.
+    1 Volume led. Each muscle's weekly hard sets so far = sets logged this week before today + the planned main lifts
+      from today on (helper muscles count half) + each earlier add-on this week at the share of days it is likely done
+      (per_week / 7). The gap to the muscle's target scores it.
+    2 Two supersets, each an allowed pair of opposing or non-competing muscles; the best pair first (the bigger gap goes first, TR-61), then the best pair
+      sharing no muscle with it. A muscle in yesterday's add-on loses `repeat_penalty_last_day`.
+    3 Per muscle, a lift from its fixed short list that fits the day's kit and is not in the day's main session: not
+      yesterday's, then picked least this week, then logged longest ago, then the list's own order (long length first).
+    4 Never two rack lifts in one superset; never legs."""
+    rule = _load(RULE, root)
+    ad = rule.get("addon") or {}
+    if not ad:
+        return {}
+    today = today or dt.date.today()
+    lib = {e["id"]: e for e in _load("coach/exercises.json", root)["rows"]}
+    slots = slot_ids(root)
+    targets = dict(ad["targets"])
+    try:  # the person's goals set their own targets (profile.json addon_targets; the athlete, Dec 10, 2026)
+        targets.update({k: float(v) for k, v in (_load("coach/athlete/profile.json", root).get(ad.get("targets_profile_key", "addon_targets")) or {}).items()
+                        if k in targets and isinstance(v, (int, float))})
+    except (OSError, ValueError):
+        pass
+    mus, pool = ad["muscles"], ad["pool"]
+    rack = set(ad.get("rack") or [])
+    share = float(ad.get("per_week", 2)) / 7
+    sets = float(ad.get("sets", 2))
+    logs = _log_rows(root)
+    last_log = {}
+    for d, i in logs:
+        last_log[i] = max(last_log.get(i, d), d)
+    days = {}
+    for r in rows:
+        if r.get("kind") == "day" and r.get("date"):
+            days.setdefault(r["date"], []).append(r)
+
+    def own(rs):
+        return set().union(*[day_lifts(x, slots) for x in rs if x.get("type") == "strength"]) if any(x.get("type") == "strength" for x in rs) else set()
+
+    def add(have, i, n):
+        for m, f in (mus.get(i) or {}).items():
+            have[m] = have.get(m, 0) + f * n
+
+    def week_base(mon):
+        have = {}
+        for d, i in logs:
+            if mon <= d < min(today, mon + dt.timedelta(days=7)):
+                add(have, i, 1)
+        for date, rs in days.items():
+            d = _date(date)
+            if mon <= d < mon + dt.timedelta(days=7) and d >= today:
+                for i in own(rs):
+                    add(have, i, float((lib.get(i) or {}).get("sets") or 2))
+        return have
+
+    out, week, have, prev_m, prev_l, picked = {}, None, {}, set(), set(), {}
+    for date in sorted(days):
+        d, rs = _date(date), days[date]
+        if start is not None and d < start:
+            continue
+        if monday(d) != week:
+            week, have, picked = monday(d), week_base(monday(d)), {}
+        title = " ".join(str(x.get("title") or "") for x in rs).lower()
+        kit = set(rule["kits"][next((v for k, v in rule["kit_from_title"].items() if k in title), rule["kit_default"])])
+        mine = own(rs)
+
+        def lift_for(m, avoid):
+            c = [i for i in pool.get(m, []) if i in lib and i not in mine and i not in avoid and not lib[i].get("legs")
+                 and set(lib[i].get("needs") or []) <= kit]
+            c.sort(key=lambda i: (i in prev_l, picked.get(i, 0), last_log.get(i, dt.date.min), pool[m].index(i)))
+            return c[0] if c else None
+
+        def gap(m):
+            return targets.get(m, 0) - have.get(m, 0) - (rule["repeat_penalty_last_day"] if m in prev_m else 0)
+
+        blocks, used_m, used_l = [], set(), set()
+        for _ in range(int(ad.get("supersets", 2))):
+            best = None
+            for pr in ad["pairs"]:
+                if used_m & set(pr):
+                    continue
+                ls = []
+                for m in pr:
+                    i = lift_for(m, used_l | set(ls))
+                    if i is None:
+                        break
+                    ls.append(i)
+                if len(ls) < len(pr) or len(rack & set(ls)) > 1:
+                    continue
+                sc = sum(gap(m) for m in pr)
+                if best is None or sc > best[0]:
+                    best = (sc, pr, ls)
+            if best is None:
+                break
+            blocks.append(best[2]); used_m |= set(best[1]); used_l |= set(best[2])
+        if not blocks:
+            continue
+        out[date] = blocks
+        for i in used_l:
+            add(have, i, sets * share)
+            picked[i] = picked.get(i, 0) + 1
+        prev_m, prev_l = used_m, used_l
+    return out
+
+
+def addon_row(rows, day, root=ROOT):
+    """The day's add-on as a Lifts routine (kind lift_lib with a plan), or None. build_dashboard.py appends it."""
+    ad = _load(RULE, root).get("addon") or {}
+    picks = addons(rows, monday(day), root, today=day).get(day.isoformat())
+    if not picks:
+        return None
+    lib = {e["id"]: e for e in _load("coach/exercises.json", root)["rows"]}
+    notes = ad.get("block_notes") or []
+    blocks = [{"block": str(n + 1), "label": f"Block {n + 1} · superset", "note": notes[n] if n < len(notes) else ""} for n in range(len(picks))]
+    plan = [{"block": str(n + 1), "id": i, "sets": int(ad.get("sets", 2))} for n, blk in enumerate(picks) for i in blk]
+    names = "; then ".join(" and ".join(lib[i]["name"] for i in blk) for blk in picks)
+    return {"kind": "lift_lib", "id": "addon_day", "order": 0, "date": day.isoformat(),
+            "name": f"Add-on for {day.strftime('%a')}, {int(ad.get('minutes', 15))} min",
+            "needs": ", ".join(sorted({n for blk in picks for i in blk for n in lib[i].get("needs") or []})).capitalize(),
+            "minutes": int(ad.get("minutes", 15)), "busy_minutes": int(ad.get("minutes", 15)),
+            "best_for": "Optional, after an easy ride or run, never after a key session; up to 2 a week; never one of the 2 lifts",
+            "made_for": day.isoformat(), "lifts": names, "blocks": blocks, "plan": plan}
+
+
 def off_days(rows, start=None):
     """The first row (lowest order) of every day from `start` on that has no strength row: where `lifts_extra_off` goes."""
     days = {}
@@ -207,6 +350,8 @@ def main(argv):
     picks = pick(doc["rows"], start)
     for (d, o), v in picks.items():
         print(d, v)
+    for d, blk in addons(doc["rows"], start).items():
+        print(d, "add-on:", " | ".join(";".join(b) for b in blk))
     if "--write" in argv:
         for r in doc["rows"]:
             k = (r.get("date"), r.get("order", 0))

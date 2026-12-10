@@ -339,6 +339,26 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: with weekly sets equal, split routines and full body routines gave similar strength and muscle gains; the split is a scheduling choice.
 - Certainty moderate · Fit moderate · New
 
+### TR-63 Iversen et al. 2021: time-efficient training for strength and hypertrophy (narrative review)
+- Iversen VM, Norum M, Schoenfeld BJ, Fimland MS. Sports Med 2021;51(10):2079-2095 (https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/) · narrative review · read in full
+- Finding: about 4 hard sets per muscle a week is a workable minimum, more (toward 10+) adds growth; weekly volume matters more than frequency, so frequent ~15 min sessions work like longer ones at equal volume; supersets of opposing muscles roughly halve the time at similar volume; loadable free weights or machines beat bands, which are hard to progress; no general warm-up needed, a specific one for the first lift.
+- Certainty moderate (review of trials, little long-term superset data) · Fit high · New
+
+### TR-64 Wolf et al. 2025: training at longer muscle lengths and muscle growth (systematic review)
+- Wolf M, Androulakis Korakakis P, Roberts MD, et al. Sports Med Health Sci 2025;8(1):34-42 (https://pmc.ncbi.nlm.nih.gov/articles/PMC12869050) · systematic review · read from the summary
+- Finding: training at longer muscle lengths appears to give more overall muscle growth than at shorter lengths; extra fascicle length is suggestive, not settled; small studies, mostly thigh muscles. Biceps example: Attarieh 2025 (shoulder extended vs flexed curls) found no significant difference.
+- Certainty low to moderate · Fit medium · New
+
+### TR-65 Maeo et al. 2023: overhead vs pushdown triceps training
+- Maeo S, Wu Y, Huang M, et al. Eur J Sport Sci 2023;23(7):1240-1250 (https://pubmed.ncbi.nlm.nih.gov/35819335/) · randomized within-person trial, untrained adults · read from secondary summaries (PubMed page did not load)
+- Finding: elbow extensions with the arm overhead grew the triceps about 40% more than the same work with the arm at the side.
+- Certainty low (one small trial) · Fit medium · New
+
+### TR-66 Baz-Valle et al. 2019: random exercise variation each session vs fixed exercises
+- Baz-Valle E, Schoenfeld BJ, Torres-Unda J, Santos-Concejero J, Balsalobre-Fernández C. PLoS One 2019;14(12):e0226989 (https://pubmed.ncbi.nlm.nih.gov/31881066/) · randomized trial, 21 trained men, 8 weeks · read from the abstract
+- Finding: exercises picked at random each session by an app gave the same strength and muscle thickness as a fixed plan, and raised intrinsic motivation.
+- Certainty low (small trial) · Fit medium · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury
