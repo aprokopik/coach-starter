@@ -314,6 +314,10 @@
   {
    "id": "habits_v2",
    "status": "alpha"
+  },
+  {
+   "id": "lift_goal_boxes",
+   "status": "alpha"
   }
  ]
 }

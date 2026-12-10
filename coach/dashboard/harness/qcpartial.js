@@ -15,7 +15,10 @@ const { chromium } = require('./pw'); const path = require('path');
   const open = async (seed) => {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     p.on('pageerror', (e) => bad.push('page error: ' + e.message));
-    await p.addInitScript((s) => { window.__liveData = true; if (s) window.__seed = s; }, seed || null);
+    // the morning after a planned lift the card asks "Lifted yesterday?" first (the harness store has no lift_log): answered
+    // here, so the card opens on the morning questions this check is about whatever yesterday held (Dec 10, 2026)
+    await p.addInitScript((s) => { window.__liveData = true; const t = new Date(), d = (x) => x.toISOString().slice(0, 10), y = new Date(t - 864e5);
+      window.__seed = { ['lift_tap/' + d(t)]: { for_date: d(y), answer: 'yes', saved_at: t.toISOString() }, ...(s || {}) }; }, seed || null);
     await p.goto(file + '?tabs=3'); await p.waitForTimeout(2500);
     return p;
   };

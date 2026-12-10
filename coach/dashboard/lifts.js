@@ -237,13 +237,27 @@
     if (e.day_key && last.day !== e.day_key && e.day_hint) return { t, aim: '', say: e.day_hint };
     if (last.form) return { t, aim: '', say: resetWord(last) + ': ' + resetTxt(e, last) };
     if (e.moved_on && last.date < e.moved_on && mode !== 'light') return { t, aim: '', say: `Later in the session now: same load, aim for ${e.lo}${u}` };
-    const best = Math.max(0, ...S.map((st) => N(st.reps) ?? 0)), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
+    const g = goalOf(e, last, mode), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
     let aim;
-    if (full && last.rpe >= 6) aim = `${hasLoad(e) ? loadTxt(e, top) + '×' : ''}${e.hi}${u}${ps} again (felt Hard)`;
-    else if (full && hasLoad(e)) aim = `${loadTxt(e, top + (N(e.step) || 5))}×${e.lo}${u}`;
-    else if (full) aim = e.next_hard || 'make it harder';
-    else aim = `${hasLoad(e) ? (e.load === 'lb_added' && !(top > 0) ? 'BW×' : loadTxt(e, top) + '×') : ''}${Math.min(best + 1, N(e.hi))}${u}${ps}`;
+    if (!g) aim = e.next_hard || 'make it harder'; // full on a lift with no load: the next step is words, not numbers
+    else aim = `${hasLoad(e) ? (e.load === 'lb_added' && !(g.lb > 0) ? 'BW×' : loadTxt(e, g.lb) + '×') : ''}${g.reps}${u}${ps}${full && last.rpe >= 6 ? ' again (felt Hard)' : ''}`;
     return { t, aim };
+  }
+  // Today's goal as numbers, one for every set (the athlete, Dec 9, 2026, mid lift: "Id also like to see the goal weight /reps more
+  // readily"; picked B "Boxes show the goal"): the move up rule's aim, so the aim line and the grey boxes never disagree.
+  // null where the next step is not a number (light phase, a day hint, a no-load lift that is full, no history); a form reset
+  // or a first session back is the reset load at the top of the range; a lift moved later in the session keeps its load at the
+  // bottom of the range.
+  function goalOf(e, last, mode) {
+    if (!last || mode === 'light' || (e.day_key && last.day !== e.day_key && e.day_hint)) return null;
+    const S = last.sets.filter((st) => N(st.reps) !== null), top = hasLoad(e) ? Math.max(0, ...S.map((st) => N(st.lb) ?? 0)) : null;
+    if (last.form) return { lb: hasLoad(e) ? resetLoad(e, topOf(last)) : null, reps: N(e.hi) };
+    if (e.moved_on && last.date < e.moved_on) return { lb: top, reps: N(e.lo) };
+    const best = Math.max(0, ...S.map((st) => N(st.reps) ?? 0)), full = S.length >= N(e.sets) && S.every((st) => N(st.reps) >= N(e.hi));
+    if (full && last.rpe >= 6) return { lb: top, reps: N(e.hi) };
+    if (full && hasLoad(e)) return { lb: top + (N(e.step) || 5), reps: N(e.lo) };
+    if (full) return null;
+    return { lb: top, reps: Math.min(best + 1, N(e.hi)) };
   }
   const colHead = (e) => `${e.unit === 's' ? (e.per_side ? 's per side' : 'sec') : e.per_side ? 'per side' : 'reps'} (${N(e.lo) === N(e.hi) ? e.lo : e.lo + '–' + e.hi})`;
   let skipWhy = {}, quiet = false;
@@ -395,7 +409,7 @@
         const end = el('span', 'ck-row-end'); end.append(ok);
         row.append(e.typed ? el('span', 'lx-id', e.ex) : mk('span', 'lx-id', e.ex, 'coach', 'ex', ew), main, end);
         if (gt) { const tg = mk('div', 'lx-gate' + (gt.off ? '' : ' ok'), gt.t, 'coach', null, 'kind=lift_phase&routine=' + e.routine + '&mode=upper', 'phase-gate'); row.append(tg); }
-        const last0 = lastBefore(e.id || e.ex, date, e.day_key), rd = last0 ? resetDue(e, date) : false, last = rd ? { ...last0, form: rd } : last0; const h = gt || e.free ? null : hint(e, last, mode);
+        const last0 = lastBefore(e.id || e.ex, date, e.day_key), rd = last0 ? resetDue(e, date) : false, last = rd ? { ...last0, form: rd } : last0; const h = gt || e.free ? null : hint(e, last, mode); const gl = cl && !gt && !e.free && alpha('lift_goal_boxes') ? goalOf(e, last, mode) : null;
         if (last && last.form && !gt) row.append(el('div', 'lx-resetline', resetWord(last) + ' · lighter, 3 s down, full range')); // visible without the info button (Obsidian hides the hint)
         if (e.cue && !gt) row.append(mk('div', 'lx-cue', e.cue, 'coach', 'cue', ew)); // the athlete's own form reminder on the card, always shown (Dec 6, 2026: pause squat depth)
         if (cl) {
@@ -431,10 +445,12 @@
           const g = el('div', 'lx-set' + (hasLoad(e) ? '' : ' one')); g.append(mk('span', 'lx-setn', `S${i + 1}`, null, null, null, 'set-number'));
           const prev0 = last && last.sets[i] && !(e.day_key && last.day !== e.day_key) ? last.sets[i] : null;
           // on a reset day the grey boxes show the reset (lighter load, top of the range); like every grey box, it is a hint and never saved
-          const prev = prev0 && last.form ? { lb: hasLoad(e) ? resetLoad(e, topOf(last)) : prev0.lb, reps: N(e.hi) } : prev0; const mine = cur[i] || {}; // grey boxes come only from the same day type
+          const prev1 = prev0 && last.form ? { lb: hasLoad(e) ? resetLoad(e, topOf(last)) : prev0.lb, reps: N(e.hi) } : prev0; const mine = cur[i] || {}; // grey boxes come only from the same day type
+          // alpha lift_goal_boxes: every set's grey boxes show today's goal (goalOf), not last time; last time stays on the i line
+          const prev = gl && !(e.day_key && last.day !== e.day_key) ? { lb: gl.lb, reps: gl.reps } : prev1;
           if (hasLoad(e)) {
             const w = el('input', 'ck-input lx-in'); w.type = 'number'; w.inputMode = 'decimal'; w.step = 'any'; w.min = '0'; w.dataset.ex = e.ex; w.dataset.i = i; w.dataset.f = 'lb';
-            w.placeholder = prev && N(prev.lb) !== null ? String(toU(N(prev.lb))) : (e.load === 'lb_added' ? '+' + wU() : wU()); w.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.load === 'lb_added' ? 'added ' + wU() : wU()}`);
+            w.placeholder = gl && prev && e.load === 'lb_added' && !(N(prev.lb) > 0) ? 'BW' : prev && N(prev.lb) !== null ? String(toU(N(prev.lb))) : (e.load === 'lb_added' ? '+' + wU() : wU()); w.setAttribute('aria-label', `${e.name} set ${i + 1} ${e.load === 'lb_added' ? 'added ' + wU() : wU()}`);
             if (N(mine.lb) !== null) w.value = toU(N(mine.lb)); g.append(w);
           }
           const r = el('input', 'ck-input lx-in'); r.type = 'number'; r.inputMode = 'numeric'; r.step = '1'; r.min = '0'; r.dataset.ex = e.ex; r.dataset.i = i; r.dataset.f = 'reps';
