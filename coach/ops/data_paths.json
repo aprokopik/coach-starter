@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-11-18",
+ "updated": "2026-12-09",
  "note": "Single source for how each data feed and each scheduled task reaches the repo: route, cadence, how lateness is detected and the fallback. RUNBOOK, CURRENT-STATE and the task prompts point here instead of restating routes. A PR that changes a route edits this file in the same PR (PR template checkbox). Reference data, not coaching instructions.",
  "written_in_sessions": {
   "note": "Athlete files no feed or task writes on a schedule: changed only in a session the athlete starts (a project thread, a reply to the check-in) or by a reviewed PR. Every tracked athlete file under coach/ and state/ is named under a path's writes or here (coach/tests/test_data_paths_writers.py, 6.61.0), so a new file cannot appear without a stated writer.",
@@ -10,7 +10,6 @@
    "coach/athlete/profile.json",
    "coach/athlete/screen.json",
    "coach/body_comp_monthly.csv",
-   "coach/hume_lean.csv",
    "coach/weight_reported.csv",
    "coach/wellness.csv",
    "coach/connections.json",
@@ -414,6 +413,25 @@
    "alert": true,
    "fallback": "the last forecast per race stays in the file and in races.json with its date (wx_at, wx_src); the check-in says how old it is",
    "owner": "pipeline"
+  },
+  {
+   "id": "hume_monthly",
+   "what": "Hume app Lean Mass (monthly screenshot, lean guard secondary input)",
+   "route": "the athlete sends the Hume Lean Mass month chart with the first Sunday set (CURRENT-STATE Body composition); the receiving thread reads each day into coach/hume_lean.csv via a small data PR",
+   "writes": [
+    "coach/hume_lean.csv"
+   ],
+   "cadence": "monthly, first Sunday",
+   "evidence": {
+    "kind": "csv_max",
+    "file": "coach/hume_lean.csv",
+    "column": "date"
+   },
+   "max_age_days": 35,
+   "alert": true,
+   "late_means": "the lean guard has no Hume reading inside its 35 day window (morning_facts HUME_MONTH_DAYS), so a muscle loss could only show through strength",
+   "fallback": "ask the athlete once for the Hume Lean Mass screen, month view; its chart holds every day since the last set",
+   "owner": "the athlete"
   }
  ],
  "consumers_outside_repo": [

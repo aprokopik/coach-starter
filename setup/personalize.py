@@ -484,7 +484,7 @@ def kit_owned(a, today):
     dp = load("coach/ops/data_paths.json")
     # the board is the original athlete's own (coach/board.json never ships); the kit sets up no
     # daytime refresh task and no hiccup scan, so those rows would flag a task that does not exist
-    off = {"project_board", "daytime_refresh", "github_hiccups"}
+    off = {"project_board", "daytime_refresh", "github_hiccups", "hume_monthly"}  # hume_monthly: the original athlete's Hume screenshots
     if not opts.get("scale"):
         off.add("scale")
     if not opts.get("home_bp"):
