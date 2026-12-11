@@ -35,11 +35,9 @@ const { chromium } = require('./pw'); const path = require('path');
     'cx-ol-lasttap': { at: new Date().toISOString(), ms: 9000, tap: 'hp-m-weight' } });
   // 1. normal open
   let o = await open(null);
-  if (!o.r.svg) bad.push('normal open: no Weight chart drew');
-  if (!o.r.dashBox) bad.push('normal open: Weight held plain lost its target range box (the athlete, Dec 11: "I want my target range")');
-  if (o.r.strip) bad.push('normal open: Weight is held plain but still has the deficit strip');
-  if (!/while the full chart is fixed/.test(o.r.note)) bad.push('normal open: the held plain sentence is missing: ' + o.r.note);
-  if (/paused/.test(o.r.note)) bad.push('normal open: a paused sentence showed with no strike: ' + o.r.note);
+  // 6.236.2 test: Weight is held off (CG_HOLD 'pause'), with the test sentence and no svg
+  if (o.r.svg) bad.push('normal open: Weight is held off for the test but a chart drew');
+  if (!/off for one test/.test(o.r.note)) bad.push('normal open: the test sentence is missing: ' + o.r.note);
   await o.p.waitForTimeout(400);
   const left = await o.p.evaluate(() => localStorage.getItem('cx-chart-drawing'));
   if (left) bad.push('normal open: the drawing note was not cleared after paint (a false strike at the next open): ' + left);
@@ -47,10 +45,7 @@ const { chromium } = require('./pw'); const path = require('path');
   // 2. one strike
   o = await open(crumb(1));
   if (!(o.r.crash.map.weight && o.r.crash.map.weight.n === 1)) bad.push('one strike: CKC.crash has no weight strike: ' + JSON.stringify(o.r.crash));
-  if (!o.r.svg) bad.push('one strike: no plain chart drawn');
-  if (o.r.strip) bad.push('one strike: the plain chart still has the deficit strip');
-  if (!o.r.dashBox) bad.push('one strike: Weight (held) lost its target range box');
-  if (!/Simple view/.test(o.r.note)) bad.push('one strike: no sentence says the view is simple: ' + o.r.note);
+  if (o.r.svg) bad.push('one strike: Weight is held off for the test but a chart drew');
   // 4. the open record names the crash (openlog saves at 10 s)
   await o.p.waitForTimeout(10500);
   const rec = await o.p.evaluate(async () => { const db = await window.claude.use('db'); const d = await db.doc('open_log/' + new Date().toISOString().slice(0, 10)).get(); const v = d && d.exists ? d.data() : null;
@@ -65,5 +60,5 @@ const { chromium } = require('./pw'); const path = require('path');
   await o.ctx.close();
   await b.close();
   if (bad.length) { console.log('crashguard: ' + bad.length + ' failure(s)\n  ' + bad.join('\n  ')); process.exit(1); }
-  console.log('crashguard: ok (Weight held plain on a normal open with no note left; plain after one strike; paused after two; open record names the tap and chart)');
+  console.log('crashguard: ok (Weight held off for the test on a normal open with no note left; plain after one strike; paused after two; open record names the tap and chart)');
 })();

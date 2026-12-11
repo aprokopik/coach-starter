@@ -32,7 +32,9 @@
   // Held plain (6.234.2; the athlete, Dec 11, 2026): the phone loses the localStorage note when the page dies, so a Weight crash never
   // became a strike. These charts draw plain on every phone until the layer that crashes is found and fixed.
   // each held chart lists the layers it keeps (the athlete, Dec 11: "I want my target range": Weight keeps its target box)
-  var CG_HOLD = { weight: ['boxes'] }, CG_HELD = 'Simple view while the full chart is fixed for your phone: plan band and deficit shading are off.';
+  // 6.236.2 test (Dec 11, still crashing with the simple view): Weight drawn not at all, to learn whether the chart is the cause
+  var CG_HOLD = { weight: 'pause' }, CG_HELD = 'Simple view while the full chart is fixed for your phone: plan band and deficit shading are off.';
+  var CG_TEST = 'Weight chart off for one test: if this page stays open, the chart is what crashes your phone.';
   var CG_OFF = 'Chart paused on this phone: it closed the page twice. It comes back with the fix, or in 14 days.';
   function plainOf(s, keep) {
     var o = Object.assign({}, s, { plain: true, bands: undefined, boxes: undefined, strips: undefined, blocks: undefined, tbands: undefined, hbands: undefined,
@@ -43,8 +45,8 @@
   function guard(type, f) {
     return function (host, s) {
       s = s || {}; var key = s.key || type, n = cgLevel(key), held = CG_HOLD[key] && n < 2;
-      if (held) n = 1;
-      if (n >= 2 && host) return paused(host);
+      if (held) n = CG_HOLD[key] === 'pause' ? 2 : 1;
+      if (n >= 2 && host) return paused(host, held);
       if (n === 1 && type === 'line' && !s.plain) s = plainOf(s, held && CG_HOLD[key]);
       cgMark(key, 'draw');
       var r = f.call(this, host, s);
@@ -55,11 +57,11 @@
   }
 
   // the chart paused: what CKC's note() does, from outside the library
-  function paused(host) {
+  function paused(host, held) {
     CKC.clear(host); host.classList.add('ck', 'ck-chart');
     Array.prototype.slice.call(host.querySelectorAll(':scope > .ck-chart-svg, :scope > .ck-chart-cap, :scope > .ck-chart-key, :scope > .ck-tip, :scope > .ck-note')).forEach(function (c) { c.remove(); });
-    var p = document.createElement('p'); p.className = 'ck-note note'; p.textContent = CG_OFF; p.setAttribute('role', 'note'); p.setAttribute('data-rule', 'charts.js crash guard: two strikes pause the chart'); host.appendChild(p);
-    return { withheld: true, sentence: CG_OFF };
+    var p = document.createElement('p'); p.className = 'ck-note note'; p.textContent = held ? CG_TEST : CG_OFF; p.setAttribute('role', 'note'); p.setAttribute('data-rule', 'charts.js crash guard: two strikes pause the chart'); host.appendChild(p);
+    return { withheld: true, sentence: p.textContent };
   }
   // every drawing chart goes through the guard
   ['line', 'spark', 'bar', 'share', 'whisker', 'custom'].forEach(function (k) { CKC[k] = guard(k, CKC[k]); });
