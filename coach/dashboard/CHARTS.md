@@ -291,15 +291,19 @@ CKC.describe(bar, 'Long run: 40% of the block goal; even pace would be 55%.', { 
 
 ## 8a. Crash guard (6.234.1)
 
-Every drawing function (line, spark, bar, share, whisker, custom) runs through `guard` in charts.src.js. Before it draws, a chart writes its key to localStorage `cx-chart-drawing`; the note is cleared two painted frames later and on pagehide. A note still there at the next open means the phone closed the page while that chart drew (Dec 10, 2026: Health, Body, Weight on the athlete's iPhone, no error recorded): it becomes a strike in `cx-chart-crash`, kept 14 days. One strike draws a line chart plain (no bands, boxes, strips, blocks or thresholds) with a sentence; two strikes pause the chart with a sentence. `CKC.crash` holds the last note and the strikes, and openlog.js puts them (`crash`) and the tap before the crash (`prev_crash`) in the next open record. To see a strike, read `open_log/<day>`; to clear one on the phone, it expires on its own after 14 days. Page check: harness/crashguard.js.
+Every drawing function (line, spark, bar, share, whisker, custom) runs through `guard` in src/chartguard.src.js, built apart and appended to charts.js. Before it draws, a chart writes its key to localStorage `cx-chart-drawing`; the note is cleared two painted frames later and on pagehide. A note still there at the next open means the phone closed the page while that chart drew (Dec 10, 2026: Health, Body, Weight on the athlete's iPhone, no error recorded): it becomes a strike in `cx-chart-crash`, kept 14 days. One strike draws a line chart plain (no bands, boxes, strips, blocks or thresholds) with a sentence; two strikes pause the chart with a sentence. `CKC.crash` holds the last note and the strikes, and openlog.js puts them (`crash`) and the tap before the crash (`prev_crash`) in the next open record. Charts in `CG_HOLD` (Weight, from 6.236.1: on the athlete's iPhone the note did not survive the page being killed, so no strike came) draw plain on every open with their own sentence until the fix. To see a strike, read `open_log/<day>`; to clear one on the phone, it expires on its own after 14 days. Page check: harness/crashguard.js.
 
 ## 9. Build
 
 `charts.js` is a build of `src/charts.src.js`. Edit the source, then rebuild with terser:
 
 ```sh
-npx terser@5.29.2 src/charts.src.js --compress passes=2 --mangle --ecma 2017 -o charts.js
+npx terser@5.29.2 src/charts.src.js --compress passes=2 --mangle --ecma 2017 -o /tmp/lib.js
+npx terser@5.29.2 src/chartguard.src.js --compress passes=2 --mangle --ecma 2017 -o /tmp/guard.js
+{ cat /tmp/lib.js; printf '\n'; cat /tmp/guard.js; } > charts.js
 ```
+
+The crash guard (section 8a) is its own source, built apart and appended, so a guard change never re-mangles the library and a store publish of the library stays one exact text.
 
 terser 5.29.2 reproduces the shipped build byte for byte (checked Nov 4, 2026; 5.33 and later drop an unused argument and differ by a few bytes). The shipped build carries no preamble comment.
 

@@ -68,7 +68,7 @@ The phone downloads every page file and dataset on each open, and every tap redr
 
 Every chart draws through `CKC`: which chart, anatomy, the sentence, marks, phone rules, the API, the five steps to add one and the still script-held list are in `CHARTS.md`. Build rule for both built files: change the source, rebuild, and commit source and output together so that a fresh build reproduces the committed file byte for byte.
 
-- `charts.js`: `npx terser@5.29.2 src/charts.src.js --compress passes=2 --mangle --ecma 2017 -o charts.js`
+- `charts.js`: the library and the crash guard, each built with `npx terser@5.29.2 <src> --compress passes=2 --mangle --ecma 2017`, joined with a newline (CHARTS.md section 9)
 - `cockpit.css`, `cockpit.js`: `sh src/build-cockpit.sh && git diff --exit-code cockpit.css cockpit.js`
 
 ## Data marks
