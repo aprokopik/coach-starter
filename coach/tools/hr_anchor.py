@@ -161,6 +161,18 @@ def use(root=".", today=None):
     return _CUR
 
 
+def ensure(root=".", today=None):
+    """use() unless a run already did. For entry points that can be reached without build_dashboard or markers.build, such as
+    morning_facts calling brief.facts (Dec 10, 2026: that path fell back to 130 while the page read 137, so the Sunday lines
+    said 107 W and the page 116 W for the same rides)."""
+    return _CUR if _CUR is not None else use(root, today)
+
+
+def label(key):
+    """The marker name at this athlete's anchor ("Bike power at 137 bpm"); block goals and tiles both read it."""
+    return current()["label"].get(key)
+
+
 def current():
     """The anchors use() read, else the original 150 and 130 (a tool or test that never called use())."""
     return _CUR or from_profile({})

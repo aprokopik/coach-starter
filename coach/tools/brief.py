@@ -203,6 +203,21 @@ def current_and_next(briefs, today):
     return cur, nxt
 
 
+def at_anchor(key, v, at_hr):
+    """A goal set at heart rate at_hr, read at today's anchor with the same heart rate reserve scaling every ride gets
+    (fitness_series). Goals carry at_hr in levels.json (Dec 10, 2026, the athlete picked "All at 137, targets restated"), so a later
+    anchor move keeps the comparison fair until the goal text is restated (tests/live/test_anchor_goals_live.py asks for that)."""
+    a = _f(at_hr)
+    anc = hr_anchor.current()
+    A = anc.get(key)
+    if v is None or a is None or not A or a == A:
+        return v
+    R = (anc.get("reserve") or {}).get("rest") or hr_anchor.TYPICAL_REST
+    if a <= R or A <= R:
+        return v
+    return v * (a - R) / (A - R) if key == "run" else v * (A - R) / (a - R)
+
+
 def progress(k, b, today, ctx):
     """Where one focus KPI stands in its block: now, baseline, target, pct of the way, expected pct by today, state, line."""
     start, end = _d(b["start"]), _d(b["end"])
@@ -218,6 +233,7 @@ def progress(k, b, today, ctx):
         if base is None:
             base = avg28_on(ctx["series"], key, start - timedelta(days=1)) if today >= start else now
         tgt, strong = _f(lv.get("target")), _f(lv.get("strong"))
+        tgt, strong = at_anchor(key, tgt, lv.get("at_hr")), at_anchor(key, strong, lv.get("at_hr"))
         fmt = (lambda v: mss(v) + "/mi") if key == "run" else (lambda v: f"{v:.0f} W")
         p.update(now=now, baseline=base, target=tgt, strong=strong, now_text=fmt(now) if now is not None else "no data in 28 days")
         if now is not None and base is not None and tgt is not None and (tgt - base) * better > 0:
@@ -227,7 +243,7 @@ def progress(k, b, today, ctx):
         _a = hr_anchor.current()
         unit = f" at {_a['run']} bpm" if key == "run" else f" at {_a['bike']} bpm"
         tail = f"target {fmt(tgt)}" + (f", strong {fmt(strong)}" if strong else "") if tgt is not None else "no target set"
-        p["line"] = f"{k['label']}: {p['now_text']}{unit if now is not None else ''} (baseline {fmt(base) if base is not None else 'set ' + start.strftime('%b %-d')}, {tail})"
+        p["line"] = f"{hr_anchor.label(key) or k['label']}: {p['now_text']}{unit if now is not None else ''} (baseline {fmt(base) if base is not None else 'set ' + start.strftime('%b %-d')}, {tail})"
     elif key == "lifts":
         n = len({r["date"] for r in ctx["lift_log"] if r.get("date") and start <= _d(r["date"]) <= min(today, end)})
         tgt = int(k.get("count_target") or 12)
@@ -237,7 +253,7 @@ def progress(k, b, today, ctx):
     else:
         m = next((r for r in ctx["markers"] if r.get("key") == key), {})
         p.update(now_text=f"{m.get('value', '—')} {m.get('unit', '')}".strip())
-        p["line"] = f"{k['label']}: {p['now_text']}"
+        p["line"] = f"{hr_anchor.label(key) or k['label']}: {p['now_text']}"
     if today < start:
         p["pct"] = None  # no progress bar before the block starts (the reading may already sit past a target)
     if today >= start and p["pct"] is not None:
@@ -276,6 +292,8 @@ def rows_for_dashboard(today, markers=None):
             r["week"] = max(0, (today - s).days // 7 + 1) if today >= s else 0
             r["weeks"] = ((e - s).days + 1 + 6) // 7
         if r["kind"] == "brief_kpi":
+            if r.get("key") in ("run", "bike"):  # the name follows the anchor, never the text stored with the goal (Dec 10, 2026)
+                r["label"] = hr_anchor.label(r["key"]) or r["label"]
             b = next(x for x in briefs if x["block_key"] == r["block_key"])
             for k, v in progress(r, b, today, ctx).items():
                 r["p_" + k] = v

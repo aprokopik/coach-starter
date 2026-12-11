@@ -1792,6 +1792,8 @@ def main():
     prof = read_json("coach/athlete/profile.json", {})
     tz = ZoneInfo(prof.get("timezone", "America/New_York"))
     today = d(args.date) if args.date else datetime.now(tz).date()
+    import hr_anchor  # noqa: E402  the profile's anchors for brief.facts, never the 130 default (Dec 10, 2026)
+    hr_anchor.ensure(".", today)
     f = build(today)
     f["flags"] += live_check_flags()
     with open(args.out, "w") as fh:
