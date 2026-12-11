@@ -707,3 +707,14 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 #dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .nx-card.is-on .ft-barname b:first-child{display:none}
 #dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile.nx > .ck-tile-head{position:relative;z-index:1;pointer-events:none}
 #dash-root .ck .ft-tiles--list.ft-list-goals > .ft-tile > .ft-tog{position:static;grid-area:t;height:22px;margin-top:6px}
+/* Plan: tap a day on any week (weekstrip.js, alpha week_strip): the path on top, only the picked day under it; next week
+   keeps its review card for the answer and shows its days here, so the card's own path steps aside */
+.ck #w-list.ws-on #w-days > .wk-day:not(.is-pick) { display: none; }
+.ck #w-list.ws-on #w-days > .wk-day.is-pick, .ck #w-list.ws-on .ws-pan { border-top: 0; }
+.ck .wk-strip { margin: 8px 0 4px; }
+.ck .ws-pan { gap: 8px; }
+.t3 #week.t3-nwon.t3-ws #w-list { display: grid; }
+.t3 #week.t3-ws #t-nw .td-nw-path { display: none; }
+.t3 #week.t3-nwon.t3-ws #w-nw { display: none; }
+.ck #w-list.ws-on .wk-day.is-pick .wk-chev { display: none; }
+.ck #w-list.ws-on .wk-day.is-pick > .wk-dayh { pointer-events: none; }

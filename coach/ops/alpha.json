@@ -328,6 +328,10 @@
    "status": "beta"
   },
   {
+   "id": "week_strip",
+   "status": "alpha"
+  },
+  {
    "id": "chart_crash_guard",
    "status": "beta"
   }

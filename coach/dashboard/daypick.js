@@ -27,14 +27,14 @@
     return box;
   }
   // a coming day: the coach's day rows, each with its sizes, Effort and More info
-  function nextSess(r, i) {
+  function nextSess(r, i, pfx) {
     const w = `kind=day&date=${r.date}&order=${r.order}`, box = el('div', 'dp-sess'), row = el('div', 'td-sess-row');
     row.append(icn(r), mark(el('h3', 'ck-session-title', noTime(r.title)), 'coach', null, w, 'title without its time')); box.append(row);
     const bits = [];
     if (r.type !== 'rest' && N(r.pillar) !== null) bits.push(['Key ', mark(el('span', null, String(N(r.pillar))), 'coach', 'pillar', w), ' of 3']);
     if (r.type === 'rest') bits.push(['Rest day']);
     box.append(...subLine(bits));
-    if (r.type !== 'rest') { const f = sizeBar(r, w, 'dp' + i); box.append(f, ...sessFoot(r, w, f)); }
+    if (r.type !== 'rest') { const f = sizeBar(r, w, (pfx || 'dp') + i); box.append(f, ...sessFoot(r, w, f)); }
     return box;
   }
   function dayBody(d) {
@@ -56,6 +56,7 @@
     pan.append(head, ...dayBody(d));
     ol.after(pan);
   }
+  window.CX.daySess = (r, i) => nextSess(r, i, 'ws'); // weekstrip.js: a coming day on Plan reads the same as here
   window.CX.renderDayPick = function () {
     const ol = $('t-path'); if (!ol) return;
     if (!alpha('day_pick')) { state.dayPick = null; const c = $('t-workout'); if (c) c.classList.remove('dp-on'); return; }
