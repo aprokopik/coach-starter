@@ -47,7 +47,10 @@ const NOTE = /^(?:replanned\b)|\((?:[^)]*\b(?:jan|feb|mar|apr|may|jun|jul|aug|se
         else { let n = f.previousElementSibling; while (n && !n.classList.contains('td-sess-row')) n = n.previousElementSibling; h = n && n.querySelector('.ck-session-title'); }
         const q = new URLSearchParams((h && h.getAttribute('data-where')) || ''), a = window.CX && window.CX.app;
         const row = a && q.get('date') ? a.kind('day').find((x) => x.date === q.get('date') && String(x.order) === q.get('order')) : null;
-        return { row: row ? { min: row.min_say, plan: row.plan_say, max: row.max_say } : null, size: kv && vis(kv) ? kv.querySelector('.wk-kv-k').textContent : null, text: kv && vis(kv) ? kv.querySelector('.wk-kv-v').textContent : '', lines, where: (f.closest('[data-where]') || f.previousElementSibling || {}).id || f.id || 'session ' + i };
+        const tk = nl.querySelector(':scope > .td-tgt-kv'), line = f.id === 't-bounds' ? document.getElementById('t-size') : (() => { let n = f.nextElementSibling; while (n && !n.classList.contains('td-size')) n = n.nextElementSibling; return n; })();
+        const tg = line && line.querySelector('.td-tgt');
+        return { tgt: row ? { min: row.min_tgt, plan: row.plan_tgt, max: row.max_tgt } : null, tgtKv: tk && vis(tk) ? tk.querySelector('.wk-kv-v').textContent : '', tgtLine: tg && !tg.hidden ? tg.textContent : '',
+          row: row ? { min: row.min_say, plan: row.plan_say, max: row.max_say } : null, size: kv && vis(kv) ? kv.querySelector('.wk-kv-k').textContent : null, text: kv && vis(kv) ? kv.querySelector('.wk-kv-v').textContent : '', lines, where: (f.closest('[data-where]') || f.previousElementSibling || {}).id || f.id || 'session ' + i };
       }, i);
       seen++;
       if (r.gone) { bad.push(`session ${i}: the size control left the page after tapping ${o.lab}`); continue; }
@@ -55,10 +58,15 @@ const NOTE = /^(?:replanned\b)|\((?:[^)]*\b(?:jan|feb|mar|apr|may|jun|jul|aug|se
       const want = r.row && r.row[{ Min: 'min', Plan: 'plan', Max: 'max' }[o.lab]];
       if (want && (r.size !== o.lab || r.text !== String(want).split(' · ').join('\n'))) bad.push(`session ${i}: picked ${o.lab}; More info should show "${String(want).slice(0, 50)}" but shows ${r.size ? r.size + ': ' + r.text.slice(0, 50) : 'the coach notes: ' + (r.lines[0] || '').slice(0, 50)}`);
       else if (r.size !== null && r.size !== o.lab) bad.push(`session ${i}: picked ${o.lab} but More info shows ${r.size}: ${r.text.slice(0, 60)}`);
+      // the picked size's heart rate zone and FTP target (the athlete, Dec 10, 2026; coach/tools/targets.py): in More info as Target,
+      // and in the line under the size control
+      const tw = r.tgt && r.tgt[{ Min: 'min', Plan: 'plan', Max: 'max' }[o.lab]];
+      if (tw && want && r.tgtKv !== String(tw).split(' · ').join('')) bad.push(`session ${i}: picked ${o.lab}; More info Target should read "${tw}" but reads "${r.tgtKv.slice(0, 60)}"`);
+      if (tw && r.tgtLine !== tw) bad.push(`session ${i}: picked ${o.lab}; the size line should read "${tw}" but reads "${r.tgtLine.slice(0, 60)}"`);
       for (const t of r.lines) if (NOTE.test(t)) bad.push(`session ${i} ${o.lab}: a planning note shows: ${t.slice(0, 70)}`);
     }
   }
   await b.close();
-  console.log(bad.length ? 'MORE INFO DOES NOT FOLLOW THE SIZE\n' + bad.join('\n') : `OK, More info follows Min, Plan and Max (${sessions.length} sessions, ${seen} taps)`);
+  console.log(bad.length ? 'MORE INFO DOES NOT FOLLOW THE SIZE\n' + bad.join('\n') : `OK, More info and its Target follow Min, Plan and Max (${sessions.length} sessions, ${seen} taps)`);
   process.exit(bad.length ? 1 : 0);
 })();

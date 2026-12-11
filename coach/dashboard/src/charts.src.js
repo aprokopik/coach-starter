@@ -127,6 +127,51 @@
   document.addEventListener('pointerdown', function (e) { if (openHide && !(e.target.closest && e.target.closest('.ck-chart'))) openHide(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openHide) openHide(); });
 
+  // ---------- crash guard (6.234.1; the athlete, Dec 10, 2026: "The app is crashing whenever i select weight under health") ----------
+  // A chart that makes the phone's browser kill the page leaves no error behind (open_log errors [], page reloaded). So
+  // each chart writes its key to localStorage before it draws, and the note is cleared after the next painted frame. A note
+  // still there at the next open names the charts that were drawing when the page died, with a strike each (kept 14 days):
+  // one strike draws that chart plain (line charts lose bands, boxes, strips, blocks and thresholds), two strikes pause it
+  // with a sentence. openlog.js reports CKC.crash in the open record, so the next crash names its own chart and step.
+  var CGN = 'cx-chart-drawing', CGM = 'cx-chart-crash', cgKeys = [], cgOn = false;
+  var cgGet = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  var cgSet = function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* no storage: no guard */ } };
+  CKC.crash = (function () {
+    var last = cgGet(CGN), map = cgGet(CGM) || {}, now = Date.now(), k;
+    for (k in map) if (!map[k] || !(now - map[k].t < 14 * 864e5)) delete map[k];
+    if (last && Array.isArray(last.keys)) last.keys.forEach(function (key) { map[key] = { n: ((map[key] && map[key].n) || 0) + 1, t: now, step: last.step || '' }; });
+    cgSet(CGM, map); cgSet(CGN, null);
+    return { last: last, map: map };
+  })();
+  var cgLevel = function (key) { var m = CKC.crash.map[key]; return m ? m.n : 0; };
+  // step: where the draw is, so a strike says whether the script ('draw') or the browser's paint ('paint') was running
+  function cgMark(key, step) {
+    if (key && cgKeys.indexOf(key) < 0) cgKeys.push(key);
+    cgSet(CGN, { keys: cgKeys, step: step, at: new Date().toISOString() });
+    if (cgOn) return; cgOn = true;
+    // cleared once two frames have painted after the draw
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { cgKeys = []; cgOn = false; cgSet(CGN, null); }, 0); }); });
+  }
+  window.addEventListener('pagehide', function () { cgKeys = []; cgSet(CGN, null); });
+  var CG_PLAIN = 'Simple view: the full chart closed the page on this phone, so its shading is off for now.';
+  var CG_OFF = 'Chart paused on this phone: it closed the page twice. It comes back with the fix, or in 14 days.';
+  function plainOf(s) {
+    return Object.assign({}, s, { plain: true, bands: undefined, boxes: undefined, strips: undefined, blocks: undefined, tbands: undefined, hbands: undefined,
+      sublines: undefined, thresholds: undefined, series: (s.series || []).map(function (q) { return Object.assign({}, q, { dashed: false }); }) });
+  }
+  function guard(type, f) {
+    return function (host, s) {
+      s = s || {}; var key = s.key || type, n = cgLevel(key);
+      if (n >= 2 && host) return note(host, CG_OFF, s);
+      if (n === 1 && type === 'line' && !s.plain) s = plainOf(s);
+      cgMark(key, 'draw');
+      var r = f.call(this, host, s);
+      cgMark(key, 'paint');
+      if (n === 1 && host && host.appendChild) { var p = hel('p', 'ck-note note', CG_PLAIN); p.setAttribute('data-rule', 'charts.js crash guard: one strike draws plain'); host.appendChild(p); }
+      return r;
+    };
+  }
+
   // ---------- the frame every chart shares ----------
   // content width: the box minus its padding, so the drawing grid equals the rendered pixels (text stays 11 px)
   function inner(host) { if (!host.clientWidth) return 0; var cs = getComputedStyle(host), w = host.getBoundingClientRect().width - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0); return Math.round((w - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) * 100) / 100; }
@@ -981,5 +1026,7 @@
     var r = function (p, q) { return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
     return r(f, a) >= r(f, b) ? T('fg') : T('surface');
   };
+  // every drawing chart goes through the crash guard (above)
+  ['line', 'spark', 'bar', 'share', 'whisker', 'custom'].forEach(function (k) { CKC[k] = guard(k, CKC[k]); });
   CKC.version = '4.0.0';
 })();

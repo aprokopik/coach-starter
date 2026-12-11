@@ -322,6 +322,14 @@
   {
    "id": "daily_addon",
    "status": "beta"
+  },
+  {
+   "id": "cardio_targets",
+   "status": "beta"
+  },
+  {
+   "id": "chart_crash_guard",
+   "status": "beta"
   }
  ]
 }

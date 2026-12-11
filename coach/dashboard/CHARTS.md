@@ -289,6 +289,10 @@ CKC.describe(bar, 'Long run: 40% of the block goal; even pace would be 55%.', { 
 4. **Read the sentence** in the caption. If it does not say the latest value, the change and the comparison in words the athlete would use, fix the title, window, `words` or `fmt`, or pass your own `sentence`.
 5. **Check it** with the harness: render the tab at 360 and 900, light and dark, and run marks.js. You want 0 console errors, 0 overflow, 0 chart text under 11 px, 0 contrast failures, and no mismatched marks. Then check that `pack_dashboard.py` still reports every file under 256 KB.
 
+## 8a. Crash guard (6.234.1)
+
+Every drawing function (line, spark, bar, share, whisker, custom) runs through `guard` in charts.src.js. Before it draws, a chart writes its key to localStorage `cx-chart-drawing`; the note is cleared two painted frames later and on pagehide. A note still there at the next open means the phone closed the page while that chart drew (Dec 10, 2026: Health, Body, Weight on the athlete's iPhone, no error recorded): it becomes a strike in `cx-chart-crash`, kept 14 days. One strike draws a line chart plain (no bands, boxes, strips, blocks or thresholds) with a sentence; two strikes pause the chart with a sentence. `CKC.crash` holds the last note and the strikes, and openlog.js puts them (`crash`) and the tap before the crash (`prev_crash`) in the next open record. To see a strike, read `open_log/<day>`; to clear one on the phone, it expires on its own after 14 days. Page check: harness/crashguard.js.
+
 ## 9. Build
 
 `charts.js` is a build of `src/charts.src.js`. Edit the source, then rebuild with terser:

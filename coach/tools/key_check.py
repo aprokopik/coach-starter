@@ -415,6 +415,8 @@ def main():
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
     probs += swim_problems(_load("coach/week.json"), swim_floor())
+    import targets  # 6.234.0: every cardio size has a heart rate zone, every ride size an FTP target (the athlete, Dec 10, 2026)
+    probs += targets.problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):
         probs += brief_problems(_load("coach/block_briefs.json"), t)
     probs += today_title_problems(_load("coach/today.json") if os.path.exists(os.path.join(ROOT, "coach/today.json")) else {})

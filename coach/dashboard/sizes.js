@@ -39,14 +39,31 @@
     if (!said && !K.some((z) => say(r, z[0], h))) return d; // nothing per size: the coach's notes as they are
     const kv = h.el('span', 'wk-kv td-size-kv'), kk = h.el('span', 'wk-kv-k'), vv = h.el('span', 'wk-kv-v'); kv.append(kk, vv); d.prepend(kv);
     if (r.how) { const hv = h.wkKv(d, 'How'); hv.parentNode.classList.add('td-how-kv'); kv.after(hv.parentNode); hv.append(h.mark(h.el('span', null, String(r.how).split(' · ').join('\n')), 'coach', 'how', w)); }
+    const tv = h.wkKv(d, 'Target'), tk = tv.parentNode; tk.classList.add('td-tgt-kv'); kv.after(tk);
     d.cxSize = (k) => { // the coach wrote the sizes: its long notes step aside; without them the notes stay and the size line leads
-      const s = say(r, k, h), z = K.find((x) => x[0] === k) || K[1];
+      const s = say(r, k, h), z = K.find((x) => x[0] === k) || K[1], t = CX.tgt(r, k);
       kv.hidden = !s; kk.textContent = z[2]; vv.replaceChildren(); d.dataset.size = z[0];
       if (s) vv.append(h.mark(h.el('span', null, s.t.split(' · ').join('\n')), 'coach', s.f, w, r[z[3]] ? null : 'from the day row: minutes or lift names (coach/strength.json)'));
+      tk.hidden = !s || !t; tv.replaceChildren(); if (s && t) { const m = h.el('span'); t.split(' · ').forEach((x) => m.append(h.el('span', 'td-tgt-l', x))); tv.append(h.mark(m, 'coach', TG[k], w, 'effort from the row, zone from coach/zones.json, watts from the newest FTP test (targets.py)')); } // one line each: Effort, Zone (HR), Power
+      if (d.cxTgtEl) CX.tgtFill(d.cxTgtEl, r, k, w, h);
       own.forEach((x) => { x.hidden = said && !!s; });
     };
     d.cxSize('nominal');
     return d;
+  };
+  // effort, heart rate zone and FTP targets per size (the athlete, Dec 10, 2026: "include target heart rate zone in addition to effort.
+  // And if it's a bike ride, include FTP target. This should be for all min, plan, and max ever"; then drew Target as three
+  // lines, Effort / Zone (HR) / Speed or Power): build_dashboard.py writes min_tgt, plan_tgt and max_tgt from the row's
+  // target_rpe, hr_zone and ftp_pct (coach/tools/targets.py); More info shows the picked size's as Target, one line each, and
+  // the size line under the control shows the same pieces in place of its own Effort and the old "HR about" (tgtFill)
+  const TG = { fallback: 'min_tgt', nominal: 'plan_tgt', upper: 'max_tgt' };
+  CX.tgt = (r, k) => (r && r[TG[k] || TG.nominal]) || '';
+  CX.tgtFill = (g, r, k, w, h) => {
+    const z = K.find((x) => x[0] === k) || K[1], skip = h.N(r[z[1]]) === 0; // a 0 min size is a skip: no target
+    const t = skip ? '' : CX.tgt(r, k), cap = skip ? null : h.N(r.hr_cap); g.replaceChildren(); g.hidden = !t && cap === null;
+    if (t) { const m = h.el('span'); t.split(' · ').forEach((x, i) => { if (i) m.append(' · '); m.append(h.el('span', 'td-nw', x)); }); g.append(h.mark(m, 'coach', TG[k], w)); } // each piece whole on a narrow phone
+    else if (cap !== null) g.append('HR about ', h.mark(h.el('span', null, String(cap)), 'coach', 'hr_cap', w));
+    return g;
   };
   // a later session's size control drives its list; the pick holds through redraws (a tab round trip), by the row's data-where
   CX.sizePicks = {};

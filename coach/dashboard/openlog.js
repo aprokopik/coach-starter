@@ -31,7 +31,15 @@
   window.addEventListener('error', (e) => { if (rec.errors.length < 10) rec.errors.push([ms(), String(e.message || e.type).slice(0, 200), String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)]); });
   window.addEventListener('unhandledrejection', (e) => { if (rec.errors.length < 10) rec.errors.push([ms(), 'promise: ' + String(e.reason && (e.reason.message || e.reason.code) || e.reason).slice(0, 200), '']); });
   // taps: each tap and how long until the page handled it, so a dead button shows
-  rec.taps = []; document.addEventListener('click', (e) => { if (rec.taps.length < 20) { const t = e.target && e.target.closest ? e.target.closest('button, a, [role=tab]') : null; rec.taps.push([ms(), Math.round(performance.now() - e.timeStamp), t ? (t.className || t.tagName).toString().slice(0, 40) : 'none']); } }, true);
+  rec.taps = []; document.addEventListener('click', (e) => { const t = e.target && e.target.closest ? e.target.closest('button, a, [role=tab]') : null, what = t ? (t.id || t.className || t.tagName).toString().slice(0, 40) : 'none';
+    if (rec.taps.length < 20) rec.taps.push([ms(), Math.round(performance.now() - e.timeStamp), what]);
+    try { localStorage.setItem(CRUMB, JSON.stringify({ at: new Date().toISOString(), ms: ms(), tap: what })); } catch (err) { /* no storage */ } }, true);
+  // crash note (6.234.1; the athlete, Dec 10, 2026: Weight under Health closed the page with no error recorded). The last tap is kept
+  // in localStorage and cleared when the page is hidden or closed the normal way; one still there at the next open is the tap
+  // before the page died (prev_crash). charts.js adds which chart was drawing (crash: CKC.crash).
+  const CRUMB = 'cx-ol-lasttap';
+  try { const p = JSON.parse(localStorage.getItem(CRUMB) || 'null'); if (p) rec.prev_crash = p; localStorage.removeItem(CRUMB); } catch (e) { /* no storage */ }
+  const crumbOff = () => { try { localStorage.removeItem(CRUMB); } catch (e) { /* no storage */ } };
   // parts (6.216.1; the athlete, Dec 6, 2026, after the hidden chart skip saved 0.4 s in the harness but nothing on his phone: "Do
   // that"): ms per named drawing function for the first 10 s, so the phone names what its draw spends. Wrapped at the first
   // data draw, when every page file has run: the render* and draw* functions on window.CX and CX.app, CX.t3.after and every
@@ -71,6 +79,7 @@
   async function save() {
     if (saved) return; saved = true; clearInterval(hb);
     rec.dash.ms = Math.round(rec.dash.ms); rec.dash.ids = Object.fromEntries(Object.entries(rec.dash.ids).map(([k, v]) => [k, [v[0], Math.round(v[1])]]).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12)); rec.saved_ms = ms(); try { parts(); } catch (e) { rec.parts = {}; } rec.lvx = (() => { const b = document.getElementById('t-lvup'); return b ? (b.hidden ? 'closed' : 'open') : 'none'; })(); rec.h_now = window.innerHeight; rec.doc_h = document.documentElement.scrollHeight;
+    try { const c = window.CKC && window.CKC.crash; if (c && (c.last || Object.keys(c.map).length)) rec.crash = { last: c.last, strikes: c.map }; } catch (e) { /* charts not loaded */ }
     try {
       const nav = performance.getEntriesByType('navigation')[0];
       if (nav) rec.page_dom_ms = Math.round(nav.domContentLoadedEventEnd - T0) || null;
@@ -89,7 +98,7 @@
     }
   }
   // 6.77.1: an open closed before 20 s still saves (the athlete's Nov 15 open left none); h and doc_h tell a frame as tall as the page
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
-  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { crumbOff(); save(); } });
+  window.addEventListener('pagehide', () => { crumbOff(); save(); });
   setTimeout(save, 10000); // 6.77.2: at 10 s (the 6.76.0 record saved at 8 s; none saved at 20 s)
 })();

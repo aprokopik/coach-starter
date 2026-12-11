@@ -768,12 +768,13 @@
   function noteList(r, w) { return SZC.noteList(r, w, { N, hmin, kind, el, mark, wkKv, wkLines }); } // sizes.js
   function sessFoot(r, w, f) {
     const ft = el('div', 'td-size'), p = el('p', 'td-size-t'), bits = [], rir = /(\d+(?:-\d+)?) reps? in reserve/i.exec(r.detail || '');
-    if (r.target_rpe !== undefined && r.target_rpe !== null && r.target_rpe !== '') { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, String(r.target_rpe)), 'coach', 'target_rpe', w), ' of 10'); bits.push(g); }
+    if (SZC.tgt(r, 'nominal')) {} // the target line says the effort (sizes.js)
+    else if (r.target_rpe !== undefined && r.target_rpe !== null && r.target_rpe !== '') { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, String(r.target_rpe)), 'coach', 'target_rpe', w), ' of 10'); bits.push(g); }
     else if (rir) { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, rir[1]), 'coach', 'detail', w, 'reps in reserve from the notes'), ' reps in reserve'); bits.push(g); }
-    if (N(r.hr_cap) !== null) { const g = el('span', 'td-nw', 'HR about '); g.append(mark(el('span', null, String(N(r.hr_cap))), 'coach', 'hr_cap', w)); bits.push(g); }
+    const tg = SZC.tgtFill(el('span', 'td-tgt'), r, 'nominal', w, { N, el, mark }); if (!tg.hidden) bits.push(tg); // HR zone and FTP (sizes.js)
     bits.forEach((b, k) => { if (k) p.append(el('span', 'td-dot', ' · ')); p.append(b); }); ft.append(p);
     if (!r.detail && !hasSay(r)) return [ft];
-    const btn = el('button', 'td-more', 'More info'), pan = el('div', 'td-more-panel'), nl = noteList(r, w); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); pan.hidden = true;
+    const btn = el('button', 'td-more', 'More info'), pan = el('div', 'td-more-panel'), nl = noteList(r, w); nl.cxTgtEl = tg; btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); pan.hidden = true;
     pan.append(nl);
     if (f) SZC.sizeWire(f, nl, w);
     btn.addEventListener('click', () => { pan.hidden = !pan.hidden; btn.setAttribute('aria-expanded', String(!pan.hidden)); btn.textContent = pan.hidden ? 'More info' : 'Less'; });
@@ -800,10 +801,10 @@
     if (v !== null && state.bound === 'fallback' && sp.row.alt_type && sp.row.alt_type !== glyphOf(sp.row)) line.append(mark(el('span', 'td-cap', String(sp.row.alt_type)), 'coach', 'alt_type', sp.w), ' instead');
     const dr = state.sizeRow, dw = dr ? `kind=day&date=${dr.date}&order=${dr.order}` : null;
     const sep = () => { if (line.childNodes.length) line.append(el('span', 'td-dot', ' · ')); };
-    if (dr && dr.target_rpe !== undefined && dr.target_rpe !== null && dr.target_rpe !== '') { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, String(dr.target_rpe)), 'coach', 'target_rpe', dw), ' of 10'); sep(); line.append(g); }
+    if (dr && !SZC.tgt(dr, state.bound) && dr.target_rpe !== undefined && dr.target_rpe !== null && dr.target_rpe !== '') { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, String(dr.target_rpe)), 'coach', 'target_rpe', dw), ' of 10'); sep(); line.append(g); }
     const rir = dr && !(dr.target_rpe !== undefined && dr.target_rpe !== null && dr.target_rpe !== '') ? /(\d+(?:-\d+)?) reps? in reserve/i.exec(dr.detail || '') : null; // a lift leading the day (Nov 21): its reps in reserve, as sessFoot
     if (rir) { const g = el('span', 'td-nw', 'Effort '); g.append(mark(el('span', null, rir[1]), 'coach', 'detail', dw, 'reps in reserve from the notes'), ' reps in reserve'); sep(); line.append(g); }
-    if (dr && N(dr.hr_cap) !== null) { const g = el('span', 'td-nw', 'HR about '); g.append(mark(el('span', null, String(N(dr.hr_cap))), 'coach', 'hr_cap', dw)); sep(); line.append(g); }
+    if (dr) { const g = SZC.tgtFill(el('span', 'td-tgt'), dr, state.bound, dw, { N, el, mark }); if (!g.hidden) { sep(); line.append(g); } } // the picked size's HR zone and FTP (sizes.js)
     // the line under the title: key number, then what the coach says, or the day an older check-in is from
     const sub = $('t-sub'); sub.replaceChildren(); const rf = { nominal: 'minutes', upper: 'upper_minutes', fallback: 'fallback_minutes' }[state.rec || 'nominal'], rv = sp ? N(sp.row[rf]) : null;
     // a rest day never says "coach says 0 min" (the athlete, Nov 16, 2026)

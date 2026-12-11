@@ -123,7 +123,10 @@
   "kind": "day", "date": "YYYY-MM-DD", "order": 1, "type": "run | bike | swim | strength | walk | race | test | rest",
   "title": "", "minutes": 0, "upper_minutes": null, "fallback_minutes": null, "alt_type": "fallback discipline when different",
   "intensity": "rest | easy | steady | quality | long | race | test", "key": false, "pillar": "1 | 2 | 3 | absent", "detail": "",
-  "target_rpe": "effort target as text, like \"2-3\" (optional; Today's plan size line)", "hr_cap": "easy-day heart rate target in bpm, number; a session average within the profile band (5) either side is on target (optional; Today's plan size line, RULES.md 5a)"
+  "target_rpe": "effort target as text, like \"2-3\" (optional; Today's plan size line)", "hr_cap": "easy-day heart rate target in bpm, number; a session average within the profile band (5) either side is on target (optional; Today's plan size line, RULES.md 5a)",
+  "hr_zone": "heart rate zone(s) of the row's sport in coach/zones.json, text like \"2\" or \"3-4\"; required on every run, bike, swim, walk, race and test row from 2026-12-07 (targets.py; the athlete, Dec 10, 2026)",
+  "ftp_pct": "percent of FTP for a ride, text like \"56-75\"; required on every bike row (and on a row whose Min is a ride: min_ftp_pct); watts come from the newest benchmarks.json ftp result",
+  "min_hr_zone, min_ftp_pct, min_target_rpe, max_hr_zone, max_ftp_pct, max_target_rpe": "only where that size differs (a Min in another sport, an easy Min of a tempo ride); otherwise the row's own. min_say, plan_say and max_say never repeat watts, % FTP, RPE, HR or zone numbers: the Target lines say them (write \"at target\")"
  },
  "races_json_cutoffs": {
   "limit": "overall time limit as text, with its source",

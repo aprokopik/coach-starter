@@ -267,6 +267,7 @@ html:has([data-mode=dark] #dash-root), html:has([data-mode=dark] #dash-root) bod
 #dash-root .ck .td-size-kv .wk-kv-k{color:var(--o-gold,#B8860B);font-weight:700}
 #dash-root .ck .td-size-kv .wk-kv-v{font-weight:600}
 #dash-root .ck .td-size-kv .wk-kv-v,#dash-root .ck .td-how-kv .wk-kv-v{white-space:pre-line}
+#dash-root .ck .td-tgt-kv .td-tgt-l{display:block}
 
 /* @change lifts-page: the Lifts tab (the athlete, review Nov 29, rounds 17 to 23). A whole superset fits one phone screen: each lift
    is one name line (the tip and How to do it open from an i button, + adds a set, Skip is an icon) and one row of sets, weight

@@ -148,7 +148,7 @@ def new_live_failures(base="origin/main"):
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
-PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "rttap.js"), ("plain", "swflash.js"), ("plain", "doneempty.js"), ("plain", "retrycard.js"), ("plain", "resttimer.js"), ("plain", "ratetap.js"), ("plain", "qcpartial.js"), ("plain", "pickshow.js"), ("plain", "pacefit.js"), ("plain", "onepanel.js"), ("plain", "goalbox.js"))
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "rttap.js"), ("plain", "swflash.js"), ("plain", "doneempty.js"), ("plain", "retrycard.js"), ("plain", "resttimer.js"), ("plain", "ratetap.js"), ("plain", "qcpartial.js"), ("plain", "pickshow.js"), ("plain", "pacefit.js"), ("plain", "onepanel.js"), ("plain", "goalbox.js"), ("plain", "crashguard.js"))
 
 
 def page_files(rows):
