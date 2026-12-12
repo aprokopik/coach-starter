@@ -126,6 +126,10 @@
       if (dt.D.every((d) => arr(d.ex).length)) { const all = ex, L = dt.D.length; day.bundle = dt.D.map((d, k) => ({ key: d.key, label: d.label, at: (k - dt.i + L) % L, ex: all.filter((e) => arr(d.ex).includes(e.ex)) })).sort((x, y) => x.at - y.at); }
       if (arr(cur.ex).length) { const only = new Set(arr(cur.ex)); ex = ex.filter((e) => only.has(e.ex)); }
       ex = ex.map((e) => (dx.has(e.ex) ? { ...e, ...(N(cur.lo) ? { lo: N(cur.lo) } : {}), ...(N(cur.hi) ? { hi: N(cur.hi) } : {}), day_key: cur.key, day_hint: cur.hint || '' } : e));
+      // Upper ramp (the athlete, Dec 11, 2026, option C "Ramp into heavy days"): a phase's `ranges` {day key: {exercise id: [lo, hi]}}
+      // set those lifts' range on that day type, with the phase's `ranges_hint`; the routine's days still take turns
+      const rg = objOf(objOf(ph && ph.ranges)[cur.key]);
+      ex = ex.map((e) => { const r = rg[e.id]; return Array.isArray(r) && N(r[0]) && N(r[1]) ? { ...e, lo: N(r[0]), hi: N(r[1]), ...(e.day_key && ph.ranges_hint ? { day_hint: ph.ranges_hint } : {}) } : e; });
       const nt = cur.notes && typeof cur.notes === 'object' ? cur.notes : {}; blocks = m.blocks.map((b) => (nt[b.block] ? { ...b, note: nt[b.block] } : b));
     }
     if (!ph) return { ...m, day, blocks, ex };

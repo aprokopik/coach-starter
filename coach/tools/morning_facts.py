@@ -174,6 +174,7 @@ def load_all():
         "feel_daily": read_csv("coach/feel_daily.csv"),
         "feel_sessions": read_csv("coach/feel_sessions.csv"),
         "strength_log": read_csv("coach/strength_log.csv"),
+        "strength_rows": read_json("coach/strength.json", {"rows": []}).get("rows", []),
         "hume_lean": read_csv("coach/hume_lean.csv"),
         "lift_taps": read_csv("coach/lift_taps.csv"),
         "week": read_json("coach/week.json", {"rows": []}).get("rows", []),
@@ -1481,6 +1482,18 @@ def e1rm(load, reps):
     return load * (1 + reps / 30) if load and load > 0 and reps and 1 <= reps <= 15 else None
 
 
+def ramp_days(rows):
+    """Upper ramp phases (the athlete, Dec 11, 2026, option C "Ramp into heavy days"): a lift_phase `ranges` row sets lighter, higher
+    rep ranges on purpose, so the lean mass guard skips those lifts' sessions inside it (a planned lighter load is not a
+    strength drop). Returns (start, end, exercise ids) per phase."""
+    out = []
+    for p in rows:
+        rg = p.get("ranges") if p.get("kind") == "lift_phase" else None
+        if isinstance(rg, dict) and p.get("start") and p.get("end"):
+            out.append((p["start"], p["end"], {k for day in rg.values() if isinstance(day, dict) for k in day}))
+    return out
+
+
 def strength_guard(today, data):
     """Lean mass guard, primary signal (CURRENT-STATE Body composition; the athlete, Nov 21, 2026, rules audit, library NU-28,
     TR-36): in a deficit, strength holding is the sign muscle is holding; a home BIA scale's lean number moves with water
@@ -1491,11 +1504,12 @@ def strength_guard(today, data):
     if not seasons:
         return {"in_season": False, "lifts": []}
     s0 = seasons[0][0]
+    ramp = ramp_days(data.get("strength_rows") or [])
     by = {}
     for x in data.get("strength_log") or []:
         ex, dd = x.get("exercise_id"), x.get("date")
         v = e1rm(num(x.get("load_lb")), num(x.get("reps")))
-        if not ex or not dd or v is None or d(dd) > today:
+        if not ex or not dd or v is None or d(dd) > today or any(a <= dd <= b and ex in ids for a, b, ids in ramp):
             continue
         by.setdefault(ex, {})
         by[ex][dd] = max(by[ex].get(dd, 0), v)
@@ -1513,6 +1527,7 @@ def strength_guard(today, data):
         lifts.append({"exercise_id": ex, "baseline_e1rm_lb": r(base, 1), "baseline_from": base_from, "last_sessions": last_days,
                       "last_change_pct": drops, "flag": len(drops) >= LIFT_DROP_SESSIONS and all(x <= -LIFT_DROP_PCT for x in drops)})
     return {"in_season": True, "season_start": iso(s0), "lifts": lifts,
+            "ramp_skipped": [{"start": a, "end": b, "lifts": sorted(ids)} for a, b, ids in ramp],
             "rule": f"estimated 1RM (Epley) {LIFT_DROP_PCT:g}% or more under the pre-deficit best on {LIFT_DROP_SESSIONS} sessions in a row",
             "provenance": "Reported lift log; estimated 1RM Calculated (Epley); threshold Inferred"}
 

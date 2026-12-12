@@ -288,6 +288,10 @@
    "status": "beta"
   },
   {
+   "id": "upper_ramp",
+   "status": "beta"
+  },
+  {
    "id": "rack_pullups_first",
    "status": "beta"
   },
