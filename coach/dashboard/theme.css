@@ -718,10 +718,18 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .t3 #week.t3-nwon.t3-ws #w-nw { display: none; }
 .ck #w-list.ws-on .wk-day.is-pick .wk-chev { display: none; }
 .ck #w-list.ws-on .wk-day.is-pick > .wk-dayh { pointer-events: none; }
-/* @change crash-lite (6.237.1 TEST; the athlete, Dec 11, 2026: the page still dies on his iPhone in Safari and in the Claude app,
-   Reduce Motion did not help). One test open: no blur behind the tab bar (opaque instead), no glows, no filters, no big
-   soft shadows. If the crashes stop, these come back one at a time; if not, this block is removed. */
-#dash-root, #dash-root * { --o-glow-k: 0 !important; }
-#dash-root .cx-tabs, #dash-root .cx-bar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--o-panel, var(--ck-bg)) !important; }
-#dash-root * { filter: none !important; text-shadow: none !important; }
-#dash-root .ck .rt-sun, #dash-root .ck .hb-coin::after, #dash-root .ck .hb-c-coin::after, #dash-root .ck .hb-d, #dash-root .ck .td-lvx-card, #dash-root .ck .td-node, #dash-root .ck .hb-edge > i { box-shadow: none !important; }
+/* @change phone-memory (6.237.2; the athlete, Dec 11, 2026: the page dies on his iPhone in Safari, Chrome and the Claude app, never on
+   his iPad). Measured on WebKit at the iPhone's 3x screen: the sticky range row's 100vmax spread shadow (page-well colour past
+   the edges) and the soft blurred shadows on tall cards and the floating tab bar held about half the page's memory (about
+   900 to 700 MB with Health > Weight open, three runs each). On phone widths that row's fill reaches 48 px past the edge instead (wider than the
+   page's side gap), the cards drop their soft shadow (--o-shadow; their borders and status edges stay) the tab bar keeps its 1 px ring only, and the Health rows' 3 px status edge is painted as a background stripe
+   (the inset shadow cost about 110 MB there). Wider
+   screens keep the old look. The crash-lite test block (6.237.1) is gone: it did not reach these shadows. */
+@media (max-width: 699px) {
+  #dash-root .ck .ft-span { box-shadow: 0 0 0 48px var(--ck-bg), 0 1px 0 48px var(--ck-line) !important; clip-path: inset(0 -48px -1px) !important; }
+  #dash-root, #dash-root * { --o-shadow: 0 0 transparent !important; }
+  #dash-root .cx-tabs { box-shadow: 0 0 0 1px var(--o-line) !important; }
+  #dash-root .cx-chat { box-shadow: none !important; }
+  #dash-root .ck .hp-p > .hp-row { box-shadow: none !important; background: linear-gradient(var(--pst), var(--pst)) 0 0 / 3px 100% no-repeat; }
+  #dash-root .ck .hl-list > li.is-flag { box-shadow: none !important; background: linear-gradient(var(--ck-watch), var(--ck-watch)) 0 0 / 3px 100% no-repeat; }
+}
