@@ -40,6 +40,11 @@ const { chromium } = require('./pw'); const path = require('path');
   await o.p.waitForTimeout(400);
   const left = await o.p.evaluate(() => localStorage.getItem('cx-chart-drawing'));
   if (left) bad.push('normal open: the drawing note was not cleared after paint (a false strike at the next open): ' + left);
+  // 6. Weight's calcs answered in the page (6.238.1): dash.data gives weight_trend and the scorecard weight row itself
+  const loc = await o.p.evaluate(() => { const w = dash.data('weight_trend'), s = dash.data('scorecard');
+    return { local: !!dash.data.cgLocal, wt: w.status === 'ok' && Array.isArray(w.data) && w.data.length > 5 && w.data.every((r) => r.date && typeof r.avg7 === 'number'),
+      sc: s.status === 'ok' && Array.isArray(s.data) && s.data.some((r) => r.goal === 'weight' && typeof r.value === 'number' && r.status_text) }; });
+  if (!loc.local || !loc.wt || !loc.sc) bad.push('page calcs: weight_trend/scorecard not answered in the page: ' + JSON.stringify(loc));
   await o.ctx.close();
   // 5. no build up (6.237.0; the athlete, Dec 11, 2026: the page died after a few Health taps, on other tabs and on first load): 24
   // metric taps keep the page's live node count flat once old panels are let go (before, about 400 nodes stayed per tap)

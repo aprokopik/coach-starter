@@ -83,4 +83,64 @@
   }
   // every drawing chart goes through the guard
   ['line', 'spark', 'bar', 'share', 'whisker', 'custom'].forEach(function (k) { CKC[k] = guard(k, CKC[k]); });
+
+  // ---------- Weight's two calcs worked out in the page (6.238.1; the athlete, Dec 12, 2026, 6:43 AM ET: "Now its crashing again") ----------
+  // The open record names the Weight tap again (prev_crash hp-m-weight). Weight is the only panel that asks the host for
+  // weight_trend and scorecard, and scorecard reads weekly, recovery, activities and coach: work the host's runtime does
+  // outside the page, which no harness here runs the way the phone does. So dash.data answers those two ids itself, from
+  // recovery and coach already loaded at open, with the same numbers as calc.js (weight_trend; scorecard's weight row,
+  // the only row the page reads). Any other id goes to the host as before.
+  var wtOrig = null, wtMemo = null;
+  var wtDay = function (s) { return Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000; };
+  var wtFix = function (x, k) { var v = Number(x), m = Math.pow(10, k), r = Math.round(v * m) / m; return (v < 0 && r === 0 ? '-' : '') + r.toFixed(k); };
+  function wtLocal() {
+    var rec = wtOrig('recovery'), co = wtOrig('coach'), U = window.CX && window.CX.U;
+    if (!rec || rec.status !== 'ok' || !Array.isArray(rec.data) || !co || co.status !== 'ok' || !Array.isArray(co.data)) return null;
+    var met = !!(U && U.metric && U.metric());
+    if (wtMemo && wtMemo.r === rec.data && wtMemo.c === co.data && wtMemo.m === met) return wtMemo;
+    var rows = rec.data.filter(function (r) { return r.weight_lb !== '' && r.weight_lb != null && !isNaN(Number(r.weight_lb)); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var w = function (x) { return met ? Math.round(U.wt(x) * 10) / 10 : x; };
+    var avg = function (i, days) { var end = wtDay(rows[i].date), s = 0, n = 0;
+      for (var j = 0; j <= i; j++) if (end - wtDay(rows[j].date) < days) { s += Number(rows[j].weight_lb); n++; }
+      return Math.round(s / n * 10) / 10; };
+    var wt = rows.map(function (r, i) { return { date: r.date, weight_lb: w(Number(r.weight_lb)), avg4: w(avg(i, 4)), avg7: w(avg(i, 7)) }; });
+    var sc = [], last = wt[wt.length - 1];
+    if (last) {
+      var path = co.data.filter(function (r) { return r.kind === 'weight'; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var t = wtDay(last.date), pa = null;
+      for (var i = 0; i < path.length; i++) {
+        var b = path[i]; if (t > wtDay(b.date)) continue;
+        var a = path[i - 1] || b, f = wtDay(b.date) === wtDay(a.date) ? 1 : (t - wtDay(a.date)) / (wtDay(b.date) - wtDay(a.date));
+        var lerp = function (k) { return Number(a[k]) + (Number(b[k]) - Number(a[k])) * Math.max(0, Math.min(1, f)); };
+        pa = { lo: lerp('lo'), mid: lerp('mid'), hi: lerp('hi') }; break;
+      }
+      var week = wt.filter(function (r) { return wtDay(r.date) <= t - 7; }).pop();
+      var tg = co.data.find(function (r) { return r.kind === 'target' && r.key === 'weight' && r.lo != null && r.hi != null; });
+      var by = tg && tg.start ? new Date(String(tg.start).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+      var goalNote = tg ? Number(tg.lo) + '–' + Number(tg.hi) + (by ? ' by ' + by : '') : '';
+      var status = !pa ? 'info' : last.avg7 > pa.hi + 0.3 ? 'watch' : last.avg7 < pa.lo - 0.3 ? 'watch' : 'on';
+      var msg = !pa ? 'No plan path for this date' : status === 'on' ? 'On plan' : last.avg7 > pa.hi ? 'Above the plan band' : 'Below plan: losing faster';
+      sc.push({ goal: 'weight', short: 'weight', label: 'Weight, 7-day avg', value: last.avg7, unit: 'lb', delta: week ? Math.round((last.avg7 - week.avg7) * 10) / 10 : null,
+        delta_unit: 'lb vs a week ago', better: -1, status: status, status_text: msg,
+        note: [pa ? 'Plan ' + wtFix(pa.mid, 1) + ' today' : '', goalNote].filter(Boolean).join(' · '),
+        spark: wt.filter(function (r) { return wtDay(r.date) > t - 42; }).map(function (r) { return r.avg7; }) });
+    }
+    wtMemo = { r: rec.data, c: co.data, m: met, wt: wt, sc: sc };
+    return wtMemo;
+  }
+  (function hook(n) {
+    var d = window.dash;
+    if (!d || typeof d.data !== 'function') { if (n < 600) setTimeout(function () { hook(n + 1); }, 25); return; }
+    if (d.data.cgLocal) return;
+    var orig = d.data; wtOrig = function (id) { return orig.call(d, id); };
+    var f = function (id) {
+      if (id === 'weight_trend' || id === 'scorecard') { var r = null; try { r = wtLocal(); } catch (e) { r = null; }
+        if (r) return { status: 'ok', data: id === 'weight_trend' ? r.wt : r.sc }; }
+      return orig.apply(this, arguments);
+    };
+    f.cgLocal = true;
+    try { d.data = f; } catch (e) { /* read only: tried below */ }
+    if (d.data !== f) { try { Object.defineProperty(d, 'data', { value: f, configurable: true, writable: true }); } catch (e) { /* host keeps it */ } }
+  })(0);
 })();
