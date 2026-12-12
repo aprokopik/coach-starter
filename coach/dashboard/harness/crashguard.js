@@ -3,11 +3,11 @@
 // occurred"). The phone's browser killed the page while the Weight chart drew, so no error was ever recorded. charts.js now
 // notes each chart before it draws and clears the note after two painted frames; a note left at the next open is a strike.
 // Opens Health > Body > Weight at 390 px four ways and checks:
-//   1. a normal open leaves no note behind (no false strike); Weight is held plain (6.236.1, CG_HOLD: the phone lost the note when
-//      the page died, so the strike never came) with the held sentence, its target range box kept and no deficit strip
+//   1. a normal open draws the full chart (plan band, dashed target box, deficit strip) and leaves no note behind (no false strike)
 //   2. one strike for "weight" (a note left by a page that died): the chart draws plain (no band, box or strip) with a sentence
 //   3. two strikes: the chart is paused with a sentence and no svg
 //   4. the open record carries the strike and the tap before the crash (openlog.js prev_crash, crash)
+//   5. 24 Health metric taps do not build up live nodes (6.237.0: old panels let go)
 // node crashguard.js [index.html]; exit 1 on a failure. A safe_push.py page check.
 const { chromium } = require('./pw'); const path = require('path');
 (async () => {
@@ -35,17 +35,30 @@ const { chromium } = require('./pw'); const path = require('path');
     'cx-ol-lasttap': { at: new Date().toISOString(), ms: 9000, tap: 'hp-m-weight' } });
   // 1. normal open
   let o = await open(null);
-  // 6.236.2 test: Weight is held off (CG_HOLD 'pause'), with the test sentence and no svg
-  if (o.r.svg) bad.push('normal open: Weight is held off for the test but a chart drew');
-  if (!/off for one test/.test(o.r.note)) bad.push('normal open: the test sentence is missing: ' + o.r.note);
+  if (!o.r.svg || !o.r.dashBox) bad.push('normal open: the full Weight chart did not draw (svg ' + o.r.svg + ', target box ' + o.r.dashBox + ')');
+  if (/Simple view|paused/.test(o.r.note)) bad.push('normal open: a crash sentence showed with no strike: ' + o.r.note);
   await o.p.waitForTimeout(400);
   const left = await o.p.evaluate(() => localStorage.getItem('cx-chart-drawing'));
   if (left) bad.push('normal open: the drawing note was not cleared after paint (a false strike at the next open): ' + left);
   await o.ctx.close();
+  // 5. no build up (6.237.0; the athlete, Dec 11, 2026: the page died after a few Health taps, on other tabs and on first load): 24
+  // metric taps keep the page's live node count flat once old panels are let go (before, about 400 nodes stayed per tap)
+  { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' }); const p = await ctx.newPage(); const c = await ctx.newCDPSession(p);
+    await p.goto(file); await p.waitForTimeout(1500); await p.evaluate(() => window.CX.show('goals', true)); await p.waitForTimeout(600);
+    await p.evaluate(() => { const x = document.getElementById('hp-seg-body'); if (x && x.getAttribute('aria-expanded') !== 'true') x.click(); }); await p.waitForTimeout(400);
+    const nodes = async () => { await c.send('HeapProfiler.collectGarbage'); await c.send('Performance.enable'); return (await c.send('Performance.getMetrics')).metrics.find((m) => m.name === 'Nodes').value; };
+    const n0 = await nodes(); const ids = ['hp-m-weight', 'hp-m-lean', 'hp-m-bmi', 'hp-m-bf'];
+    // a finger scroll (touchmove) ends each tap's 0.6 s hold, as on the phone
+    for (let i = 0; i < 24; i++) { await p.evaluate((id) => { const e = document.getElementById(id); if (e) e.click(); window.dispatchEvent(new Event('touchmove')); }, ids[i % 4]); await p.waitForTimeout(250); }
+    await p.waitForTimeout(800); const n1 = await nodes();
+    if (n1 - n0 > 1500) bad.push('build up: 24 Health taps kept ' + (n1 - n0) + ' more live nodes (old panels not let go)');
+    await ctx.close(); }
   // 2. one strike
   o = await open(crumb(1));
   if (!(o.r.crash.map.weight && o.r.crash.map.weight.n === 1)) bad.push('one strike: CKC.crash has no weight strike: ' + JSON.stringify(o.r.crash));
-  if (o.r.svg) bad.push('one strike: Weight is held off for the test but a chart drew');
+  if (!o.r.svg) bad.push('one strike: no plain chart drawn');
+  if (o.r.dashBox || o.r.strip) bad.push('one strike: the plain chart still has the target box or deficit strip');
+  if (!/Simple view/.test(o.r.note)) bad.push('one strike: no sentence says the view is simple: ' + o.r.note);
   // 4. the open record names the crash (openlog saves at 10 s)
   await o.p.waitForTimeout(10500);
   const rec = await o.p.evaluate(async () => { const db = await window.claude.use('db'); const d = await db.doc('open_log/' + new Date().toISOString().slice(0, 10)).get(); const v = d && d.exists ? d.data() : null;
@@ -60,5 +73,5 @@ const { chromium } = require('./pw'); const path = require('path');
   await o.ctx.close();
   await b.close();
   if (bad.length) { console.log('crashguard: ' + bad.length + ' failure(s)\n  ' + bad.join('\n  ')); process.exit(1); }
-  console.log('crashguard: ok (Weight held off for the test on a normal open with no note left; plain after one strike; paused after two; open record names the tap and chart)');
+  console.log('crashguard: ok (full chart on a normal open with no note left; plain after one strike; paused after two; open record names the tap and chart)');
 })();

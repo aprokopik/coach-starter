@@ -33,7 +33,7 @@
   // became a strike. These charts draw plain on every phone until the layer that crashes is found and fixed.
   // each held chart lists the layers it keeps (the athlete, Dec 11: "I want my target range": Weight keeps its target box)
   // 6.236.2 test (Dec 11, still crashing with the simple view): Weight drawn not at all, to learn whether the chart is the cause
-  var CG_HOLD = { weight: 'pause' }, CG_HELD = 'Simple view while the full chart is fixed for your phone: plan band and deficit shading are off.';
+  var CG_HOLD = {}, CG_HELD = 'Simple view while the full chart is fixed for your phone: plan band and deficit shading are off.';
   var CG_TEST = 'Weight chart off for one test: if this page stays open, the chart is what crashes your phone.';
   var CG_OFF = 'Chart paused on this phone: it closed the page twice. It comes back with the fix, or in 14 days.';
   function plainOf(s, keep) {
@@ -41,6 +41,24 @@
       sublines: undefined, thresholds: undefined, series: (s.series || []).map(function (q) { return Object.assign({}, q, { dashed: false }); }) });
     (keep || []).forEach(function (k) { o[k] = s[k]; });
     return o;
+  }
+  // Memory leaks (6.237.0; the athlete, Dec 11, 2026: the page also died on Fitness, on BMI and on first load; his recording
+  // showed Weight open fine with its chart off, then the page died a few taps later). The library's width memo observes every
+  // chart box and never lets go, so each redraw kept the whole old panel alive (harness: about 400 nodes and 12 listeners more
+  // per Health tap, never freed). Every observe is noted here, and after each chart draw the observed boxes no longer in the
+  // page are unobserved, so the old panels can be freed. Patched on the prototype, it covers every ResizeObserver on the page.
+  // The library's chart registry (reg, for redraws on resize) is a Map that drops a box only on a resize, so every box ever
+  // drawn stayed in it with its whole old panel: the boxes drawn here are noted and those no longer in the page are cleared.
+  var cgHosts = [], roSeen = [], roSweep = function () {};
+  var cgSweep = function (host) {
+    if (host && host.nodeType === 1 && cgHosts.indexOf(host) < 0) cgHosts.push(host);
+    cgHosts = cgHosts.filter(function (h) { if (h.isConnected) return true; try { CKC.clear(h); } catch (e) { /* gone */ } return false; });
+    roSweep();
+  };
+  if (window.ResizeObserver) {
+    var roProto = window.ResizeObserver.prototype, roObserve = roProto.observe;
+    roProto.observe = function (t, o) { roSeen.push([this, t]); return roObserve.call(this, t, o); };
+    roSweep = function () { roSeen = roSeen.filter(function (p) { if (p[1].isConnected) return true; try { p[0].unobserve(p[1]); } catch (e) { /* gone */ } return false; }); };
   }
   function guard(type, f) {
     return function (host, s) {
@@ -50,7 +68,7 @@
       if (n === 1 && type === 'line' && !s.plain) s = plainOf(s, held && CG_HOLD[key]);
       cgMark(key, 'draw');
       var r = f.call(this, host, s);
-      cgMark(key, 'paint');
+      cgMark(key, 'paint'); cgSweep(host);
       if (n === 1 && host && host.appendChild) { var p = document.createElement('p'); p.className = 'ck-note note'; p.textContent = held ? CG_HELD : CG_PLAIN; p.setAttribute('data-rule', held ? 'charts.js crash guard: held plain until the fix' : 'charts.js crash guard: one strike draws plain'); host.appendChild(p); }
       return r;
     };
