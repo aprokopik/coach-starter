@@ -718,3 +718,10 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .t3 #week.t3-nwon.t3-ws #w-nw { display: none; }
 .ck #w-list.ws-on .wk-day.is-pick .wk-chev { display: none; }
 .ck #w-list.ws-on .wk-day.is-pick > .wk-dayh { pointer-events: none; }
+/* @change crash-lite (6.237.1 TEST; the athlete, Dec 11, 2026: the page still dies on his iPhone in Safari and in the Claude app,
+   Reduce Motion did not help). One test open: no blur behind the tab bar (opaque instead), no glows, no filters, no big
+   soft shadows. If the crashes stop, these come back one at a time; if not, this block is removed. */
+#dash-root, #dash-root * { --o-glow-k: 0 !important; }
+#dash-root .cx-tabs, #dash-root .cx-bar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--o-panel, var(--ck-bg)) !important; }
+#dash-root * { filter: none !important; text-shadow: none !important; }
+#dash-root .ck .rt-sun, #dash-root .ck .hb-coin::after, #dash-root .ck .hb-c-coin::after, #dash-root .ck .hb-d, #dash-root .ck .td-lvx-card, #dash-root .ck .td-node, #dash-root .ck .hb-edge > i { box-shadow: none !important; }
