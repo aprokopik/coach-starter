@@ -305,3 +305,61 @@ class SizeTexts(unittest.TestCase):
         self.assertEqual(key_check.size_text_problems(rows), [])
         rows[0].pop("status")
         self.assertEqual(len(key_check.size_text_problems(rows)), 1)
+
+
+class TestLiftSpacing(unittest.TestCase):
+    """Lift days apart (the athlete, Dec 14, 2026; RULES 4): back to back only for different body parts, never the week's only two."""
+    LEGS = {"1a", "3a"}
+
+    def lift(self, date, **kw):
+        return {"kind": "day", "date": date, "title": "Lift", "type": "strength", **kw}
+
+    def spacing(self, rows):
+        return key_check.spacing_problems(rows, self.LEGS)
+
+    def test_full_then_upper_fails(self):
+        probs = self.spacing([self.lift("2026-12-16"), self.lift("2026-12-17", lifts="Wb;1b")])
+        self.assertEqual(len(probs), 1)
+        self.assertTrue(probs[0].startswith("2026-12-17") and "upper" in probs[0])
+
+    def test_upper_then_legs_with_a_third_lift_passes(self):
+        rows = [self.lift("2026-12-14", lifts="Wb;1b"), self.lift("2026-12-15", lifts="1a;3a"), self.lift("2026-12-18")]
+        self.assertEqual(self.spacing(rows), [])
+
+    def test_upper_then_legs_as_the_only_two_fails(self):
+        probs = self.spacing([self.lift("2026-12-14", lifts="Wb;1b"), self.lift("2026-12-15", lifts="1a;3a")])
+        self.assertEqual(len(probs), 1)
+        self.assertIn("only two", probs[0])
+
+    def test_a_day_apart_passes_across_weeks(self):
+        rows = [self.lift("2026-12-14"), self.lift("2026-12-16"), self.lift("2026-12-21"), self.lift("2026-12-25")]
+        self.assertEqual(self.spacing(rows), [])
+
+    def test_sunday_then_monday_same_part_fails(self):
+        self.assertEqual(len(self.spacing([self.lift("2026-12-20"), self.lift("2026-12-21")])), 1)
+
+    def test_a_titled_lift_on_a_ride_row_counts_as_full(self):
+        rows = [self.lift("2026-12-16", lifts="1a"), day("2026-12-17") | {"title": "Easy ride, then lift"}]
+        self.assertEqual(len(self.spacing(rows)), 1)
+
+    def test_exception_with_a_reason_passes(self):
+        rows = [self.lift("2026-12-16"), self.lift("2026-12-17", spacing_exception="hotel gym only that day")]
+        self.assertEqual(self.spacing(rows), [])
+
+    def test_before_the_rule_is_not_counted(self):
+        rows = [self.lift("2026-12-09"), self.lift("2026-12-10"), self.lift("2026-12-11")]
+        self.assertEqual(self.spacing(rows), [])
+
+    def test_saved_routine_reads_its_exercises(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "coach"))
+            with open(os.path.join(root, "coach/my_routines.json"), "w") as fh:
+                json.dump({"rows": [{"id": "quick", "plan": [{"id": "face_x"}, {"id": "raise_x"}]},
+                                    {"id": "legday", "plan": [{"id": "squat_x"}]}]}, fh)
+            with open(os.path.join(root, "coach/exercises.json"), "w") as fh:
+                json.dump({"rows": [{"id": "face_x", "legs": False}, {"id": "squat_x", "legs": True}]}, fh)
+            self.assertEqual(key_check._routine_parts("quick", root), {"upper"})
+            rows = [self.lift("2026-12-14", routine="quick"), self.lift("2026-12-15", routine="legday"), self.lift("2026-12-18")]
+            self.assertEqual(key_check.spacing_problems(rows, self.LEGS, root), [])

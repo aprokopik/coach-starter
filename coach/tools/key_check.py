@@ -48,6 +48,13 @@ LEGS_FROM = date(2026, 11, 30)
 EXTRA_FROM = date(2026, 11, 30)  # Time for more varies by day (6.187.0)
 EXTRA_ALL_FROM = date(2026, 12, 7)  # and every lift day has a list (6.187.1)
 EXTRA_OFF_FROM = date(2026, 12, 7)  # and every day with no lift has `lifts_extra_off` (6.193.3)
+# Lift days apart (the athlete, Dec 14, 2026: "my lifts are too close to each other for optimal gains ... typically not back to
+# back, since we do mostly full body"; then "I think its ok to have back to back if different parts of the body but not if
+# its the only two sessions that week"). Dec 9, 10 and 11 were three lift days in a row and Dec 16 and 17 were planned back
+# to back. From SPACING_FROM, two lift rows on consecutive dates (Sunday to Monday too) are a problem when they load the
+# same part of the body (legs or upper body; the full routine loads both), or when they are the week's only two lift rows,
+# unless the later row carries `spacing_exception` with its one-line reason (RULES 4, "Lift days apart").
+SPACING_FROM = date(2026, 12, 14)
 UNTIL = re.compile(r"until (\d{4}-\d{2}-\d{2})")
 HARD_STOP = re.compile(r"\b(ill|illness|sick|injur\w*|pain|recover\w*|taper|race)\b", re.I)
 
@@ -75,6 +82,69 @@ def counts_as_lift(r):
         return True
     t = r.get("title") or ""
     return bool(LIFT_WORD.search(t)) and not EITHER_OR.search(t)
+
+
+def _routine_parts(rid, root=ROOT):
+    """Body parts a saved routine (coach/my_routines.json) loads, from coach/exercises.json legs; unknown ids count as upper."""
+    try:
+        routines = _load_at(root, "coach/my_routines.json")
+        ex = {r.get("id"): r for r in _load_at(root, "coach/exercises.json")}
+    except FileNotFoundError:
+        return {"legs", "upper"}
+    plan = next((r.get("plan") or [] for r in routines if r.get("id") == rid), None)
+    if not plan:
+        return {"legs", "upper"}
+    return {"legs" if (ex.get(p.get("id")) or {}).get("legs") else "upper" for p in plan}
+
+
+def _load_at(root, path):
+    with open(os.path.join(root, path)) as fh:
+        return json.load(fh).get("rows", [])
+
+
+def lift_parts(r, legs, root=ROOT):
+    """legs and/or upper: the full routine loads both; `lifts` slots by their legs flag; a saved routine by its exercises;
+    a lift named only in another row's title is not known, so it counts as both."""
+    if r.get("type") != "strength":
+        return {"legs", "upper"}
+    if r.get("routine"):
+        return _routine_parts(r["routine"], root)
+    lifts = r.get("lifts")
+    if not lifts:
+        return {"legs", "upper"}
+    slots = {x.strip() for x in str(lifts).split(";") if x.strip()}
+    return {"legs" if x in legs else "upper" for x in slots} or {"legs", "upper"}
+
+
+def spacing_problems(week_rows, legs=frozenset(), root=ROOT):
+    """Lift days apart (RULES 4): back to back lift days only when they load different parts of the body and are not the
+    week's only two lift rows."""
+    rows = [r for r in week_rows if r.get("kind") == "day" and r.get("date") and counts_as_lift(r)
+            and d(r["date"]) >= SPACING_FROM - timedelta(days=1)]
+    by_day = {}
+    for r in rows:
+        by_day.setdefault(d(r["date"]), []).append(r)
+    all_lifts = [r for r in week_rows if r.get("kind") == "day" and r.get("date") and counts_as_lift(r)]
+    out = []
+    for day in sorted(by_day):
+        prev = day - timedelta(days=1)
+        if day < SPACING_FROM or prev not in by_day:
+            continue
+        if any(str(r.get("spacing_exception") or "").strip() for r in by_day[day]):
+            continue
+        a = set().union(*(lift_parts(r, legs, root) for r in by_day[prev]))
+        b = set().union(*(lift_parts(r, legs, root) for r in by_day[day]))
+        where = f"{day.isoformat()} {by_day[day][0].get('title')!r}"
+        if a & b:
+            out.append(f"{where}: a lift the day after another lift on the same part of the body ({', '.join(sorted(a & b))}); "
+                       "move it so those lifts sit about 48 h apart, or give the row a spacing_exception with the reason")
+            continue
+        if monday(prev) == monday(day):
+            n = sum(1 for r in all_lifts if monday(d(r["date"])) == monday(day))
+            if n <= 2:
+                out.append(f"{where}: the week's only two lifts sit back to back; spread them through the week, or give "
+                           "the row a spacing_exception with the reason")
+    return out
 
 
 def lift_target(root=ROOT):
@@ -411,6 +481,7 @@ def main():
     probs = problems(_load("coach/plan.json"), _load("coach/week.json"), t)
     probs += legs_problems(_load("coach/week.json"), leg_slots())
     probs += topup_problems(_load("coach/week.json"), leg_slots())
+    probs += spacing_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
