@@ -139,10 +139,20 @@ def _mss(sec):
 
 
 def figure(rs, today, anchor):
-    """The catalog figure {value, num, unit, chip, note, baseline} or None when no swim in 28 days counts. Pure."""
+    """The catalog figure {value, num, unit, chip, note, baseline}. With no swim in 28 days but one in the last year, the last
+    reading stays, marked Out of date (stale = the last swim's date), like Bike speed (bike_speed.figure, Dec 15, 2026). None
+    with no swim in a year. Pure."""
     now = [r for r in rs if today - timedelta(days=27) <= r["date"] <= today]
     if not now:
-        return None
+        yr = [r for r in rs if today - timedelta(days=365) < r["date"] <= today]
+        if not yr:
+            return None
+        last = yr[-1]["date"]
+        at = [r["sec"] for r in yr if last - timedelta(days=27) <= r["date"] <= last]
+        v = sum(at) / len(at)
+        return {"wait": None, "n": len(at), "value": _mss(v), "num": round(v, 1), "unit": "/100 yd", "chip": "Scaled like run pace",
+                "sub": f"Last swim {last:%b} {last.day}", "baseline": None, "stale": last.isoformat(),
+                "note": f"No swim in 4 weeks. This is your reading from the 4 weeks to {last:%b} {last.day}, each swim scaled to {anchor} bpm; it updates with your next swim. Estimated."}
     old = [r for r in rs if today - timedelta(days=112) <= r["date"] < today - timedelta(days=27)]
     mean = lambda xs: sum(r["sec"] for r in xs) / len(xs)
     yd = sum(r["m"] for r in now) / YD

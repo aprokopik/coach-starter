@@ -432,6 +432,9 @@ def levels(cat, profile, acts, lifts, summ, plan, races, today, fig, train_days=
             v = _num(f.get("num", f.get("value")))
             if v is None:
                 continue
+            if f.get("stale"):  # an Out of date reading (no session in 28 days) places no level; the page says Out of date
+                out[k] = {**base, "ladder_label": sc["label"], "rule": sc["rule"], "rungs": "|".join(x[0] for x in reversed(sc["rungs"])), "level": "", "next": ""}
+                continue
             S = {"rungs": sc["rungs"]}
             sv = v * sc.get("sign", 1)
             cur, nxt, at = rung(S, sv)
@@ -445,6 +448,9 @@ def levels(cat, profile, acts, lifts, summ, plan, races, today, fig, train_days=
             f = fig.get(k)
             v, b = _num((f or {}).get("num", (f or {}).get("value"))), _num((f or {}).get("baseline"))
             if v is None:
+                continue
+            if (f or {}).get("stale"):  # Out of date: no level, no Setting baseline
+                out[k] = {**base, "level": "", "next": ""}
                 continue
             if b is None or not b:
                 out[k] = {**base, "level": "Setting baseline", "next": (f or {}).get("wait") or "A level appears once there are four weeks of readings"}

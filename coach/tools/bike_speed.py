@@ -134,17 +134,36 @@ def chart_rows(fig, sc, today=None, key="bikespeed_c"):
             "ev": "Estimated", "chart": "line", "better": 1, "tiers": ";".join(reversed(tiers)), "basis": "coach"}]
     for d, v in rs:
         w = [x for dd, x in rs if d - timedelta(days=27) <= dd <= d]
-        out.append({"kind": "mpt", "key": key, "date": d.isoformat(), "value": round(sum(w) / len(w), 2), "extra": f"ride {v:.1f} mph"})
-    if today and today > rs[-1][0] and fig.get("value"):
+        out.append({"kind": "mpt", "key": key, "date": d.isoformat(), "value": float(f"{sum(w) / len(w):.1f}"), "extra": f"ride {v:.1f} mph"})  # rounded as the tile rounds
+    if today and today > rs[-1][0] and fig.get("value") and not fig.get("stale"):  # an Out of date reading ends at its last ride
         out.append({"kind": "mpt", "key": key, "date": today.isoformat(), "value": float(fig["value"]), "extra": "28 days to today"})
     return out
 
 
+STALE_KEEP_DAYS = 365  # an Out of date figure stays on the tile this long after the last counted ride
+
+
+def _md(d):
+    return f"{d:%b} {d.day}"
+
+
 def figure(rs, today, anchor):
-    """The catalog figure {value, unit, chip, note, baseline} or None when no ride in 28 days counts. Pure."""
+    """The catalog figure {value, unit, chip, note, baseline}. With no counted ride in 28 days but one in the last year, the last
+    reading stays, marked Out of date (stale = the last ride's date), the way Bike power keeps its reading (the athlete, Dec 15, 2026:
+    "Bike speed at 137 seems broken": with no outdoor ride since Nov 14 the Speed reading went blank and opened nothing). None
+    with no counted ride in a year. Pure."""
     now = [r for r in rs if today - timedelta(days=27) <= r["date"] <= today]
     if not now:
-        return None
+        yr = [r for r in rs if today - timedelta(days=STALE_KEEP_DAYS) < r["date"] <= today]
+        if not yr:
+            return None
+        last = yr[-1]["date"]
+        at = [r for r in yr if last - timedelta(days=27) <= r["date"] <= last]
+        v = sum(r["mph"] for r in at) / len(at)
+        return {"value": f"{v:.1f}", "unit": "mph", "chip": "Flat outdoor miles", "sub": f"Last outdoor ride {_md(last)}", "baseline": None,
+                "stale": last.isoformat(),
+                "rides": "|".join(f"{r['date'].isoformat()} {r['mph']:.2f}" for r in yr),
+                "note": f"No flat outdoor ride near {anchor} bpm in 4 weeks; Zwift rides do not count. This is your reading from the 4 weeks to {_md(last)}; it updates with your next outdoor ride. Estimated."}
     old = [r for r in rs if today - timedelta(days=112) <= r["date"] < today - timedelta(days=27)]
     mean = lambda xs: sum(r["mph"] for r in xs) / len(xs)
     km = sum(r["km"] for r in now)

@@ -102,6 +102,8 @@
     if (m.unit) fig.append(mark(el('span', 'ck-unit', String(m.unit).startsWith('/') ? m.unit : ' ' + m.unit), 'coach', 'unit', mw(m))); b.append(fig); }
     // a rung name that does not say what it counts gets plain words on the tile; the ladder keeps its own name (the athlete, Nov 15, 2026,
     // card "Both": Consistency read "Level 3 days"; its 3-3-3 rungs count weeks with three or more training days)
+    // an Out of date reading (catalog figure stale: no counted session in 28 days, Dec 15, 2026) says so where the level chip goes, like Bike power
+    if (m.stale && CX.app && CX.app.badge) { const o = CX.app.badge('watch', 'Out of date', 'ft-old'); o.setAttribute('data-rule', 'bike_speed.py / swim_speed.py figure: Out of date with no counted session in 28 days (stale = the last one)'); mark(o, 'coach', 'stale', mw(m)); b.append(o); }
     if (m.level) { const say = (LV_SAY[m.key] || {})[m.level]; const c = el('span', 'ft-chip'); c.append(el('span', 'ck-vh', 'Level '), say ? mark(el('span', null, say), 'coach', null, mw(m), 'formatted') : mark(el('span', null, m.level), 'coach', 'level', mw(m))); b.append(c); }
     // the same three-step bar under the chip as the marker tiles (app.js levelBadge, option 4): how far through its level the reading is
     const thru = m.pct === '' || m.pct === null || m.pct === undefined ? NaN : Number(m.pct);
@@ -172,7 +174,7 @@
       requestAnimationFrame(() => { if (box.isConnected) { try { A0.drawMarker(smk, box, null, null, false); } catch (e) { box.replaceChildren(el('p', 'ck-note', 'The chart could not draw.')); } } }); }
     const pc = smk && sl && Number(m[sl + (ev ? '_pctl1' : '_pctl')]); // the percentages beside the bands (the athlete, Dec 2, 2026: "level lines and percentages")
     const nowV = sl ? m[sl + '_value'] || '' : [m.value, m.unit].filter(Boolean).join(' '), nowL = sl ? m[sl + '_level'] || '' : m.level || '';
-    p.append(ladderBody(smk ? { ...m, rungs: '', now: `${nowV}, ${nowL}${pc ? `, ${Math.round(pc)}th percentile` : ''}` } : m));
+    p.append(ladderBody(smk ? { ...m, rungs: '', now: `${nowV}, ${nowL || (m.stale ? 'Out of date' : '')}${pc ? `, ${Math.round(pc)}th percentile` : ''}`.replace(/, $/, '') } : m));
     // a habit that had its own chart keeps it inside the panel (Consistency, the training days per week bars; 6.47.0, back from 6.40.0)
     const A = CX.app || {}; const mk = A.kind ? A.kind('marker').find((x) => x.key === m.key && x.chart) : null;
     if (mk && A.drawMarker) { const box = el('div', 'chart mx-ladder-chart'); box.id = 'mx-ladder-chart'; box.style.setProperty('--h', '170px'); box.dataset.source = 'coach'; p.append(box);
@@ -338,7 +340,7 @@
     // Power keeps its row when its level chip reads Out of date (the athlete, Dec 4, 2026: "Ability to toggle is lost" 16 days after the
     // last Zwift ride; the row only went in before a level chip, so the tile had one reading and no switch)
     if (pf && lv) { lv.before(row('Power', pf, 'bike')); pf.hidden = true; }
-    if (sf) { const add = [row('Speed', sf, 'bikespeed'), ...['.ft-chip', '.ft-steps'].map((q) => s.querySelector(q)).filter(Boolean).map((n) => n.cloneNode(true))]; if (sub) sub.before(...add); else p.append(...add); }
+    if (sf) { const add = [row('Speed', sf, 'bikespeed'), ...['.ft-chip', '.ft-old', '.ft-steps'].map((q) => s.querySelector(q)).filter(Boolean).map((n) => n.cloneNode(true))]; if (sub) sub.before(...add); else p.append(...add); }
     p.setAttribute('aria-label', p.getAttribute('aria-label').replace(/^Bike power/, 'Bike') + `, speed ${sf ? sf.textContent.trim() : 'none yet'}`);
     const sp = ui.open === 'bikespeed'; if (sp) p.setAttribute('aria-expanded', 'true');
     // the open panel goes back under its own row (the athlete, Nov 15)
