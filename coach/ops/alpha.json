@@ -237,7 +237,7 @@
   },
   {
    "id": "week_circles",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "lift_pick_instant",
@@ -273,11 +273,11 @@
   },
   {
    "id": "panel_standard",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "three_tabs",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "phone_bytes",
@@ -301,15 +301,15 @@
   },
   {
    "id": "done_card",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "pinned_back",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "list_goals",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "strength_tile_per_week",
@@ -317,7 +317,7 @@
   },
   {
    "id": "habits_v2",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "lift_goal_boxes",
@@ -333,7 +333,7 @@
   },
   {
    "id": "week_strip",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "chart_crash_guard",
