@@ -10,6 +10,10 @@
   // [size, minutes field, label, text field, lift list field]
   const K = (CX.SIZE_KEYS = [['fallback', 'fallback_minutes', 'Min', 'min_say', 'lifts_busy'], ['nominal', 'minutes', 'Plan', 'plan_say', 'lifts'], ['upper', 'upper_minutes', 'Max', 'max_say', '']]);
   CX.hasSay = (r) => K.some((z) => r[z[3]]);
+  // Max = Plan (the athlete, Dec 14, 2026, picked C "Coach writes a real Max"): hard, test and race days keep Plan as the top, so
+  // every size control greys Max with "= Plan" instead of offering the same session twice (key_check max_problems)
+  CX.maxTop = (r, k) => { const n = (x) => (x === null || x === undefined || x === '' || isNaN(Number(x)) ? null : Number(x)), u = r && n(r.upper_minutes), p = r && n(r.minutes);
+    return k === 'upper' && u !== null && p !== null && u <= p; };
   // planning notes never show (Dec 1, 2026): a replan stamp or a dated note ("Nov 30: ..."), as a line or in brackets
   CX.PLAN_NOTE = /^(?:replanned|added|moved|pencilled)\b[^:]*\d|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b[^:]*:/i;
   CX.PLAN_PAREN = /\s*\((?:[^)]*\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b|replanned\b)[^)]*\)?/gi;

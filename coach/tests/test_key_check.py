@@ -307,6 +307,40 @@ class SizeTexts(unittest.TestCase):
         self.assertEqual(len(key_check.size_text_problems(rows)), 1)
 
 
+class RealMax(unittest.TestCase):
+    """A real Max (the athlete, Dec 14, 2026: "most land at same as plan"; picked C): easy, recovery, steady and long sessions carry a
+    Max above Plan; hard, quality, test and race sessions may keep Max = Plan, which carries no max_say (the page greys it)."""
+    EASY = {"kind": "day", "date": "2026-12-17", "type": "bike", "title": "Easy ride 45 min (Zwift)", "intensity": "easy",
+            "minutes": 45, "upper_minutes": 55, "fallback_minutes": 30, "min_say": "30 min easy", "plan_say": "45 min easy",
+            "max_say": "55 min easy", "how": "Ends on time"}
+    HARD = {"kind": "day", "date": "2026-12-15", "type": "bike", "title": "Sweet spot 2x20 min (Zwift)", "intensity": "hard",
+            "minutes": 70, "upper_minutes": 70, "fallback_minutes": 45, "min_say": "3x12", "plan_say": "2x20", "how": "Same watts"}
+
+    def test_real_max_and_capped_hard_day_pass(self):
+        self.assertEqual(key_check.max_problems([dict(self.EASY), dict(self.HARD)]), [])
+        self.assertEqual(key_check.size_text_problems([dict(self.EASY), dict(self.HARD)]), [])
+
+    def test_easy_day_with_max_equal_to_plan_fails(self):
+        r = dict(self.EASY, upper_minutes=45); del r["max_say"]
+        p = key_check.max_problems([r])
+        self.assertEqual(len(p), 1); self.assertIn("real Max", p[0])
+        self.assertEqual(key_check.max_problems([dict(r, max_exception="race week, nothing extra")]), [])
+
+    def test_long_day_counts_too(self):
+        r = dict(self.EASY, intensity="long", minutes=150, upper_minutes=150); del r["max_say"]
+        self.assertEqual(len(key_check.max_problems([r])), 1)
+
+    def test_copied_max_text_on_a_capped_day_fails(self):
+        p = key_check.max_problems([dict(self.HARD, max_say="2x20")])
+        self.assertEqual(len(p), 1); self.assertIn("drop max_say", p[0])
+
+    def test_pencilled_and_older_rows_are_left(self):
+        old = dict(self.EASY, date="2026-12-14", upper_minutes=45)
+        pen = dict(self.EASY, date="2026-12-22", upper_minutes=45)
+        rows = [{"kind": "week", "week_start": "2026-12-21", "status": "pencilled"}, old, pen]
+        self.assertEqual(key_check.max_problems(rows), [])
+
+
 class TestLiftSpacing(unittest.TestCase):
     """Lift days apart (the athlete, Dec 14, 2026; RULES 4): back to back only for different body parts, never the week's only two."""
     LEGS = {"1a", "3a"}

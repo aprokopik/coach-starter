@@ -355,7 +355,9 @@ def size_text_problems(week_rows):
         if monday(d(r["date"])).isoformat() in pencilled:
             continue
         where = f"{r['date']} {r.get('title')!r}"
-        miss = [f"{say} ({lab})" for mins, say, lab in SAY_SIZES if _mins(r.get(mins)) > 0 and not str(r.get(say) or "").strip()]
+        capped = _mins(r.get("upper_minutes")) <= _mins(r.get("minutes"))  # Max = Plan: the page greys Max, so no max_say
+        miss = [f"{say} ({lab})" for mins, say, lab in SAY_SIZES if _mins(r.get(mins)) > 0 and not (capped and say == "max_say")
+                and not str(r.get(say) or "").strip()]
         if miss:
             out.append(f"{where}: More info needs {', '.join(miss)}: the workout steps for that size, joined by ' · '")
         if not str(r.get("how") or "").strip():
@@ -364,6 +366,35 @@ def size_text_problems(week_rows):
             m = SAY_NOTE.search(str(r.get(f) or ""))
             if m:
                 out.append(f"{where}: {f} holds a planning note ({m.group(0)!r}); replans and dates stay in detail")
+    return out
+
+
+# A real Max (the athlete, Dec 14, 2026: "you having been giving me much max increases and most land at same as plan"; picked C,
+# "Coach writes a real Max"). RULES 5.4: on easy, recovery, steady and long sessions the strong-day bound is real, about
+# strong_day_extra_pct (10 to 25%) more easy time with the stop inside the session; on hard, quality, test and race sessions
+# Max stays equal to Plan and the page greys it ("Plan is the top today"). A Max that only copies Plan carries no max_say.
+# A row that must stay capped on an easy day says why in `max_exception`. Checked on written weeks from MAX_RULE_FROM.
+MAX_RULE_FROM = date(2026, 12, 15)
+MAX_REAL = ("easy", "recovery", "steady", "long")
+
+
+def max_problems(week_rows):
+    """Easy, recovery, steady and long sessions carry a Max above Plan; a Max equal to Plan never copies Plan's text."""
+    pencilled = {r["week_start"] for r in week_rows if r.get("kind") == "week" and r.get("status") == "pencilled" and r.get("week_start")}
+    out = []
+    for r in week_rows:
+        if r.get("kind") != "day" or not r.get("date") or r.get("type") == "rest" or d(r["date"]) < MAX_RULE_FROM:
+            continue
+        if monday(d(r["date"])).isoformat() in pencilled:
+            continue
+        where, plan, up = f"{r['date']} {r.get('title')!r}", _mins(r.get("minutes")), _mins(r.get("upper_minutes"))
+        if plan <= 0:
+            continue
+        if r.get("intensity") in MAX_REAL and up <= plan and not str(r.get("max_exception") or "").strip():
+            out.append(f"{where}: {r.get('intensity')} session with Max {up:g} min, not above Plan {plan:g}; write a real Max "
+                       f"(about 10 to 25% more easy time, RULES 5.4) or say why in max_exception")
+        if up and up <= plan and str(r.get("max_say") or "").strip():
+            out.append(f"{where}: Max equals Plan, so drop max_say (the page greys Max: Plan is the top today)")
     return out
 
 
@@ -483,6 +514,7 @@ def main():
     probs += topup_problems(_load("coach/week.json"), leg_slots())
     probs += spacing_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
+    probs += max_problems(_load("coach/week.json"))
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
     probs += swim_problems(_load("coach/week.json"), swim_floor())

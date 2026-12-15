@@ -261,7 +261,8 @@
   function skillHome(m) {
     const tile = (k) => k === 'run' || k === 'bike' || kind('fit_kpi').some((x) => x.key === k);
     if (tile(m.key)) return { k: m.key };
-    const p = kind('marker').find((x) => String(x.pair || '').split(',').includes(m.key)); return p && tile(p.key) ? { k: p.key, s: m.key } : null; // a tile you switched off is not a skill (the athlete, Nov 20: "I turned those off because i didnt want to see them")
+    // a tile you switched off is not a skill (the athlete, Nov 20: "I turned those off because i didnt want to see them")
+    const p = kind('marker').find((x) => String(x.pair || '').split(',').includes(m.key)); return p && tile(p.key) ? { k: p.key, s: m.key } : null;
   }
   function skillTag(cls, text) { const t = el('span', 'td-sk-tag ' + cls, text); return t; }
   function progressItem(m, prev, last) {
@@ -275,7 +276,8 @@
     // Game look pass (the athlete, Nov 14, 2026, pick 2 "blend of current and option 1"): the row keeps the icon, name and value line, and
     // the right side and the bar are the Fitness tile's own parts: the stage discs beside the level name chip, and the step bar
     // inside the level (levelBadge, stageChip, withStage), so one skill reads the same on Today and on Fitness
-    const lvTxt = (n) => { const t = ladderOf(m)[n - 1]; return t && /^(Top|Bottom) /.test(t.label) ? t.label : 'the next level'; }; // a rank reads as a place ("Bottom 20%"); other ladder names ("At the reference") read oddly after "to"
+    // a rank reads as a place ("Bottom 20%"); other ladder names ("At the reference") read oddly after "to"
+    const lvTxt = (n) => { const t = ladderOf(m)[n - 1]; return t && /^(Top|Bottom) /.test(t.label) ? t.label : 'the next level'; };
     const parts = withStage(levelBadge(levelFor(m, last.value), m.key), stageChip(m));
     const lv = el('span', 'td-sk-lv'); const steps = parts.querySelector ? parts.querySelector('.ft-steps, .ft-meter') : null; if (steps) steps.remove();
     lv.append(parts); r1.append(ic, nm, lv); item.append(r1); // top right of the row (the athlete, Nov 23, 2026); a long name wraps under it
@@ -595,7 +597,8 @@
       // the size texts (More info): the check-in's (kind=today); in the week-plan state the day row's details stand in, and a size
       // the row leaves blank is disabled
       for (const [k, f] of [['nominal', 'minutes'], ['upper', 'upper_minutes'], ['fallback', 'fallback_minutes']]) {
-        document.querySelector(`#t-bounds input[value=${k}]`).disabled = !!pd && N(pd[f]) === null;
+        // Max = Plan greyed (Dec 14)
+        document.querySelector(`#t-bounds input[value=${k}]`).disabled = !!pd && N(pd[f]) === null || window.CX.maxTop(pd || (rowsOk('week_view') || []).find((r) => r.date === t.date && r.kind === 'plan' && Number(r.order) === 1), k);
         const sp = $('t-b-' + k); sp.removeAttribute('data-derived'); mark(sp, 'coach', k, 'kind=today'); plainEl(sp);
       }
       // the session's minutes, sport and the minutes of each size, from the week plan row of the session's day
@@ -612,7 +615,7 @@
       coachCall(t, stale);
       for (const [k, f] of [['fallback', 'fallback_minutes'], ['nominal', 'minutes'], ['upper', 'upper_minutes']]) {
         const sub = $('t-bm-' + k); sub.replaceChildren(); const v = pd ? N(pd[f]) : pr ? N(pr[f]) : null;
-        if (v !== null) sub.append(mark(el('span', null, hmin(v)), 'coach', null, pd ? pdw : pw, 'h:mm of ' + f)); else if (pd) sub.append('not set');
+        if (window.CX.maxTop(pd || pr, k)) sub.append('= Plan'); else if (v !== null) sub.append(mark(el('span', null, hmin(v)), 'coach', null, pd ? pdw : pw, 'h:mm of ' + f)); else if (pd) sub.append('not set');
       }
     }
     const keyToday = dayRows().filter((r) => r.date === TODAY && r.type !== 'rest' && (r.key === true || r.key === 'true' || N(r.pillar) !== null));
@@ -783,9 +786,10 @@
   function sizeBar(r, w, i) {
     const f = el('fieldset', 'ck-seg td-sizes'); f.append(el('legend', 'ck-vh', 'Size of ' + noTime(r.title)));
     for (const [k, fl, lab] of [['fallback', 'fallback_minutes', 'Min'], ['nominal', 'minutes', 'Plan'], ['upper', 'upper_minutes', 'Max']]) {
-      const v = N(r[fl]), o = el('label', 'ck-seg-opt' + (k === 'nominal' ? ' is-rec' : '')), inp = el('input', 'ck-vh-input');
-      inp.type = 'radio'; inp.name = 't-bound-' + i; inp.checked = k === (SZC.sizePicks[w] || 'nominal'); inp.disabled = v === null; inp.value = k;
-      o.append(inp, lab, v === null ? '' : mark(el('span', 'ck-sub', hmin(v)), 'coach', null, w, 'h:mm of ' + fl)); f.append(o);
+      // Max = Plan: Plan is the top today, Max greyed (the athlete, Dec 14, 2026, C)
+      const v = N(r[fl]), top = SZC.maxTop(r, k), o = el('label', 'ck-seg-opt' + (k === 'nominal' ? ' is-rec' : '')), inp = el('input', 'ck-vh-input');
+      inp.type = 'radio'; inp.name = 't-bound-' + i; inp.checked = !top && k === (SZC.sizePicks[w] || 'nominal'); inp.disabled = v === null || top; inp.value = k; if (top) o.title = 'Plan is the top today';
+      o.append(inp, lab, v === null ? '' : top ? el('span', 'ck-sub', '= Plan') : mark(el('span', 'ck-sub', hmin(v)), 'coach', null, w, 'h:mm of ' + fl)); f.append(o);
     }
     return f;
   }
@@ -2751,7 +2755,8 @@
     const allPts = kind('mpt').filter((p) => p.key === m.key && N(p.value) !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
     const pts = inSpan(allPts);
     if (box.parentNode) box.parentNode.querySelectorAll(':scope > .ft-basis').forEach((x) => x.remove());
-    box.querySelectorAll(':scope > .ft-zoom, :scope > .ft-clipnote').forEach((n) => n.remove()); // a chart with its own layout (climb, consistency) must not keep the previous tile's range bar above it
+    // a chart with its own layout (climb, consistency) must not keep the previous tile's range bar above it
+    box.querySelectorAll(':scope > .ft-zoom, :scope > .ft-clipnote').forEach((n) => n.remove());
     if (lg) lg.replaceChildren();
     if (note) note.textContent = withWhy ? [m.why, m.how].filter(Boolean).join(' ') : (m.how || '');
     if (!m.chart || allPts.length < 1) { CKC().clear(box); box.replaceChildren(el('p', 'ck-note', !m.chart ? 'This marker is a status, not a measurement over time, so it has no chart.' : 'No data points yet: the chart starts with the first one.')); return; }

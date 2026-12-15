@@ -715,7 +715,9 @@ def classify(row, acts, feel_rpe=None):
         return "over", a
     if feel_rpe is not None and row.get("intensity") == "easy" and feel_rpe >= 5:
         return "over", a
-    if upper and mins >= upper * 0.90:
+    # Max only when there was a real Max and the session went past Plan, nearer Max than Plan (the athlete, Dec 14, 2026: Max equal
+    # to Plan had scored Plan sessions as Max; picked C "Coach writes a real Max")
+    if upper and nominal and upper > nominal and mins > nominal and mins >= max(upper * 0.90, (nominal + upper) / 2):
         return "upper", a
     if fb and nominal and mins < min(fb, nominal) * 0.9 and mins <= fb * 1.1:
         return "fallback", a

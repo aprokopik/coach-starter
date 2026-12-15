@@ -338,6 +338,10 @@
   {
    "id": "chart_crash_guard",
    "status": "beta"
+  },
+  {
+   "id": "real_max",
+   "status": "beta"
   }
  ]
 }
