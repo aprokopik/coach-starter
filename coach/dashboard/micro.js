@@ -100,7 +100,7 @@
     if (!open) return { text: 'Done', done: true, bar };
     const n = open.items.filter((i) => ds.has(i.id)).length, kept = rounds.some((g) => g !== open && g.items.every((i) => ds.has(i.id)));
     const i0 = bar.indexOf(''); if (i0 >= 0) bar[i0] = 'now';
-    return { text: `${open.name || 'Sets'} ${n} of ${open.items.length}${kept ? ' · bonus' : ''}`, done: false, bar };
+    return { text: `${open.name || 'Sets'} ${n} of ${open.items.length}`, done: false, bar }; // no "bonus" here: the title row stays one line at 375 px (onerow.js); the open card says it
   }
 
   function paint() {

@@ -20,6 +20,9 @@ const { chromium } = require('./pw'); const path = require('path');
     if (!other) continue;
     const t = await p.$('#f-' + c.key); if (!t) { bad.push(`${c.key}: tile not on Fitness`); continue; }
     await t.scrollIntoViewIfNeeded(); await t.click(); await p.waitForTimeout(400);
+    // a tile with lift cards (nx) opens its panel from the card of the slot, not the tile itself (Dec 16, 2026: the check went red
+    // when the Fitness tiles grew nx cards; the panel and its list were there all along)
+    if (!(await p.$('#mx-ladder .mx-pinsel'))) { const nc = await p.$(`#nx-${c.key}-s1`); if (nc) { await nc.click(); await p.waitForTimeout(400); } }
     const sel = await p.$('#mx-ladder .mx-pinsel'); if (!sel) { bad.push(`${c.key}: no Lift this tracks list in the panel`); continue; }
     await sel.selectOption(other); await p.waitForTimeout(400); n++;
     const s = await p.evaluate((k) => ({ tile: (document.getElementById('f-' + k) || {}).textContent || '', panel: (document.getElementById('mx-ladder') || {}).textContent || '' }), c.key);

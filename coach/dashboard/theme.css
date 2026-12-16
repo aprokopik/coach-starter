@@ -780,3 +780,7 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .ck #t-mc.is-fold .td-mc-body { display: none; }
 /* just under the Ready card (the athlete, Dec 15, 2026): the hero is order -2, so the card shares it and follows it in the page */
 #dash-root .ck #t-mc { order: -2; }
+/* one row at 375 px (onerow.js, Dec 16, 2026): the title never wraps, the status gives way first */
+.ck #t-mc .td-mc-ttl { white-space: nowrap; flex: none; }
+.ck #t-mc .td-mc-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
+.ck #t-mc .td-mc-head .hb-coin { flex: none; margin-left: 6px; }
