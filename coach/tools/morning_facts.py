@@ -1782,22 +1782,12 @@ def build(today):
 def live_check_flags(root=None):
     """The live data checks (coach/tests/live) that fail today, as one data quality line (Dec 7, 2026). CI runs them after
     every push but only reports, and from Dec 1 to Dec 7 four PRs left the rule map checks red with nobody told; the
-    morning run now says it the day a check goes red. Run from main() only, never from build(), so unit tests stay off
-    live files."""
-    import subprocess
-    root = root or ROOT
-    if not os.path.isdir(os.path.join(root, "coach", "tests", "live")):
-        return []
-    try:
-        r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "coach/tests/live"], cwd=root,
-                           capture_output=True, text=True, timeout=300)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return [{"rule": "data quality", "text": f"Live data checks could not run ({e}). Say it in the check-in's last line."}]
-    failed = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+) ", r.stderr, re.M)))
-    if r.returncode == 0 or not failed and "OK" in r.stderr[-50:]:
-        return []
-    names = ", ".join(n.replace("test_", "").replace("_", " ") for n in failed) or "see coach/tests/live"
-    return [{"rule": "data quality", "text": f"Live data checks failing: {names}. Say it in the check-in's last line; a thread fixes it (python3 -m unittest discover -s coach/tests/live)."}]
+    morning run now says it the day a check goes red. Each check names what is wrong (live_checks.py, 6.243.1: from Dec 12
+    to 15 the line said "every ready metric has a figure" while Bike speed sat blank). Run from main() only, never from
+    build(), so unit tests stay off live files."""
+    import live_checks
+    fails = live_checks.run(root or ROOT)
+    return [{"rule": "data quality", "text": live_checks.flag_text(fails)}] if fails else []
 
 
 def main():

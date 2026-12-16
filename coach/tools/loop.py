@@ -135,6 +135,14 @@ def add(led, source, signal, cls, reach, severity, on=None, fid=None):
     return f, "new"
 
 
+def live_findings(led, fails, on=None):
+    """A finding per failing live data check (live_checks.run), source check, class "live: <check>", so a check that stays
+    red joins its finding each night instead of piling up (6.243.1, the athlete, Dec 15, 2026: Bike speed sat blank four days while
+    the check said so). Severity broken: a blank or wrong tile. Returns [(finding, what happened)]."""
+    return [add(led, "check", f"{x['check']}: {x['detail']}" if x.get("detail") else x["check"], "live: " + x["check"], "owner",
+                "broken", on) for x in fails]
+
+
 def room_this_week(led, on=None):
     """Fix PRs the loop may still open in the 7 days ending `on`."""
     on = on or today()
@@ -300,6 +308,8 @@ def main(argv=None):
     sub.add_parser("line")
     sc = sub.add_parser("scorecard")
     sc.add_argument("--since")
+    lv = sub.add_parser("live")
+    lv.add_argument("--date")
     g = sub.add_parser("guard")
     g.add_argument("--base", default="origin/main")
     args = ap.parse_args(argv)
@@ -333,6 +343,11 @@ def main(argv=None):
         print("\n".join(closed))
     elif args.cmd == "decide":
         decide(led, args.ref, args.outcome, args.reason, on)
+        save(led)
+    elif args.cmd == "live":
+        import live_checks
+        for f, what in live_findings(led, live_checks.run(), on):
+            print(what, f["id"])
         save(led)
     elif args.cmd == "line":
         out = line(led)
