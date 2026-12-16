@@ -164,5 +164,27 @@ class TestRegistrationWatch(unittest.TestCase):
         self.assertIn("no line to the athlete", race_check.registration_line(due[0]))
 
 
+class TestRenamedEvent(unittest.TestCase):
+    """A rename the watch saw lands in `name` (Dec 15, 2026, the a century ride to a century ride case)."""
+
+    def test_old_name_with_formerly_note_is_a_gap(self):
+        r = {"name": "a century ride", "registration": "renamed a century ride (formerly a century ride), May 8",
+             "reg_dates": "2026-12-01|a century ride (formerly a century ride) registration opens|posted"}
+        self.assertTrue(race_check.rename_gap(r).startswith("name ("))
+
+    def test_new_name_is_clean(self):
+        r = {"name": "a century ride", "former_name": "a century ride",
+             "registration": "renamed a century ride (formerly a century ride)"}
+        self.assertEqual(race_check.rename_gap(r), "")
+
+    def test_no_note_is_clean(self):
+        self.assertEqual(race_check.rename_gap({"name": "Lake 70.3", "registration": "opens Dec 1"}), "")
+
+    def test_gap_reaches_missing(self):
+        r = {"kind": "race", "race_id": "c", "name": "a century ride", "date": "2027-05-08", "status": "registered",
+             "registration": "now the a century ride (formerly a century ride)"}
+        self.assertTrue(any(g.startswith("name (") for g in race_check.missing(r, [r], date(2026, 12, 15))))
+
+
 if __name__ == "__main__":
     unittest.main()

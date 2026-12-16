@@ -123,7 +123,7 @@
    "what": "Race calendar watch (project routine, Sundays 5:27 AM ET, silent)",
    "route": "project scheduled task (task id) (recreated Nov 5, 2026); its prompt reads coach/ops/TASK-PROMPT-weekly.md from the repo at each run, so edit that file, not the task. The Oct 19 task (task id) is switched off (its stored text had drifted from the file)",
    "writes": [
-    "coach/races.json (reg_dates, reg_checked, registration)",
+    "coach/races.json (reg_dates, reg_checked, registration; name and former_name when the organizer renames an event)",
     "coach/LOG.md",
     "coach/dashboard/season.html"
    ],

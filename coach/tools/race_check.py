@@ -10,6 +10,9 @@ registration_due() lists the dates within 14 days, plus a planned race whose reg
 says_today() decides which the check-in carries: 14 and 7 days out, the day before and the day itself, and for a planned
 race also every Sunday in the window and every morning of the last 3 days. The morning facts turn them into flags.
 
+Renamed events (Dec 15, 2026): rename_gap() flags a race whose notes say "formerly <its name>", so a posted rename reaches
+`name` (and `former_name` keeps the old one) instead of staying in a note.
+
 Scale for every event (Nov 17, 2026): scale_gaps() lists each race signed up for, planned or done with no gold stage scale yet.
 
 CLI: python3 coach/tools/race_check.py [YYYY-MM-DD]   prints the gaps for every race, the registration dates due and the scale gaps.
@@ -61,6 +64,9 @@ def missing(race, rows, today, tpl=None):
     if days < 0:
         return ["status (race date passed, set done with result and stats)"]
     need("any")
+    gap = rename_gap(race)
+    if gap:
+        out.append(gap)
     if status in ("registered", "planned"):
         need("committed")
     if status in WATCH_STATUSES:
@@ -90,6 +96,29 @@ def missing(race, rows, today, tpl=None):
             except ValueError:
                 out.append("wx_at")
     return out
+
+
+# ---------- renamed events (Dec 15, 2026) ----------
+
+FORMERLY_RE = re.compile(r"\b(?:formerly|previously|renamed from)\s+(?:the\s+)?([^()|;,.]+)", re.I)
+
+
+def rename_gap(race):
+    """A gap string when the watch's own notes say the event was renamed but `name` still holds the old name, else ''.
+    Why: the a century ride became the a century ride; the race watch wrote "formerly a century ride" into
+    `registration` on Nov 29, 2026, but only the athlete noticed (Dec 15) that the name everywhere was still the old one."""
+    name = str(race.get("name") or "").strip().lower()
+    if not name:
+        return ""
+    if str(race.get("former_name") or "").strip():  # the rename already landed
+        return ""
+    text = " ".join(str(race.get(k) or "") for k in ("registration", "reg_dates", "start_note", "cutoffs_src"))
+    for m in FORMERLY_RE.finditer(text):
+        old = m.group(1).strip().lower()
+        if len(old) >= 4 and (name == old or name.startswith(old + " ") or old.startswith(name)):
+            return (f"name (the notes say the event is now named differently, formerly {m.group(1).strip()}: "
+                    "set `name` to the new name and `former_name` to the old one)")
+    return ""
 
 
 # ---------- registration watch (Nov 5, 2026) ----------
