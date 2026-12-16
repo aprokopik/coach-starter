@@ -5,7 +5,7 @@
 // shows each move with its reps and a tick; a test day asks one all out set of each test move as a number. Every tap turns
 // green at once (the athlete, Dec 6: instant gratification) and saves micro_log/<day> {date, done, test, saved_at} behind it;
 // micro.py ingest copies it into coach/micro_log.csv at the morning run. app.js is at its cap, so this file runs inside
-// CX.renderReview (review.js), which app.js calls on every Today draw; the card is made here, under This week.
+// CX.renderReview (review.js), which app.js calls on every Today draw; the card is made here, just under the Ready card.
 (() => {
   const CX = window.CX;
   const A = () => CX.app;
@@ -32,7 +32,7 @@
   function card() {
     let c = $('t-mc');
     if (c) return c;
-    const { el } = A(), anchor = $('t-workout');
+    const { el } = A(), anchor = $('t-hero') || $('t-workout'); // just under the Ready card (the athlete, Dec 15, 2026: "Put this just undr the ready card")
     if (!anchor) return null;
     c = el('article', 'ck-tile td-mc'); c.id = 't-mc'; c.setAttribute('aria-labelledby', 't-mc-h');
     anchor.after(c);

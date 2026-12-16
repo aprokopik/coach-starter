@@ -778,3 +778,5 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .ck #t-mc .td-mc-n.is-done { color: var(--ck-good); font-weight: 600; }
 .ck #t-mc .td-mc-prog { margin: 8px 0 0; }
 .ck #t-mc.is-fold .td-mc-body { display: none; }
+/* just under the Ready card (the athlete, Dec 15, 2026): the hero is order -2, so the card shares it and follows it in the page */
+#dash-root .ck #t-mc { order: -2; }
