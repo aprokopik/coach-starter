@@ -9,6 +9,7 @@ carries three defaults (pillar_n and pillar_n_short), shown on the dashboard unt
 CLI: python3 coach/tools/key_check.py   prints the problems, or "ok". Exit code 1 when there are problems.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -378,9 +379,33 @@ MAX_RULE_FROM = date(2026, 12, 15)
 MAX_REAL = ("easy", "recovery", "steady", "long")
 
 
-def max_problems(week_rows):
-    """Easy, recovery, steady and long sessions carry a Max above Plan; a Max equal to Plan never copies Plan's text."""
+# Wider easy day Max (the athlete, Dec 16, 2026: "I think you are being a little too protective of me and for easy days i think
+# having a bigger band for max if im feeling good has low down side"; then "yes" to the proposal): on easy, recovery and long
+# sessions Max is the profile's `easy_max.extra_pct` (25 to 50%) more time than Plan, each end rounded to 5 min (down for
+# the floor, up for the ceiling). A capped easy day needs a reason the profile's `easy_max.cap_reasons` names (pain,
+# illness, a red readiness day, the day before a test or race, a hard time limit); tiredness or a long session the day
+# before is not one, since the stop line in `how` handles that. Checked on written weeks from EASY_MAX_FROM.
+EASY_MAX_FROM = date(2026, 12, 17)
+EASY_MAX = ("easy", "recovery", "long")
+
+
+def easy_max_band(root=ROOT):
+    """The profile's easy day Max band {extra_pct: [lo, hi], cap_reasons: [...]}; no field means the plain RULES 5.4 check."""
+    try:
+        with open(os.path.join(root, "coach/athlete/profile.json")) as fh:
+            f = json.load(fh).get("easy_max") or {}
+    except (OSError, ValueError):
+        return {}
+    return f if isinstance(f, dict) else {}
+
+
+def max_problems(week_rows, band=None):
+    """Easy, recovery, steady and long sessions carry a Max above Plan; a Max equal to Plan never copies Plan's text.
+    With the profile's band: easy, recovery and long Max sits inside it, and a capped one names an allowed reason."""
     pencilled = {r["week_start"] for r in week_rows if r.get("kind") == "week" and r.get("status") == "pencilled" and r.get("week_start")}
+    band = band or {}
+    pct = band.get("extra_pct") or []
+    reasons = [str(x).lower() for x in band.get("cap_reasons") or []]
     out = []
     for r in week_rows:
         if r.get("kind") != "day" or not r.get("date") or r.get("type") == "rest" or d(r["date"]) < MAX_RULE_FROM:
@@ -390,11 +415,22 @@ def max_problems(week_rows):
         where, plan, up = f"{r['date']} {r.get('title')!r}", _mins(r.get("minutes")), _mins(r.get("upper_minutes"))
         if plan <= 0:
             continue
-        if r.get("intensity") in MAX_REAL and up <= plan and not str(r.get("max_exception") or "").strip():
+        exc = str(r.get("max_exception") or "").strip()
+        if r.get("intensity") in MAX_REAL and up <= plan and not exc:
             out.append(f"{where}: {r.get('intensity')} session with Max {up:g} min, not above Plan {plan:g}; write a real Max "
-                       f"(about 10 to 25% more easy time, RULES 5.4) or say why in max_exception")
+                       f"(RULES 5.4) or say why in max_exception")
         if up and up <= plan and str(r.get("max_say") or "").strip():
             out.append(f"{where}: Max equals Plan, so drop max_say (the page greys Max: Plan is the top today)")
+        if r.get("intensity") not in EASY_MAX or d(r["date"]) < EASY_MAX_FROM:
+            continue
+        if exc and reasons and not any(re.search(r"\b" + re.escape(w), exc.lower()) for w in reasons):
+            out.append(f"{where}: max_exception {exc!r} names no allowed reason ({', '.join(reasons)}); "
+                       f"tiredness is handled by the stop line in how, not by capping Max (profile easy_max)")
+        if len(pct) == 2 and not exc:
+            lo, hi = 5 * math.floor(plan * (1 + pct[0] / 100) / 5), 5 * math.ceil(plan * (1 + pct[1] / 100) / 5)
+            if not lo <= up <= hi:
+                out.append(f"{where}: Max {up:g} min is outside the easy day band {lo:g} to {hi:g} min "
+                           f"({pct[0]:g} to {pct[1]:g}% over Plan {plan:g}, profile easy_max)")
     return out
 
 
@@ -514,7 +550,7 @@ def main():
     probs += topup_problems(_load("coach/week.json"), leg_slots())
     probs += spacing_problems(_load("coach/week.json"), leg_slots())
     probs += size_text_problems(_load("coach/week.json"))
-    probs += max_problems(_load("coach/week.json"))
+    probs += max_problems(_load("coach/week.json"), easy_max_band())
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
     probs += swim_problems(_load("coach/week.json"), swim_floor())

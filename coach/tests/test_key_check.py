@@ -1,4 +1,5 @@
 """Three key sessions every week (coach/engine/KEY-SESSIONS.md, coach/tools/key_check.py; the athlete, Nov 3, 2026)."""
+import json
 import os
 import sys
 import unittest
@@ -339,6 +340,50 @@ class RealMax(unittest.TestCase):
         pen = dict(self.EASY, date="2026-12-22", upper_minutes=45)
         rows = [{"kind": "week", "week_start": "2026-12-21", "status": "pencilled"}, old, pen]
         self.assertEqual(key_check.max_problems(rows), [])
+
+
+class WideEasyMax(unittest.TestCase):
+    """Wider easy day Max (the athlete, Dec 16, 2026: "for easy days i think having a bigger band for max if im feeling good has low
+    down side"): easy, recovery and long Max 25 to 50% over Plan, capped only for a reason the profile names."""
+    BAND = {"extra_pct": [25, 50], "cap_reasons": ["pain", "ill", "sick", "red", "test", "race", "time limit"]}
+    RUN = {"kind": "day", "date": "2026-12-23", "type": "run", "title": "Easy run 30 min", "intensity": "easy",
+           "minutes": 30, "upper_minutes": 45, "min_say": "20 min", "plan_say": "30 min easy", "max_say": "45 min easy"}
+
+    def test_inside_band_passes_and_rounds_to_five(self):
+        self.assertEqual(key_check.max_problems([dict(self.RUN)], self.BAND), [])
+        self.assertEqual(key_check.max_problems([dict(self.RUN, upper_minutes=35)], self.BAND), [])  # 37.5 floors to 35
+        self.assertEqual(key_check.max_problems([dict(self.RUN, minutes=45, upper_minutes=55)], self.BAND), [])
+
+    def test_outside_band_fails(self):
+        self.assertIn("outside the easy day band", key_check.max_problems([dict(self.RUN, upper_minutes=33)], self.BAND)[0])
+        self.assertIn("outside the easy day band", key_check.max_problems([dict(self.RUN, upper_minutes=50)], self.BAND)[0])
+        long = dict(self.RUN, intensity="long", minutes=150, upper_minutes=175)
+        self.assertEqual(len(key_check.max_problems([long], self.BAND)), 1)
+
+    def test_steady_and_hard_keep_the_plain_rule(self):
+        self.assertEqual(key_check.max_problems([dict(self.RUN, intensity="steady", upper_minutes=33)], self.BAND), [])
+
+    def test_cap_needs_an_allowed_reason(self):
+        capped = dict(self.RUN, upper_minutes=30); del capped["max_say"]
+        tired = dict(capped, max_exception="Tuesday ran 8 min past plan and a low night")
+        self.assertIn("names no allowed reason", key_check.max_problems([tired], self.BAND)[0])
+        for why in ("calf pain since Monday", "sick, sore throat", "Stressed, red readiness", "day before the 5K test",
+                    "time limit: 30 min before work"):
+            self.assertEqual(key_check.max_problems([dict(capped, max_exception=why)], self.BAND), [], why)
+        self.assertNotEqual(key_check.max_problems([dict(capped, max_exception="will be tired")], self.BAND), [])
+
+    def test_before_the_start_date_and_without_a_band_left(self):
+        self.assertEqual(key_check.max_problems([dict(self.RUN, date="2026-12-16", upper_minutes=33)], self.BAND), [])
+        self.assertEqual(key_check.max_problems([dict(self.RUN, upper_minutes=33)]), [])
+
+    def test_band_is_read_from_a_profile(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "coach/athlete"))
+            with open(os.path.join(root, "coach/athlete/profile.json"), "w") as fh:
+                json.dump({"easy_max": self.BAND}, fh)
+            self.assertEqual(key_check.easy_max_band(root), self.BAND)
+            self.assertEqual(key_check.easy_max_band(os.path.join(root, "nowhere")), {})
 
 
 class TestLiftSpacing(unittest.TestCase):
