@@ -733,3 +733,26 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
   #dash-root .ck .hp-p > .hp-row { box-shadow: none !important; background: linear-gradient(var(--pst), var(--pst)) 0 0 / 3px 100% no-repeat; }
   #dash-root .ck .hl-list > li.is-flag { box-shadow: none !important; background: linear-gradient(var(--ck-watch), var(--ck-watch)) 0 0 / 3px 100% no-repeat; }
 }
+/* 90 day challenge card (micro.js, alpha micro_challenge, 6.243.0): one row a move, a tick that turns green on the tap */
+.ck .td-mc-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ck-s2, 8px); }
+.ck .td-mc-n { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ck-fg-2); font-variant-numeric: tabular-nums; }
+.ck .td-mc-body { display: grid; gap: 8px; margin-top: 8px; }
+.ck .td-mc-lead, .ck .td-mc-off { margin: 0; font-size: 14px; color: var(--ck-fg-2); }
+.ck .td-mc-list { display: grid; gap: 6px; }
+.ck .td-mc-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--ck-line); border-radius: 12px; background: var(--ck-surface); color: var(--ck-fg); text-align: left; font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.ck .td-mc-row:focus-visible { outline: 2px solid var(--ck-focus); outline-offset: 2px; }
+.ck .td-mc-box { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ck-fg-3); font-size: 15px; color: #fff; }
+.ck .td-mc-t { display: grid; gap: 2px; min-width: 0; }
+.ck .td-mc-w { font-size: 16px; } .ck .td-mc-w b { font-variant-numeric: tabular-nums; }
+.ck .td-mc-how { font-size: 12px; }
+.ck .td-mc-row.is-done { border-color: var(--ck-good); background: color-mix(in srgb, var(--ck-good) 14%, var(--ck-surface)); }
+.ck .td-mc-row.is-done .td-mc-box { background: var(--ck-good); border-color: var(--ck-good); }
+.ck .td-mc-test { display: grid; grid-template-columns: 1fr 88px; gap: 4px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--ck-line); border-radius: 12px; }
+.ck .td-mc-test.is-done { border-color: var(--ck-good); }
+.ck .td-mc-tl { display: grid; gap: 2px; }
+.ck .td-mc-in { min-height: 44px; font-size: 16px; text-align: center; }
+.ck .td-mc-next { grid-column: 1 / -1; margin: 0; color: var(--ck-good); }
+.ck .td-mc-save { justify-self: start; min-height: 44px; }
+.ck .td-mc-st { margin: 0; font-size: 13px; color: var(--ck-fg-2); }
+.ck .td-mc-st.is-done { color: var(--ck-good); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .ck .td-mc-row { transition: none; } }

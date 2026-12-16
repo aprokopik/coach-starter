@@ -413,6 +413,11 @@ if alpha.on("finish_line"):
     rows.extend(finish_line.rows(datetime.now(TZ).date(), rows, "."))
 if alpha.on("fitness_load"):
     rows.extend(fitness_load.rows(datetime.now(TZ).date(), "."))
+# 90 day no sweat challenge (6.243.0; the athlete, Dec 15, 2026: "give me a card on today to input. It should drive me to what to
+# do"): today's and tomorrow's card and the progress row, from profile.json micro_challenge and coach/micro_log.csv
+import micro  # noqa: E402
+if alpha.on("micro_challenge"):
+    rows.extend(micro.rows(datetime.now(TZ).date(), read_json("coach/week.json", {"rows": []}).get("rows", []), "."))
 
 # Units (A coach for any person, Nov 16, 2026): numbers and words in the person's own units, at this one edge.
 import units  # noqa: E402

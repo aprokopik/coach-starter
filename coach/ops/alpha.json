@@ -342,6 +342,10 @@
   {
    "id": "real_max",
    "status": "beta"
+  },
+  {
+   "id": "micro_challenge",
+   "status": "alpha"
   }
  ]
 }

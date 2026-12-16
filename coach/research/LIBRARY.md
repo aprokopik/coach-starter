@@ -359,6 +359,11 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: exercises picked at random each session by an app gave the same strength and muscle thickness as a fixed plan, and raised intrinsic motivation.
 - Certainty low (small trial) · Fit medium · New
 
+### TR-67 Kikuchi and Nakazato 2017: low load bench press vs push-ups
+- Kikuchi N, Nakazato K. J Exerc Sci Fit 2017;15(1):37-42 (https://pubmed.ncbi.nlm.nih.gov/29541130/) · randomized trial, young men, 8 weeks, 3 sessions a week · read from the abstract
+- Finding: push-ups and a low load bench press (about 40% 1RM) gave similar gains in chest and triceps thickness and in bench press strength.
+- Certainty low (small trial, untrained) · Fit moderate · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

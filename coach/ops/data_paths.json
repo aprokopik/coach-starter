@@ -105,6 +105,7 @@
     "coach/BACKLOG.md",
     "coach/races.json (race plan or status)",
     "coach/week_reviews.csv (week_review.py ingest, done, told)",
+    "coach/micro_log.csv (micro.py ingest, alpha micro_challenge)",
     "coach/session_notes.csv (Send 8a, alpha done_card)"
    ],
    "cadence": "daily",

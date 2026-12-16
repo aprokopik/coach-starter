@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.242.0",
+ "version": "6.243.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -105,6 +105,7 @@
   "coach/dashboard/index.html",
   "coach/dashboard/lifts.js",
   "coach/dashboard/metrics.js",
+  "coach/dashboard/micro.js",
   "coach/dashboard/openlog.js",
   "coach/dashboard/pillars.js",
   "coach/dashboard/plan.js",
@@ -216,6 +217,7 @@
   "coach/tools/loop.py",
   "coach/tools/markers.py",
   "coach/tools/meal_guide.py",
+  "coach/tools/micro.py",
   "coach/tools/morning_facts.py",
   "coach/tools/outcomes.py",
   "coach/tools/pack_dashboard.py",
