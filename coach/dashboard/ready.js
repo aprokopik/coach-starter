@@ -290,6 +290,7 @@
   // the map's survey cards read this morning's answers; they arrive from the store after the page drew (the athlete, Nov 22, 2026:
   // "Survey was completed" beside four Not answered cards), so a new answer redraws the map before the score reads it
   let mapFeel = window.CX.feelToday; // what app.js renderToday drew the map with (feelToday is unset until ask.js reads the store)
+  window.CX.feelZ = (f) => { const r = kind('feel_rule')[0]; return r && f ? feelCtx(r).z(f) : null; }; // readypage.js: the survey's word, the feel meter's z
   window.CX.renderEarly = () => { const f = window.CX.feelToday; if (f !== mapFeel && alpha('readiness_score')) window.CX.app.renderNight(); mapFeel = f; surveyRead(); oneReady(); basedOn(); }; // ask.js and forms.js, after a morning save
   if (kind('today').length) renderToday(); // a first draw that ran before this file loaded
 })();

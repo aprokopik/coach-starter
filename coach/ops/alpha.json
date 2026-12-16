@@ -346,6 +346,10 @@
   {
    "id": "micro_challenge",
    "status": "alpha"
+  },
+  {
+   "id": "ready_page",
+   "status": "alpha"
   }
  ]
 }

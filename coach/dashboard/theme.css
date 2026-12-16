@@ -780,6 +780,48 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .ck #t-mc.is-fold .td-mc-body { display: none; }
 /* just under the Ready card (the athlete, Dec 15, 2026): the hero is order -2, so the card shares it and follows it in the page */
 #dash-root .ck #t-mc { order: -2; }
+
+/* Readiness page (alpha ready_page, 6.245.0; the athlete, Dec 15, 2026, picked C "but make the word bigger"): on Today the card is
+   the level word, its meaning, the confidence and Survey and Watch ticks and a chevron; the score, the inputs and the plain
+   Why open one tap in (readypage.js). Open: Today shows only the date strip and this card, with the one back button. */
+html[data-rp] #dash-root .ck #t-hero .ck-ready{font-size:52px;line-height:1}
+/* the bigger word needs the full width at 360 px, so the ticks sit on their own line under the meaning */
+html[data-rp] #dash-root .ck #t-hero.td-one .ck-call-main{grid-template-columns:minmax(0,1fr) 28px;row-gap:2px}
+html[data-rp] #dash-root .ck #t-hero.td-one .ck-call-main > .td-chips{grid-column:1;grid-row:3;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-items:start}
+html[data-rp] #dash-root .ck #t-hero.td-one .ck-call-main > .td-chips[hidden]{display:none}
+html[data-rp] #dash-root .ck #t-hero.td-one .ck-call-main > .rp-go{grid-column:2;grid-row:1 / span 3;align-self:center}
+html[data-rp] #dash-root .ck #t-hero .rp-go{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--ck-fg-2);cursor:pointer;padding:0}
+html[data-rp] #dash-root .ck #t-hero .rp-go .ck-chev{width:20px;height:20px;transform:rotate(-90deg)}
+html[data-rp] #dash-root .ck #t-hero .rp-go[hidden]{display:none}
+html[data-rp]:not([data-rp-open]) #dash-root .ck #t-hero{cursor:pointer}
+html[data-rp]:not([data-rp-open]) #dash-root .ck #t-hero :is(#t-rs,#t-nm-btn,#t-hn,#t-why-btn,#t-why,#t-rp-why){display:none}
+html[data-rp]:not([data-rp-open]) #dash-root .ck #t-hero .td-ready-m{margin-bottom:0}
+html[data-rp][data-rp-open] #dash-root .ck #today > :not(#t-deck):not(#t-day):not(.rp-back){display:none}
+html[data-rp][data-rp-open] #dash-root .ck #t-deck > :not(#t-hero){display:none}
+html[data-rp][data-rp-open] #dash-root .ck #t-hero :is(#t-why-btn,#t-why){display:none}
+html[data-rp][data-rp-open] #dash-root .ck #t-hero .td-rs > .td-rs-sum{pointer-events:none}
+html[data-rp][data-rp-open] #dash-root .ck #t-hero .td-rs > .td-rs-sum::after{display:none}
+#dash-root .ck .rp-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+#dash-root .ck .rp-back[hidden]{display:none}
+#dash-root .ck .rp-back .ck-chev{width:18px;height:18px;transform:rotate(90deg)}
+#dash-root .ck .rp-why{margin:4px 0 8px}
+#dash-root .ck .rp-h{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ck-fg-2);margin:10px 0 6px;font-weight:700}
+#dash-root .ck .rp-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:15px;line-height:1.35}
+#dash-root .ck .rp-dl dt{color:var(--ck-fg-2);font-weight:650}
+#dash-root .ck .rp-dl dd{margin:0}
+/* the folded card's bottom edge is the score bar, like the Fitness tiles' level bar in their framing (c4-levelbar; the athlete, Dec 15,
+   2026): the level segments full width left to right, the live one bright, today's point on it */
+html[data-rp]:not([data-rp-open]) #dash-root .ck #t-hero.rp-has-edge{position:relative;overflow:hidden;padding-bottom:22px}
+html[data-rp][data-rp-open] #dash-root .ck #t-hero .rp-edge{display:none}
+#dash-root .ck #t-hero .rp-edge{position:absolute;left:0;right:0;bottom:0;height:10px}
+#dash-root .ck #t-hero .rp-edge > .td-nm-bar{position:absolute;inset:0;min-width:0;height:10px;border-radius:0;background:none;box-shadow:none}
+#dash-root .ck #t-hero .rp-edge .td-nm-seg{top:0;height:100%;border:0;border-radius:0;--c:var(--o-silver);background:color-mix(in srgb,var(--c) 35%,transparent);box-shadow:none}
+#dash-root .ck #t-hero .rp-edge .td-rs-sact{--c:var(--ck-act)} #dash-root .ck #t-hero .rp-edge .td-rs-swatch{--c:var(--ck-watch)} #dash-root .ck #t-hero .rp-edge .td-rs-sgood{--c:var(--ck-good)}
+#dash-root .ck #t-hero .rp-edge .td-nm-seg.on{background:var(--c);box-shadow:0 0 calc(var(--o-glow-k, .5) * 10px) color-mix(in srgb,var(--c) 70%,transparent)}
+#dash-root .ck #t-hero .rp-edge .td-nm-seg + .td-nm-seg{border-left:2px solid var(--ck-surface)}
+#dash-root .ck #t-hero .rp-edge :is(.td-nm-mid,.td-nm-sd){display:none}
+#dash-root .ck #t-hero .rp-edge .td-nm-pt{top:0;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ck-fg);box-shadow:0 0 0 2px var(--ck-surface)}
+
 /* one row at 375 px (onerow.js, Dec 16, 2026): the title never wraps, the status gives way first */
 .ck #t-mc .td-mc-ttl { white-space: nowrap; flex: none; }
 .ck #t-mc .td-mc-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
