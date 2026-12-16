@@ -282,19 +282,25 @@
     const lv = el('span', 'td-sk-lv'); const steps = parts.querySelector ? parts.querySelector('.ft-steps, .ft-meter') : null; if (steps) steps.remove();
     lv.append(parts); r1.append(ic, nm, lv); item.append(r1); // top right of the row (the athlete, Nov 23, 2026); a long name wraps under it
     if (steps) { steps.classList.add('td-sk-steps'); item.append(steps);
-      // the part gained (filled green) or lost (outlined) since the start of the 7 days, drawn on the same steps when both readings
-      // sit in the same level; a level change says so in the tag instead
-      const lp = levelFor(m, prev.value), ln = levelFor(m, last.value);
-      if (lp && ln && lp.label === ln.label && lp.of === ln.of && lp.pct !== null && ln.pct !== null) {
-        item.classList.add('has-delta'); const at = (lv) => (lv.step - 1 + lv.pct) / lv.of; const x0 = at(lp), x1 = at(ln); const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      // the part gained (filled green) or lost (outlined) since the start of the 7 days, drawn on the same steps. Across a level
+      // change (the athlete, Dec 15, 2026: the colours "don't hold if a level has passed") the bar shows only the new level, so the change
+      // drawn is its share of it: a level up fills from the level's start to now, a level down outlines from now to the level's top
+      const lp = levelFor(m, prev.value), ln = levelFor(m, last.value), cross = lp && ln && lp.label !== ln.label;
+      if (ln && ln.pct !== null && (cross || (lp && lp.of === ln.of && lp.pct !== null))) {
+        // a level change always shows: just over the edge is still a sliver
+        const at = (lv) => (lv.step - 1 + lv.pct) / lv.of; const x1 = at(ln), x0 = cross ? +!improved : at(lp); let lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+        if (cross && hi - lo < 0.04) { if (improved) hi = 0.04; else lo = 0.96; }
+        if (hi > lo) item.classList.add('has-delta');
         [...steps.children].forEach((sg, i) => { const a = Math.max(lo, i / ln.of), b2 = Math.min(hi, (i + 1) / ln.of); if (b2 <= a) return;
-          const d = el('b', x1 >= x0 ? 'td-sk-gain' : 'td-sk-loss'); d.style.left = `${(a * ln.of - i) * 100}%`; d.style.width = `${(b2 - a) * ln.of * 100}%`; d.setAttribute('aria-hidden', 'true'); sg.append(d); });
+          const d = el('b', (cross ? improved : x1 >= x0) ? 'td-sk-gain' : 'td-sk-loss'); d.style.left = `${(a * ln.of - i) * 100}%`; d.style.width = `${(b2 - a) * ln.of * 100}%`; d.setAttribute('aria-hidden', 'true'); sg.append(d); });
       } }
-    { const spk = SKILL_ICON(m.key); if (['bike', 'run', 'swim'].includes(spk)) item.dataset.sport = sportTok(spk); } // the step bar in the sport colour, as on the tile
+    // the step bar in the sport colour, as on the tile
+    { const spk = SKILL_ICON(m.key); if (['bike', 'run', 'swim'].includes(spk)) item.dataset.sport = sportTok(spk); }
     const r3 = el('div', 'td-sk-r3'); const what = el('span');
     if (dLv > 0) what.append(skillTag('up', dLv === 1 ? 'Level up' : `+${dLv} levels`));
     else if (dLv < 0) what.append(skillTag('dn', (dLv === -1 ? '−1 level' : `−${-dLv} levels`)));
-    else what.append(skillTag(dp > 0 ? 'up' : 'dn', `${dp > 0 ? '+' : '−'}${Math.abs(dp)}% of a level`)); // plain reading (6.47.0): "to next" read as what is left
+    // plain reading (6.47.0): "to next" read as what is left
+    else what.append(skillTag(dp > 0 ? 'up' : 'dn', `${dp > 0 ? '+' : '−'}${Math.abs(dp)}% of a level`));
     const word = m.key === 'swim' || RT(m.key) || m.key === 'run' || m.key === 'trailgap' ? (improved ? 'faster' : 'slower') : m.key === 'sleepreg' ? (improved ? 'steadier' : 'less steady') : (last.value > prev.value ? 'up' : 'down'); // the word follows the value, the colour follows better or worse
     const dtx = df(Math.abs(last.value - prev.value)); const ch = el('span', improved ? 'td-up' : 'td-down', /^0(\D|$)/.test(dtx) ? `slightly ${word}` : `${dtx} ${word}`); what.append(ch);
     const nx = el('span', 'td-sk-next'); nx.append(b.next ? `${df(Math.max(b.toNext, 0))} to ${lvTxt(b.n + 1)}` : 'Top level');
@@ -303,7 +309,8 @@
     const h = alpha('skills_tap') && skillHome(m); if (h && window.CX.openTile) { item.classList.add('is-tap'); item.tabIndex = 0; item.setAttribute('role', 'button'); item.setAttribute('aria-label', `${m.label}: open its chart on Fitness`); lv.append(icon('chevron', 'ck-chev'));
       const go = () => { state.fitSport[h.k] = h.s || h.k; window.CX.openTile(h.k); show('trends', true); const t = $('f-' + h.k); if (t && document.activeElement !== t) t.scrollIntoView({ block: 'start' }); };
       item.addEventListener('click', go); item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
-    item.dataset.mag = String((improved ? 1000 : 0) + (dLv ? 100 * Math.abs(dLv) : Math.abs(dp || 0))); // gains first, the biggest move first within each
+    // gains first, the biggest move first within each
+    item.dataset.mag = String((improved ? 1000 : 0) + (dLv ? 100 * Math.abs(dLv) : Math.abs(dp || 0)));
     return item;
   }
   // the skills to read: every laddered marker plus the page-calculated run pace at 150 and bike power at 130

@@ -148,7 +148,7 @@ def new_live_failures(base="origin/main"):
 
 
 HARNESS = os.path.join(ROOT, "coach", "dashboard", "harness")
-PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "rttap.js"), ("plain", "swflash.js"), ("plain", "doneempty.js"), ("plain", "retrycard.js"), ("plain", "resttimer.js"), ("plain", "ratetap.js"), ("plain", "qcpartial.js"), ("plain", "pickshow.js"), ("plain", "pacefit.js"), ("plain", "onepanel.js"), ("plain", "goalbox.js"), ("plain", "crashguard.js"))
+PAGE_CHECKS = (("lvx", "savesweep.js"), ("lvx", "lvdismiss.js"), ("lvx", "lvseen.js"), ("plain", "livedata.js"), ("plain", "onerow.js"), ("plain", "sizeinfo.js"), ("plain", "racetap.js"), ("plain", "xkind.js"), ("plain", "togtap.js"), ("plain", "switchhold.js"), ("plain", "readyword.js"), ("plain", "bandsteps.js"), ("plain", "panelstd.js"), ("plain", "tabs3.js"), ("plain", "rttap.js"), ("plain", "swflash.js"), ("plain", "doneempty.js"), ("plain", "retrycard.js"), ("plain", "resttimer.js"), ("plain", "ratetap.js"), ("plain", "qcpartial.js"), ("plain", "pickshow.js"), ("plain", "pacefit.js"), ("plain", "onepanel.js"), ("plain", "goalbox.js"), ("plain", "crashguard.js"), ("lvdown", "skdelta.js"))
 
 
 def page_files(rows):
@@ -170,7 +170,7 @@ def run_page_checks():
         return None, "the harness packages (d3) could not be installed"
     tmp = tempfile.mkdtemp(prefix="pagecheck-")
     pages = {}
-    for kind, extra in (("lvx", ["--lvx"]), ("plain", [])):
+    for kind, extra in (("lvx", ["--lvx"]), ("plain", []), ("lvdown", ["--variant", "lvdown"])):
         out = os.path.join(tmp, kind + ".html")
         r = sh(sys.executable, "build.py", "--host", "live", "--packed", *extra, "--out", out)
         if r.returncode != 0:

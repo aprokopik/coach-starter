@@ -26,6 +26,7 @@ Variants change a copy of the data only, never the checkout:
   missed      the morning check-in never landed (today row dated yesterday): Out of date before 9:41 AM, Missed after
   keydone     one key session done this week
   lifttap     yesterday a planned lift with nothing logged (the Today Quick check card asks Lifted yesterday?)
+  lvdown      resting HR began the 7 days one level better (Skills shows a level down)
   also: nopillars, vo2fit, noseason, rotation, nolifts
 
 The page sits inside <div class="cds-root"> as on the live host. ?datamode=dark|light|system in the URL sets its
@@ -202,6 +203,11 @@ def main():
                 import datetime
                 y = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
                 j["rows"].append({"kind": "mpt", "key": "t20k", "date": y, "value": 46.5, "extra": "harness only: lvinstage variant", "harness_only": "lvinstage variant"})
+            if ds_id == "coach" and variant == "lvdown":  # Skills bars across a level change (Dec 16, 2026): resting HR began the 7 days at 49.6 (Athlete range) and now reads Low, a level down. Harness only, never real data.
+                import datetime
+                cut = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+                for r in j["rows"]:
+                    if r.get("kind") == "mpt" and r.get("key") == "rhr" and str(r.get("date")) <= cut: r["value"] = 49.6; r["harness_only"] = "lvdown variant"
             if ds_id == "coach" and variant == "lifttap":  # Today Quick check: yesterday a planned 30 min lift, nothing logged. Harness only.
                 import datetime
                 y = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()

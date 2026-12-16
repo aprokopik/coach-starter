@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.244.1",
+ "version": "6.244.2",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -92,6 +92,7 @@
   "coach/dashboard/harness/shoot-dark.js",
   "coach/dashboard/harness/shoot.js",
   "coach/dashboard/harness/sizeinfo.js",
+  "coach/dashboard/harness/skdelta.js",
   "coach/dashboard/harness/spanhold.js",
   "coach/dashboard/harness/speed-budget.json",
   "coach/dashboard/harness/speed.js",

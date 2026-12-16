@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.244.2 (2026-12-16)
+- Dashboard, Feature: none (a fix to the Skills rows on Today). The green gain and outlined amber loss on a Skills step bar now show when a reading crossed into another level in the 7 days (the kit maker, Dec 15, 2026, screenshot: "It seems that doesn't hold if a level has passed"). Observed: 10K time, Aerobic engine and Sleep regularity read Level up and resting HR read −1 level with a plain bar. Root cause: app.js progressItem drew the change only when both readings sat in the same level, by design since Nov 15; the tag carried a level change alone. Fix: across a level the bar draws the change inside the new level, a level up filled green from the level's start to now, a level down outlined from now to the level's top, never thinner than 4% so a reading just over the edge still shows. Guard: harness `skdelta.js` on a new `lvdown` build variant (resting HR began the 7 days a level better) fails any moved row with no change on its bar; safe_push runs it with the page checks. Three trailing comments in progressItem moved to their own lines to keep app.js under the plain pack cap.
+
 ## 6.244.1 (2026-12-16)
 - Dashboard, Feature: micro_challenge (Alpha, epic lifts_tab). The Daily Dose 90 card sits just under the Ready card on Today, above the morning check-in (the kit maker, Dec 15, 2026: "Put this just undr the ready card"). micro.js places it after #t-hero and theme.css gives it the hero's order.
 

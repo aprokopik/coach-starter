@@ -18,7 +18,7 @@ Playwright comes from the machine (a cloud session has it with its Chromium); in
 
 Reads the checkout two levels up (`--repo` to read another), assembles the page with `coach/tools/pack_dashboard.py --assemble`, and inlines the datasets (`data/summary.csv`, `data/activities.csv`, `coach/dashboard/coach.json`), the host colours, d3 and `dash.js`. Default output: `index.html` here. `--packed` builds from the smaller packed text the phone gets. `--host live` adds the live host colours. Every build seeds a finished monthly check-in; `--no-done` leaves the store empty. The level up screen (6.48.0) covers Today, so builds turn it off (`<html data-lvx="off">`) and the checks read the page under it; `--lvx` shows it. Add `?datamode=dark` (or `light`) to the file URL to force the host's toggle.
 
-Variants change a copy of the data, never the checkout: `pain`, `allstatus`, `error`, `empty`, `nocheckins`, `liftphase`, `fresh`, `planmissing`, `keydone` (also `nopillars`, `vo2fit`, `noseason`, `rotation`, `nolifts`). What each does is in `build.py`'s header.
+Variants change a copy of the data, never the checkout: `pain`, `allstatus`, `error`, `empty`, `nocheckins`, `liftphase`, `fresh`, `planmissing`, `keydone`, `lvdown` (also `nopillars`, `vo2fit`, `noseason`, `rotation`, `nolifts`). What each does is in `build.py`'s header.
 
 ## Render
 
@@ -50,6 +50,7 @@ Tab ids: `today`, `checkins`, `week`, `lifts`, `trends` (Fitness), `goals` (Heal
 - Range taps hold: `node spanhold.js <index.html>`: with the 5K tile open on Fitness, and on Health, taps 1M, 3M, 1Y and All and checks the open tile (or the block under the range row) stays put, once with the window scrolling and once in an app style box thrown to its top after the tap (the athlete, Nov 19, 2026); exit 1 when anything moves.
 - Morning card Done: `node qcdone.js <index.html>`: taps Done on the finished Morning check-in card with browser storage throwing, then opens again from that store; exit 1 when the card shows again.
 - Part answered check-in: `node qcpartial.js <index.html>`: on the three tab page with only the morning check-in due, the first answer must keep Check-ins open, the card on Energy and the morning check-in in the due count; a reopen with only Sleep saved asks from Energy; all five answered empties the count and shuts the group (the athlete, Dec 7, 2026); exit 1 on a failure.
+- Skills bars across a level: `node skdelta.js <page.html> [--shots <prefix>]` (build with `--variant lvdown`): every Skills row on Today draws its 7 day change on the step bar, green for a gain and the outlined amber for a loss, a level up or down included; exit 1 when a row has none or the page has no level down row (6.244.2).
 - `node contrast.js <page.html>`: a spot probe of a few Today and Week texts on the live host colours (build with `--host live`).
 
 ## Speed
