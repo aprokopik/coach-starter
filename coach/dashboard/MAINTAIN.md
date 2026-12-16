@@ -41,7 +41,7 @@ How to change the dashboard safely. What each tab shows is in `coach/DASHBOARD.m
 | `pillars.js` | Health tab |
 | `checkins.js` | Check-in tab and the Today check-ins due line |
 | `block.js` | This block card (Fitness) and the Season status panels |
-| `openlog.js` | Open timing: when the page files ran, each dataset arrived and readiness showed, saved to the store as `open_log/<day>` (DASHBOARD.md) |
+| `openlog.js` | Open timing: when the page files ran, each dataset arrived and readiness showed, saved to the store as `open_log/<day>` (DASHBOARD.md). Since 6.247.1 also the one draw door: every onData handler runs in one batch per data arrival (first draw waits for all three datasets or 1.5 s; later draws 300 ms apart), and `open_log/<day>-last` marks each open so a crash shows as prev_died next time |
 | `change.js` | Today changed? on the plan card: reason, Plan B (Min), the store document `day_change` and the replan line |
 | `review.js` | Next week card on Today on the plan check day (alpha `week_review`): next week's path, Looks good / Change a day / Busy week, the store document `week_review` and the update line |
 | `micro.js` | The 90 day challenge card on Today (alpha `micro_challenge`, 6.243.0): made under This week, check and test days from the coach rows `micro_day` and `micro_meta`, the store document `micro_log`; `CX.renderMicro`, run by wrapping review.js `CX.renderReview`, which app.js calls on each Today draw (app.js is at its cap). Styles at the end of theme.css |

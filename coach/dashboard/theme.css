@@ -732,6 +732,13 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
   #dash-root .cx-chat { box-shadow: none !important; }
   #dash-root .ck .hp-p > .hp-row { box-shadow: none !important; background: linear-gradient(var(--pst), var(--pst)) 0 0 / 3px 100% no-repeat; }
   #dash-root .ck .hl-list > li.is-flag { box-shadow: none !important; background: linear-gradient(var(--ck-watch), var(--ck-watch)) 0 0 / 3px 100% no-repeat; }
+  /* 6.246.1 (the athlete, Dec 16, 2026: crash on open, Today, picked "Lighter open on phone"): the last glows and blurs go too. The tab bar
+     is a solid panel (no backdrop blur, which keeps a live blurred copy of the page under it), dark mode's glows are off
+     (--o-glow-k 0, as light mode has always had), and nothing animates forever (sun twinkle, coin glow and sheen, loading shimmer). */
+  #dash-root, #dash-root * { --o-glow-k: 0 !important; }
+  #dash-root .cx-tabs { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--o-panel) !important; }
+  #dash-root .ck .sn-tlrow[data-pri=A] .ricon { filter: none !important; }
+  #dash-root .ck .rt-sun.is-top, #dash-root .ck .hb-coin.is-new::after, #dash-root .ck .hb-d-h .hb-c-coin::after, #dash-root .ck .ck-skel { animation: none !important; }
 }
 /* 90 day challenge card (micro.js, alpha micro_challenge, 6.243.0): one row a move, a tick that turns green on the tap */
 .ck .td-mc-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ck-s2, 8px); }

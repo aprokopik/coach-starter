@@ -60,13 +60,43 @@
   };
   const parts = () => { const all = Object.entries(rec.parts).map(([k, v]) => [k, Math.round(v[0]), Math.round(v[1]), v[2]]); all.sort((a, b) => b[2] - a[2]);
     rec.parts = Object.fromEntries(all.slice(0, 15).map(([k, t, o, n]) => [k, [t, o, n]])); };
+  // open mark (6.246.1): a crash before the 10 s save left no trace (Dec 16 opens). Each open writes `open_log/<day>-last`
+  // {at, stage} as it starts ("start"), when Today first draws ("drawn") and again when its record saves ("saved"); the next open reads it first, and a
+  // mark from another open that never reached "saved" goes in this record as prev_died {at, stage, ms}.
+  const CXol = (window.CXol = window.CXol || {});
+  const dbOf = async () => (window.claude && typeof window.claude.use === 'function' ? window.claude.use('db') : null);
+  const lastRef = (db) => db.doc('open_log/' + new Date().toISOString().slice(0, 10) + '-last');
+  const mark = async (stage) => { try { const db = await dbOf(); if (db) await lastRef(db).set({ at: rec.at, stage, ms: ms() }); } catch (e) { /* trace only */ } };
+  (async () => { try { const db = await dbOf(); if (!db) return; const d = await lastRef(db).get(); const v = d && d.exists ? d.data() : null;
+    if (v && v.at !== rec.at && v.stage !== 'saved') rec.prev_died = { at: v.at, stage: v.stage, ms: v.ms }; } catch (e) { /* trace only */ } mark('start'); })();
   // the datasets and each draw
   try {
     const data = dash.data.bind(dash), onData = dash.onData.bind(dash);
     // ids (6.216.2): calls and ms per dataset, so the phone names the dataset its reads spend on
     dash.data = (id) => { const s = performance.now(); const r = data(id); const d = performance.now() - s; rec.dash.calls++; rec.dash.ms += d;
       const q = rec.dash.ids[id] || (rec.dash.ids[id] = [0, 0]); q[0]++; q[1] += d; return r; };
-    dash.onData = (fn) => onData(() => { const s = ms(); try { fn(); } finally { const d = ms() - s; if (rec.draws.length < 60 && d >= 5) rec.draws.push([s, d]); } });
+    // One draw as the data lands (6.246.1; the athlete, Dec 16, 2026: the page died on his iPhone right as the last dataset arrived
+    // and Today drew a second time; he picked "Lighter open on phone"). Every page file's onData handler goes through here, so
+    // the handlers run together, in the order they were registered, once per batch: the first batch waits until all three
+    // datasets are in or HOLD ms after the first arrival, whichever comes first, and a later one waits GAP ms after the last
+    // draw ended, so two full draws never overlap in memory and arrivals in the same moment make one draw.
+    const HOLD = 1500, GAP = 300, hs = [], due = new Set(), ids = ['coach', 'recovery', 'activities'];
+    let first = null, endAt = 0, timer = null, drawn = false;
+    const settled = () => ids.every((id) => { const d = data(id); return d && /^(ok|error)$/.test(d.status); });
+    const flush = () => {
+      timer = null; const run = hs.filter((h) => due.has(h)); due.clear();
+      for (const h of run) { const s = ms(); try { h(); } catch (e) { setTimeout(() => { throw e; }); } finally { const d = ms() - s; if (rec.draws.length < 60 && d >= 5) rec.draws.push([s, d]); } }
+      endAt = performance.now();
+      if (!drawn && run.length) { drawn = true; mark('drawn'); }
+    };
+    const plan = () => {
+      if (timer) clearTimeout(timer);
+      const n = performance.now(); if (first === null) first = n;
+      const wait = !drawn ? (settled() ? 0 : Math.max(0, first + HOLD - n)) : Math.max(0, endAt + GAP - n);
+      timer = setTimeout(flush, wait);
+    };
+    dash.onData = (fn) => { hs.push(fn); return onData(() => { due.add(fn); plan(); }); };
+    CXol.flushNow = () => { if (due.size) { if (timer) clearTimeout(timer); flush(); } };
     onData(() => {
       // 6.216.2: the live runtime can run this at once, before any other page file has run (Dec 6 records: parts empty),
       // so the wrap waits for the first draw that has the page's helpers (window.CX.app, app.js)
@@ -92,7 +122,7 @@
       const day = rec.at.slice(0, 10), ref = db.doc('open_log/' + day);
       let opens = []; try { // 6.77.4: the runtime hands back read-only data, so the list is copied before the push (Safari: "Attempted to assign to readonly property")
        const d = await ref.get(); const v = d && d.exists ? d.data() : null; opens = v && Array.isArray(v.opens) ? [...v.opens] : v && typeof v.opens === 'string' ? JSON.parse(v.opens) : []; } catch (e) { opens = []; }
-      opens.push(rec); await ref.set({ opens: JSON.stringify(opens.slice(-12)), saved_at: new Date().toISOString() }); // 6.77.3: as JSON text, plain fields only (no v2 or v3 record ever arrived, cause unknown)
+      opens.push(rec); await ref.set({ opens: JSON.stringify(opens.slice(-12)), saved_at: new Date().toISOString() }); mark('saved'); // 6.77.3: as JSON text, plain fields only (no v2 or v3 record ever arrived, cause unknown)
     } catch (e) { // 6.77.3: say why a record did not save, in one flat doc, so the next miss names its cause
       try { const db = await window.claude.use('db'); await db.doc('open_log/' + rec.at.slice(0, 10) + '-error').set({ at: rec.at, error: String(e && (e.message || e.code) || e).slice(0, 300), saved_at: new Date().toISOString() }); } catch (e2) { /* nothing more to try */ }
     }
