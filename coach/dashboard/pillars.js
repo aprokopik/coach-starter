@@ -412,4 +412,11 @@
     try { renderLabs(); } catch (e) { cardState($('hl-lab'), 'error', 'Lab results could not be drawn. Nothing saved is lost.'); }
   }
   window.CX.renderPillars = render;
+  // a Health skill's home (the athlete, Dec 16, 2026: "The health ones dont seem to jump to the graph like the fitness ones do"): the
+  // pillar metric drawn from that marker's series (its chart field ends ':<key>', mpt:sleepreg, recovery:rhr), else the same id
+  window.CX.healthHome = (key) => { const r = rows(); const m = r && (r.find((x) => x.kind === 'pmetric' && String(x.chart || '').split(':')[1] === key) || r.find((x) => x.kind === 'pmetric' && x.id === key)); return m ? m.id : null; };
+  // open that metric's pillar and detail (its chart), then bring it to the top with focus once the Health tab has drawn it
+  window.CX.openHealth = (id) => { const m = (rows() || []).find((x) => x.kind === 'pmetric' && x.id === id); if (!m) return;
+    open.pillars.clear(); open.pillars.add(m.pillar); open.metric = id; keep();
+    requestAnimationFrame(() => { const t = $('hp-m-' + id); if (t) { t.scrollIntoView({ block: 'start' }); refocus(t.id); } }); };
 })();

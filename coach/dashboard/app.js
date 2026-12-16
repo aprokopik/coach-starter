@@ -259,6 +259,8 @@
   const SKILL_ICON = (k) => (/^swim/.test(k) ? 'swim' : /^(bike|ftp|wkg|p1|p5|p20|p60|t20k|t40k|t90k|t100k|vo2bike)$/.test(k) ? 'bike' : /^(run|5k|mile|10k|half|marathon|aerobic|durability)$/.test(k) || /^(trail|climb)/.test(k) ? 'run' : k === 'sleepreg' ? 'sleep' : k === 'rhr' || k === 'vo2' || k === 'le8' ? 'hr' : k === 'strength' || k === 'lifts' ? 'strength' : k === 'sauna' ? 'sauna' : k === 'consistency' ? 'streak' : 'badge');
   // a skill's home on Fitness (the athlete, Nov 20, 2026: tap a Skills row to open its tile and chart): its own tile, or the tile whose switch holds it
   function skillHome(m) {
+    // a Health skill opens its pillar metric on Health (pillars.js healthHome)
+    if (m.section === 'health') { const id = window.CX.healthHome && window.CX.healthHome(m.key); return id ? { hp: id } : null; }
     const tile = (k) => k === 'run' || k === 'bike' || kind('fit_kpi').some((x) => x.key === k);
     if (tile(m.key)) return { k: m.key };
     // a tile you switched off is not a skill (the athlete, Nov 20: "I turned those off because i didnt want to see them")
@@ -272,7 +274,8 @@
     if (dLv === 0 && dp === 0) return null;
     const item = el('div', 'td-sk'); mark(item, 'coach', null, m.key && kind('mpt').some((q) => q.key === m.key) ? 'kind=mpt&key=' + m.key : null, 'progress');
     const r1 = el('div', 'td-sk-r1'); const ic = el('span', 'td-sk-ic'); ic.append(icon(SKILL_ICON(m.key)));
-    const nm = el('span', 'td-sk-nm'); nm.append(el('b', null, m.label), el('span', 'ck-sub', `${stageOf(m) ? stageOf(m).label + ' · ' : ''}${vf(last.value)}`)); // the level name is in the chip top right
+    // the level name is in the chip top right
+    const nm = el('span', 'td-sk-nm'); nm.append(el('b', null, m.label), el('span', 'ck-sub', `${stageOf(m) ? stageOf(m).label + ' · ' : ''}${vf(last.value)}`));
     // Game look pass (the athlete, Nov 14, 2026, pick 2 "blend of current and option 1"): the row keeps the icon, name and value line, and
     // the right side and the bar are the Fitness tile's own parts: the stage discs beside the level name chip, and the step bar
     // inside the level (levelBadge, stageChip, withStage), so one skill reads the same on Today and on Fitness
@@ -280,7 +283,8 @@
     const lvTxt = (n) => { const t = ladderOf(m)[n - 1]; return t && /^(Top|Bottom) /.test(t.label) ? t.label : 'the next level'; };
     const parts = withStage(levelBadge(levelFor(m, last.value), m.key), stageChip(m));
     const lv = el('span', 'td-sk-lv'); const steps = parts.querySelector ? parts.querySelector('.ft-steps, .ft-meter') : null; if (steps) steps.remove();
-    lv.append(parts); r1.append(ic, nm, lv); item.append(r1); // top right of the row (the athlete, Nov 23, 2026); a long name wraps under it
+    // top right of the row (the athlete, Nov 23, 2026); a long name wraps under it
+    lv.append(parts); r1.append(ic, nm, lv); item.append(r1);
     if (steps) { steps.classList.add('td-sk-steps'); item.append(steps);
       // the part gained (filled green) or lost (outlined) since the start of the 7 days, drawn on the same steps. Across a level
       // change (the athlete, Dec 15, 2026: the colours "don't hold if a level has passed") the bar shows only the new level, so the change
@@ -301,13 +305,15 @@
     else if (dLv < 0) what.append(skillTag('dn', (dLv === -1 ? '−1 level' : `−${-dLv} levels`)));
     // plain reading (6.47.0): "to next" read as what is left
     else what.append(skillTag(dp > 0 ? 'up' : 'dn', `${dp > 0 ? '+' : '−'}${Math.abs(dp)}% of a level`));
-    const word = m.key === 'swim' || RT(m.key) || m.key === 'run' || m.key === 'trailgap' ? (improved ? 'faster' : 'slower') : m.key === 'sleepreg' ? (improved ? 'steadier' : 'less steady') : (last.value > prev.value ? 'up' : 'down'); // the word follows the value, the colour follows better or worse
+    // the word follows the value, the colour follows better or worse
+    const word = m.key === 'swim' || RT(m.key) || m.key === 'run' || m.key === 'trailgap' ? (improved ? 'faster' : 'slower') : m.key === 'sleepreg' ? (improved ? 'steadier' : 'less steady') : (last.value > prev.value ? 'up' : 'down');
     const dtx = df(Math.abs(last.value - prev.value)); const ch = el('span', improved ? 'td-up' : 'td-down', /^0(\D|$)/.test(dtx) ? `slightly ${word}` : `${dtx} ${word}`); what.append(ch);
     const nx = el('span', 'td-sk-next'); nx.append(b.next ? `${df(Math.max(b.toNext, 0))} to ${lvTxt(b.n + 1)}` : 'Top level');
     r3.append(what, nx); item.append(r3);
-    { const was = el('p', 'ck-sub td-sk-was'); was.append(`Was ${vf(prev.value)}${a ? ` (${a.band.label})` : ''} on ${fDay(P(prev.date))}, now ${vf(last.value)}.`); item.append(was); } // visible: where the 7 days began
-    const h = alpha('skills_tap') && skillHome(m); if (h && window.CX.openTile) { item.classList.add('is-tap'); item.tabIndex = 0; item.setAttribute('role', 'button'); item.setAttribute('aria-label', `${m.label}: open its chart on Fitness`); lv.append(icon('chevron', 'ck-chev'));
-      const go = () => { state.fitSport[h.k] = h.s || h.k; window.CX.openTile(h.k); show('trends', true); const t = $('f-' + h.k); if (t && document.activeElement !== t) t.scrollIntoView({ block: 'start' }); };
+    // visible: where the 7 days began
+    { const was = el('p', 'ck-sub td-sk-was'); was.append(`Was ${vf(prev.value)}${a ? ` (${a.band.label})` : ''} on ${fDay(P(prev.date))}, now ${vf(last.value)}.`); item.append(was); }
+    const h = alpha('skills_tap') && skillHome(m); if (h && (h.hp ? window.CX.openHealth : window.CX.openTile)) { item.classList.add('is-tap'); item.tabIndex = 0; item.setAttribute('role', 'button'); item.setAttribute('aria-label', `${m.label}: open its chart on ${h.hp ? 'Health' : 'Fitness'}`); lv.append(icon('chevron', 'ck-chev'));
+      const go = () => { if (h.hp) { window.CX.openHealth(h.hp); show('goals', true); return; } state.fitSport[h.k] = h.s || h.k; window.CX.openTile(h.k); show('trends', true); const t = $('f-' + h.k); if (t && document.activeElement !== t) t.scrollIntoView({ block: 'start' }); };
       item.addEventListener('click', go); item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
     // gains first, the biggest move first within each
     item.dataset.mag = String((improved ? 1000 : 0) + (dLv ? 100 * Math.abs(dLv) : Math.abs(dp || 0)));
@@ -316,7 +322,8 @@
   // the skills to read: every laddered marker plus the page-calculated run pace at 150 and bike power at 130
   function skillSeries() {
     const out = [];
-    for (const m of kind('marker').filter((x) => x.tiers && x.chart && x.section !== 'calc' && !x.quiet && (x.section !== 'fitness' || skillHome(x)))) out.push({ m, rows: seriesFor(m) }); // quiet: the same series climbs another marker's ladder (Health vo2 and Fitness aerobic)
+    // quiet: the same series climbs another marker's ladder (Health vo2 and Fitness aerobic)
+    for (const m of kind('marker').filter((x) => x.tiers && x.chart && x.section !== 'calc' && !x.quiet && (x.section !== 'fitness' || skillHome(x)))) out.push({ m, rows: seriesFor(m) });
     const fit = rowsOk('fitness');
     if (fit) for (const k of ['run', 'bike']) {
       const bc = blockContext(k, fit.filter((r) => r.marker === k && N(r.avg28) !== null).sort((a, b) => (a.date < b.date ? -1 : 1)).map((r) => ({ date: r.date, value: N(r.avg28) }))); if (!bc || !tiersOf(bc.cm).length) continue;

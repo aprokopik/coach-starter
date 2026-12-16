@@ -51,6 +51,7 @@ Tab ids: `today`, `checkins`, `week`, `lifts`, `trends` (Fitness), `goals` (Heal
 - Morning card Done: `node qcdone.js <index.html>`: taps Done on the finished Morning check-in card with browser storage throwing, then opens again from that store; exit 1 when the card shows again.
 - Part answered check-in: `node qcpartial.js <index.html>`: on the three tab page with only the morning check-in due, the first answer must keep Check-ins open, the card on Energy and the morning check-in in the due count; a reopen with only Sleep saved asks from Energy; all five answered empties the count and shuts the group (the athlete, Dec 7, 2026); exit 1 on a failure.
 - Skills bars across a level: `node skdelta.js <page.html> [--shots <prefix>]` (build with `--variant lvdown`): every Skills row on Today draws its 7 day change on the step bar, green for a gain and the outlined amber for a loss, a level up or down included; exit 1 when a row has none or the page has no level down row (6.244.2).
+- Health skills open their chart: `node skilltap.js <page.html>` (build with `--variant lvdown`): taps every Health Skills row on Today (resting HR, sleep regularity) on the seven and three tab page; each must open its pillar metric on Health with the detail and chart on screen; exit 1 otherwise (6.246.0).
 - `node contrast.js <page.html>`: a spot probe of a few Today and Week texts on the live host colours (build with `--host live`).
 
 ## Speed
