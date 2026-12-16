@@ -153,18 +153,28 @@ def stations():
     return {i: name for name, ids in st.items() if isinstance(ids, list) for i in ids}
 
 
-def station_clashes(groups, where=None):
-    """groups: (label, block, [exercise ids]) for each block. One line per block holding two or more lifts from one
-    station, since a superset alternates between them every round."""
+def same_weight_ok():
+    """Stations where two lifts may share a block when the routine marks it same_weight (profile.json lift_stations
+    same_weight_ok, {station: who said so}). the athlete, Dec 16, 2026, about two cable lifts in one superset: "If they use the
+    same weight its ok", since the plates stay on between them."""
+    return set(((read_json(PROFILE, {}).get("lift_stations") or {}).get("same_weight_ok") or {}))
+
+
+def station_clashes(groups, where=None, ok=None):
+    """groups: (label, block, [exercise ids]) for each block, with an optional 4th item, the block's own fields. One line
+    per block holding two or more lifts from one station, since a superset alternates between them every round; a
+    station on same_weight_ok passes in a block marked same_weight."""
     where = stations() if where is None else where
+    ok = same_weight_ok() if ok is None else ok
     out = []
-    for label, blk, ids in groups:
+    for label, blk, ids, *meta in groups:
+        shared = bool(meta and (meta[0] or {}).get("same_weight"))
         by = {}
         for i in ids:
             if i in where:
                 by.setdefault(where[i], []).append(i)
         for name, hit in by.items():
-            if len(hit) > 1:
+            if len(hit) > 1 and not (shared and name in ok):
                 out.append(f"{label} block {blk}: {' and '.join(hit)} both use the {name}")
     return out
 
@@ -174,7 +184,7 @@ def limit_clashes(groups, never=None):
     extend fully) planned anywhere: one line per block that holds one."""
     if never is None:
         never = set((read_json(PROFILE, {}).get("lift_limits") or {}).get("never") or [])
-    return [f"{label} block {blk}: {i} is on the lift_limits never list" for label, blk, ids in groups for i in ids if i in never]
+    return [f"{label} block {blk}: {i} is on the lift_limits never list" for label, blk, ids, *_ in groups for i in ids if i in never]
 
 
 def _slot_groups(label, slots, days=None):
@@ -222,7 +232,8 @@ def station_groups():
             by = {}
             for p in row.get("plan") or []:
                 by.setdefault(p.get("block") or "1", []).append(p.get("id"))
-            out += [(f"my routine {row.get('id')}", b, ids) for b, ids in by.items()]
+            meta = {str(b.get("block")): b for b in row.get("blocks") or []}
+            out += [(f"my routine {row.get('id')}", b, ids, meta.get(str(b), {})) for b, ids in by.items()]
     return out
 
 

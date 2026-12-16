@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.247.0 (2026-12-16)
+- Changes to the original athlete's own coaching only; nothing in the shared engine.
+
 ## 6.246.0 (2026-12-16)
 - Dashboard, Feature: skills_tap. Health rows on Today's Skills card open their chart like the Fitness rows do (the kit maker, Dec 16, 2026: "The health ones dont seem to jump to the graph like the fitness ones do"). Observed: Resting HR and Sleep regularity rows had no tap. Root cause: app.js skillHome only knew Fitness tiles, so a Health marker had no home. Fix: pillars.js healthHome finds the pillar metric drawn from the marker's series (its chart field ends ':<key>', recovery:rhr, mpt:sleepreg, else the same id) and openHealth opens that pillar and metric detail on Health, scrolled to the top with focus; the row's label says Health. Covers every Health marker with a pillar metric (rhr, sleepreg, sauna, strength); le8 has none and stays untappable. Guard: harness skilltap.js (lvdown build) taps every Health row on the seven and three tab page, in safe_push page checks. Same day: the kit maker kept the level chips as they are (Grey for no tier asked, then "leave how it was"). Five trailing comments in app.js moved to their own lines (plain pack cap).
 
