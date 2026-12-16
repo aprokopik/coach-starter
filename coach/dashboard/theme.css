@@ -756,3 +756,25 @@ html.t3-pre:not(.sw-known) #dash-root .cx-tabs button[id^="tab-"], html.sw-known
 .ck .td-mc-st { margin: 0; font-size: 13px; color: var(--ck-fg-2); }
 .ck .td-mc-st.is-done { color: var(--ck-good); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .ck .td-mc-row { transition: none; } }
+.ck .td-mc-rh { margin: 4px 0 0; font-size: 14px; } .ck .td-mc-rh.is-done b { color: var(--ck-good); }
+.ck .td-mc-fold { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ck-good); border-radius: 12px; background: color-mix(in srgb, var(--ck-good) 14%, var(--ck-surface)); color: var(--ck-fg); text-align: left; font: inherit; font-size: 15px; cursor: pointer; }
+.ck .td-mc-fold > b { color: var(--ck-good); } .ck .td-mc-fold .td-mc-box { background: var(--ck-good); border-color: var(--ck-good); }
+.ck button.td-mc-rh { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ck .td-mc-fold:focus-visible, .ck button.td-mc-rh:focus-visible { outline: 2px solid var(--ck-focus); outline-offset: 2px; }
+/* condensed rows (the athlete, Dec 15, 2026: "Can we make this more condensed?"): one line a move, 44 px taps */
+.ck .td-mc-body { gap: 6px; } .ck .td-mc-list { gap: 4px; }
+.ck .td-mc-row { min-height: 44px; padding: 6px 10px; gap: 10px; border-radius: 10px; }
+.ck .td-mc-row .td-mc-box, .ck .td-mc-fold .td-mc-box { width: 24px; height: 24px; font-size: 13px; }
+.ck .td-mc-w { font-size: 15px; }
+.ck .td-mc-fold { min-height: 44px; padding: 6px 10px; gap: 10px; border-radius: 10px; }
+.ck .td-mc-rh, .ck button.td-mc-rh { margin: 2px 0 0; font-size: 13px; }
+/* folded like the morning check-in (the athlete, Dec 15, 2026: "Or it totally collapses but flags for somethig. To do like morning checkins") */
+.ck #t-mc .td-mc-head { cursor: pointer; justify-content: flex-start; }
+.ck #t-mc .td-mc-head::after { content: ""; flex: none; width: 9px; height: 9px; margin-left: 10px; border-right: 2px solid var(--ck-fg-3); border-bottom: 2px solid var(--ck-fg-3); transform: rotate(225deg) translateY(-3px); }
+.ck #t-mc.is-fold .td-mc-head::after { transform: rotate(45deg) translateY(-3px); }
+.ck #t-mc .td-mc-head:focus-visible { outline: 2px solid var(--ck-focus, currentColor); outline-offset: 2px; border-radius: 8px; }
+.ck #t-mc .td-mc-ttl { margin: 0; }
+.ck #t-mc .td-mc-n { margin-left: auto; }
+.ck #t-mc .td-mc-n.is-done { color: var(--ck-good); font-weight: 600; }
+.ck #t-mc .td-mc-prog { margin: 8px 0 0; }
+.ck #t-mc.is-fold .td-mc-body { display: none; }

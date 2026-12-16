@@ -12,12 +12,12 @@
   const $ = (id) => document.getElementById(id);
   const alpha = (id) => !!(A() && A().kind('alpha').some((b) => b.id === id));
   const TIER_W = { grey: 'Grey', silver: 'Silver', gold: 'Gold' }, TIER_S = { grey: '3d', silver: '3w', gold: '3m' }; // the habit ladder's coins (habits2.js)
-  const st = { day: '', doc: null, read: false, busy: false, err: false, draft: {} };
+  const st = { day: '', doc: null, read: false, busy: false, err: false, draft: {}, open: new Set(), fold: true };
 
   const json = (v, d) => { try { return typeof v === 'string' ? JSON.parse(v) : v || d; } catch (e) { return d; } };
   async function load(day) {
     if (st.day === day && st.read) return;
-    st.day = day; st.read = true; st.doc = null; st.draft = {};
+    st.day = day; st.read = true; st.doc = null; st.draft = {}; st.open = new Set(); st.fold = true;
     try { const db = await CX.store(); const d = await db.doc('micro_log/' + day).get(); st.doc = d.exists ? d.data() : null; } catch (e) { st.doc = null; }
   }
   async function save() {
@@ -27,7 +27,7 @@
     paint();
   }
   // the daily target a test sets (the same rule as micro.py target: pct of the test, never closer than rir reps, at least 1)
-  const aim = (n, it) => (n && it.pct ? Math.max(1, Math.min(Math.round(n * Number(it.pct)), n - Number(it.rir || 3))) : null);
+  const aim = (n, a) => (n && a.pct ? Math.max(1, Math.min(Math.round(n * Number(a.pct)), n - Number(a.rir || 3))) : null);
 
   function card() {
     let c = $('t-mc');
@@ -39,14 +39,19 @@
     return c;
   }
 
-  function head(c, row, meta) {
+  // folded like the morning check-in (the athlete, Dec 15, 2026: "Or it totally collapses but flags for somethig. To do like morning
+  // checkins"): folded, the card is its title, what is next and a bar; a tap on the title opens the sets
+  function head(c, row, meta, next) {
     const { el, mark } = A(), h = el('div', 'ck-tile-head td-mc-head');
-    h.append(el('h2', 'ck-eyebrow td-eb', '90 day challenge')); h.lastChild.id = 't-mc-h';
-    const right = el('span', 'td-mc-n');
-    const n = mark(el('span', null, `Day ${row.n} of ${meta.days || 90}`), 'coach', 'n', 'kind=micro_day&date=' + row.date);
-    right.append(n);
-    if (meta.tier) { const coin = el('span', 'hb-coin is-sm t-' + meta.tier); coin.append(el('b', null, TIER_S[meta.tier] || '')); coin.setAttribute('aria-label', (TIER_W[meta.tier] || meta.tier) + ' tier'); mark(coin, 'coach', 'tier', 'kind=micro_meta'); right.prepend(coin); }
-    h.append(right); c.append(h);
+    h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-controls', 't-mc-body'); h.setAttribute('aria-expanded', String(!st.fold));
+    const tg = () => { st.fold = !st.fold; paint(); const f = !st.fold && $('t-mc-body') && $('t-mc-body').querySelector('button, input'); if (f) f.focus(); };
+    h.addEventListener('click', tg); h.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tg(); } });
+    const t = mark(el('h2', 'ck-h3 td-mc-ttl', `${meta.name || '90 day challenge'} · Day ${row.n}`), 'coach', 'name', 'kind=micro_meta'); t.id = 't-mc-h';
+    h.append(t);
+    if (meta.tier) { const coin = el('span', 'hb-coin is-sm t-' + meta.tier); coin.append(el('b', null, TIER_S[meta.tier] || '')); coin.setAttribute('aria-label', (TIER_W[meta.tier] || meta.tier) + ' tier'); mark(coin, 'coach', 'tier', 'kind=micro_meta'); h.append(coin); }
+    h.append(el('span', 'ask-n td-mc-n' + (next.done ? ' is-done' : ''), next.text));
+    c.append(h);
+    if (next.bar.length) { const pr = el('div', 'qc-prog td-mc-prog'); pr.setAttribute('aria-hidden', 'true'); for (const b of next.bar) pr.append(el('i', b)); c.append(pr); }
   }
 
   function tick(it, done) {
@@ -55,12 +60,16 @@
     const box = el('span', 'td-mc-box'); box.setAttribute('aria-hidden', 'true'); box.append(el('b', null, done ? '✓' : ''));
     const t = el('span', 'td-mc-t'), main = el('span', 'td-mc-w');
     main.append(el('b', null, String(it.reps)), ' ' + it.name + (it.lb ? ` · ${it.lb} lb` : ''));
-    t.append(main); if (it.how) t.append(el('span', 'ck-sub td-mc-how', it.how));
+    t.append(main); // one line a move (the athlete, Dec 15, 2026: "Can we make this more condensed?"); the cue sits in the tap's title and on test days
+    if (it.how) b.title = it.how;
     b.append(box, t);
     b.addEventListener('click', () => {
       const d = new Set((st.doc && st.doc.done) || []);
-      if (d.has(it.id)) d.delete(it.id); else d.add(it.id);
+      if (d.has(it.id)) d.delete(it.id); else d.add(it.id); if (it.round) st.open.delete(it.round);
       st.doc = { ...(st.doc || {}), done: [...d] }; paint(); save();
+      // the tick that finishes a round folds the whole card after a beat, so the green lands first (the athlete, Dec 15, 2026: "I want it to collaps when morning is complete")
+      const rk = it.round || '', mates = json(st.row.items, []).filter((x) => x.kind === 'check' && (x.round || '') === rk);
+      if (d.has(it.id) && mates.every((x) => d.has(x.id))) setTimeout(() => { st.fold = true; paint(); }, 700);
     });
     return b;
   }
@@ -75,15 +84,33 @@
     inp.addEventListener('input', () => { st.draft[key] = inp.value; });
     row.append(lb, inp);
     const n = Number(saved);
-    if (saved && it.sets) row.append(el('p', 'ck-sub td-mc-next', `Daily from now on: ${aim(n, it)} ${it.sets.toLowerCase()}`));
+    const aims = (it.aims || []).filter((a) => aim(n, a));
+    if (saved && it.sets && aims.length) row.append(el('p', 'ck-sub td-mc-next', `Daily ${it.sets.toLowerCase()}: ` + aims.map((a) => (a.round ? `${aim(n, a)} ${a.round.toLowerCase()}` : String(aim(n, a)))).join(', ')));
     return row;
+  }
+
+  // the folded line: what is left today, the way the check-in shows "1 of 6"
+  function nextUp(row, items, ds, ck) {
+    if (row.mode === 'off') return { text: 'Lift day, nothing to do', done: true, bar: [] };
+    const tests = items.filter((i) => i.kind === 'test'), tested = tests.every((i) => st.doc && st.doc.test && st.doc.test[i.id.replace(/^test_/, '')] !== undefined);
+    const bar = ck.map((i) => (ds.has(i.id) ? 'on' : ''));
+    if (!tested) return { text: 'Test day', done: false, bar: [...tests.map(() => 'now'), ...bar] };
+    const rounds = []; for (const it of ck) { const k = it.round || ''; let g = rounds.find((x) => x.k === k); if (!g) { g = { k, name: it.round_name || '', items: [] }; rounds.push(g); } g.items.push(it); }
+    const open = rounds.find((g) => !g.items.every((i) => ds.has(i.id)));
+    if (!open) return { text: 'Done', done: true, bar };
+    const n = open.items.filter((i) => ds.has(i.id)).length, kept = rounds.some((g) => g !== open && g.items.every((i) => ds.has(i.id)));
+    const i0 = bar.indexOf(''); if (i0 >= 0) bar[i0] = 'now';
+    return { text: `${open.name || 'Sets'} ${n} of ${open.items.length}${kept ? ' · bonus' : ''}`, done: false, bar };
   }
 
   function paint() {
     const c = $('t-mc'); if (!c || !st.row) return;
     const { el } = A(), row = st.row, meta = st.meta, items = json(row.items, []);
-    c.replaceChildren(); head(c, row, meta);
-    const body = el('div', 'td-mc-body'); body.setAttribute('data-source', 'coach'); body.setAttribute('data-where', 'kind=micro_day&date=' + row.date); body.setAttribute('data-derived', 'micro items');
+    c.replaceChildren();
+    const ds = new Set((st.doc && st.doc.done) || []), ck = items.filter((i) => i.kind === 'check');
+    head(c, row, meta, nextUp(row, items, ds, ck));
+    c.classList.toggle('is-fold', st.fold);
+    const body = el('div', 'td-mc-body'); body.id = 't-mc-body'; body.setAttribute('data-source', 'coach'); body.setAttribute('data-where', 'kind=micro_day&date=' + row.date); body.setAttribute('data-derived', 'micro items');
     if (row.mode === 'off') {
       body.append(el('p', 'td-mc-off', 'Lift day: your lift covers it. Nothing to do here today.'));
       c.append(body); return;
@@ -102,17 +129,37 @@
       body.append(sv);
     }
     const checks = items.filter((i) => i.kind === 'check');
-    if (checks.length) {
-      if (row.mode === 'test') body.append(el('p', 'td-mc-lead', 'Then tick these off:'));
-      const ul = el('div', 'td-mc-list'); ul.setAttribute('role', 'group'); ul.setAttribute('aria-label', "Today's sets");
-      for (const it of checks) ul.append(tick(it, doneSet.has(it.id)));
+    // one group a round (the athlete, Dec 15, 2026: "light morning and harder evening ... a promis to do one"); a test day has one
+    const groups = [];
+    for (const it of checks) { const k = it.round || ''; let g = groups.find((x) => x.k === k); if (!g) { g = { k, name: it.round_name || '', how: it.round_how || '', items: [] }; groups.push(g); } g.items.push(it); }
+    if (checks.length && row.mode === 'test') body.append(el('p', 'td-mc-lead', 'Then tick these off:'));
+    for (const g of groups) {
+      const gd = g.items.every((i) => doneSet.has(i.id));
+      // a finished round folds to one green line (the athlete, Dec 15, 2026: "I want it to collaps when morning is complete"); a tap opens it to fix a tick
+      if (g.name && gd && !st.open.has(g.k)) {
+        const b = el('button', 'td-mc-fold'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+        const box = el('span', 'td-mc-box'); box.setAttribute('aria-hidden', 'true'); box.append(el('b', null, '✓'));
+        b.append(box, el('b', null, `${g.name} done`), el('span', 'ck-sub', ` · ${g.items.length} of ${g.items.length}`));
+        b.addEventListener('click', () => { st.open.add(g.k); paint(); });
+        body.append(b); continue;
+      }
+      if (g.name) {
+        const h = el(gd ? 'button' : 'p', 'td-mc-rh' + (gd ? ' is-done' : '')); h.append(el('b', null, g.name), el('span', 'ck-sub', ' · ' + g.how));
+        if (gd) { h.type = 'button'; h.setAttribute('aria-expanded', 'true'); h.addEventListener('click', () => { st.open.delete(g.k); paint(); }); }
+        body.append(h);
+      }
+      const ul = el('div', 'td-mc-list'); ul.setAttribute('role', 'group'); ul.setAttribute('aria-label', g.name ? g.name + ' sets' : "Today's sets");
+      for (const it of g.items) ul.append(tick(it, doneSet.has(it.id)));
       body.append(ul);
     }
     const tested = items.filter((i) => i.kind === 'test').every((i) => st.doc && st.doc.test && st.doc.test[i.id.replace(/^test_/, '')] !== undefined);
-    const left = checks.filter((i) => !doneSet.has(i.id)).length;
+    const kept = groups.filter((g) => g.items.every((i) => doneSet.has(i.id))).length;
     const line = el('p', 'td-mc-st'); line.setAttribute('role', 'status');
-    if (!left && tested) { line.classList.add('is-done'); const k = Number(meta.done || 0) + 1; line.textContent = `Day ${row.n} done. ${k} day${k === 1 ? '' : 's'} kept so far.`; }
-    else line.textContent = row.mode === 'test' && !tested ? 'All out on the test sets only.' : 'Stop 2 to 3 reps short. Space them out, no sweat.';
+    const k = Number(meta.done || 0) + 1, days = `${k} day${k === 1 ? '' : 's'} kept so far.`;
+    if (tested && (kept === groups.length || (row.mode === 'check' && kept >= 1))) {
+      line.classList.add('is-done');
+      line.textContent = groups.length > 1 && kept === groups.length ? `Day ${row.n} done, both rounds. ${days}` : groups.length > 1 ? `Day ${row.n} kept. ${groups.find((g) => !g.items.every((i) => doneSet.has(i.id))).name} round is a bonus.` : `Day ${row.n} done. ${days}`;
+    } else line.textContent = row.mode === 'test' && !tested ? 'All out on the test sets only.' : groups.length > 1 ? 'One round keeps the day. Both is a bonus.' : 'Stop 2 to 3 reps short. Space them out, no sweat.';
     if (st.err) line.textContent = 'Not saved. Tap again to retry.';
     body.append(line);
     c.append(body);
