@@ -181,7 +181,7 @@
   {
    "id": "daytime_refresh",
    "what": "Daytime dashboard refresh (scheduled task, every 2 hours 9:41 AM to 9:41 PM ET; the athlete chose it Nov 11, 2026, roadmap week 4); the dashboard's top icon (fresh.js) shows its next run time",
-   "route": "a fresh-session scheduled task whose short prompt reads coach/ops/TASK-PROMPT-refresh.md: dispatches pull-garmin.yml, waits, and only when coach/tools/refresh_check.py finds an activity the dashboard has not shown, rebuilds coach.json and republishes the three datasets (RUNBOOK Publish 2 and 3); the 7:45 run marks the same record",
+   "route": "a fresh-session scheduled task whose short prompt reads coach/ops/TASK-PROMPT-refresh.md: dispatches pull-garmin.yml, waits, and only when coach/tools/refresh_check.py finds an activity the dashboard has not shown, rebuilds coach.json and republishes the four datasets (coach in two parts since 6.249.0) (RUNBOOK Publish 2 and 3); the 7:45 run marks the same record",
    "writes": [
     "coach/refresh.json",
     "coach/dashboard/coach.json",

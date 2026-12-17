@@ -427,6 +427,8 @@ os.makedirs("coach/dashboard", exist_ok=True)
 import coach_json  # noqa: E402
 with open("coach/dashboard/coach.json", "w") as fh:
     coach_json.dump(rows, fh)  # compact, one row per line (loop finding 20261130-size-coach-json)
+# the page's two files, core for Today and coach_more for Plan and Progress (6.249.0, dashboard crash on open)
+coach_json.write_split()
 
 counts = {}
 for r in rows:

@@ -229,6 +229,17 @@ def main():
             if ds_id == "coach" and variant == "empty":
                 j["rows"] = [r for r in j["rows"] if r.get("kind") != "today"]
             data[ds_id] = {"type": "json", "file": rel, "json": j}
+            if ds_id == "coach" and "--whole" not in sys.argv:
+                # the page's two files, as published (6.249.0): coach (core, read at open) and coach_more (read when the athlete
+                # leaves Today; dash.js holds it as loading until the page first reads it). --whole: one file, as before.
+                sys.path.insert(0, os.path.join(REPO, "coach", "tools"))
+                import coach_json
+                parts = {}
+                for name, part in zip(("coach", "coach_more"), coach_json.split(coach_json.decode(j["rows"]))):
+                    enc, words = coach_json.encode(part, REPO)
+                    parts[name] = dict(j, rows=([{"kind": "words", "list": words}] if words else []) + list(enc))
+                data["coach"] = {"type": "json", "file": rel, "json": parts["coach"]}
+                data["coach_more"] = {"type": "json", "file": "coach/dashboard/split/coach_more.json", "json": parts["coach_more"], "lazy": True}
             if ds_id == "coach" and variant == "error":
                 data[ds_id] = {"type": "missing", "file": None}
     for ds_id in MISSING:

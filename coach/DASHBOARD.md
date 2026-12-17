@@ -12,7 +12,7 @@ Where the rules live:
 
 The morning run and the weekly race watch read this file as coaching instructions, in the sections "Morning refresh", "Week plan", "Races", "What the athlete enters on the page" and "Changing the page" (the table rule). Keep those headings.
 
-The page is `coach/dashboard/index.html` and the files it loads, stored as `files/<name>` documents (MAINTAIN.md). It reads three datasets: `recovery` (`data/summary.csv`), `activities` (`data/activities.csv`) and `coach` (`coach/dashboard/coach.json`). The older datasets `today`, `vo2max`, `plan` and `weight_reported` are kept, marked fixed and unused; their content now lives in `coach`. Every number on the page comes from a dataset or a calculation over one and carries its data marks.
+The page is `coach/dashboard/index.html` and the files it loads, stored as `files/<name>` documents (MAINTAIN.md). It reads four datasets: `recovery` (`data/summary.csv`), `activities` (`data/activities.csv`), `coach` and `coach_more`. The last two are `coach/dashboard/coach.json` in two parts (6.249.0, coach_json.py `split`; the athlete's iPhone died reading the whole file at open, Dec 16 to 17, 2026): `coach` holds every row Today shows, the calcs read and a connected project reads, and ends with a `split` row; `coach_more` holds the rows only Plan and Progress show (coach_json.py `MORE`). words.js reads coach_more, which loads it, only the first time the athlete leaves Today (tabs3.js), or at once in the seven tab layout, and hands every reader both parts as one list from then on. The page check `harness/splittoday.js` fails when a kind Today shows sits in MORE. The older datasets `today`, `vo2max`, `plan` and `weight_reported` are kept, marked fixed and unused; their content now lives in `coach`. Every number on the page comes from a dataset or a calculation over one and carries its data marks.
 
 ## The whole page
 
@@ -252,7 +252,7 @@ Linking: put the dashboard link in the check-in only when an answer is missing t
 
 ## Morning refresh
 
-The steps are in `coach/ops/RUNBOOK.md` (Publish): `python3 coach/tools/vo2max.py`, `python3 coach/tools/build_dashboard.py`, upload `data/summary.csv`, `data/activities.csv` and `coach/dashboard/coach.json` as assets, then one pinned ArtifactData batch updating `datasets/recovery`, `datasets/activities` and `datasets/coach`. Never delete assets or documents. A failure is one line in the check-in; the repo remains the record of truth. Any later change to the plan, the week or a race is the same steps for `coach.json` alone. Page files are published only when they change (MAINTAIN.md, Publishing).
+The steps are in `coach/ops/RUNBOOK.md` (Publish): `python3 coach/tools/vo2max.py`, `python3 coach/tools/build_dashboard.py`, upload `data/summary.csv`, `data/activities.csv` and the two coach files in `coach/dashboard/split/` as assets, then one pinned ArtifactData batch updating `datasets/recovery`, `datasets/activities`, `datasets/coach` and `datasets/coach_more`. Never delete assets or documents. A failure is one line in the check-in; the repo remains the record of truth. Any later change to the plan, the week or a race is the same steps for `coach.json` alone. Page files are published only when they change (MAINTAIN.md, Publishing).
 
 ## Week plan: `coach/week.json` (Week tab, Today's plan before the check-in, fuel-day logic)
 

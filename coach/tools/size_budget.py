@@ -23,6 +23,7 @@ DASH = os.path.join(ROOT, "coach", "dashboard")
 CAP = {
     "page files": 1_288_000,   # packed page files: 1,119,906 on Dec 3, 2026 + 15% (was 1,415,000 repo bytes)
     "coach.json": 1_311_000,   # the coach dataset: 1,139,972 on Nov 21, 2026 (old cap 1,140,000) + 15%
+    "coach at open": 850_000,  # the core part the page reads at open (coach_json.split, 6.249.0): 755,274 on Dec 17, 2026 + ~12%; the athlete's phone opened a 745 KB core every time and died on the whole 1.1 MB
     "garmin csv": 220_000,     # data/summary.csv + data/activities.csv: 182,412 on Nov 21 (83%), unchanged; trimmed to 166,438 on Dec 5 (6.204.0)
 }
 WARN = 0.90
@@ -102,8 +103,20 @@ def measure(root=ROOT):
     return {
         "page files": packed_page_bytes(root),
         "coach.json": os.path.getsize(os.path.join(root, "coach", "dashboard", "coach.json")),
+        "coach at open": core_bytes(root),
         "garmin csv": sum(os.path.getsize(os.path.join(root, "data", f)) for f in ("summary.csv", "activities.csv")),
     }
+
+
+def core_bytes(root=ROOT):
+    """Bytes of the core file (coach.json minus coach_json.MORE), as write_split writes it, built in memory."""
+    import io
+    sys.path.insert(0, os.path.join(ROOT, "coach", "tools"))
+    import coach_json
+    core, _ = coach_json.split(coach_json.load(os.path.join(root, "coach", "dashboard", "coach.json"))["rows"])
+    fh = io.StringIO()
+    coach_json.dump(core, fh, root=root)
+    return len(fh.getvalue().encode("utf-8"))
 
 
 # Growth (6.192.0; the athlete, Dec 4, 2026, "add on" to the trims he picked): coach.json went from 92% on Nov 30 to 96% on

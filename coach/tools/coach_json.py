@@ -186,3 +186,56 @@ def dump(rows, fh, shared=True, root=ROOT):
         fh.write(json.dumps(row, separators=(",", ":"), ensure_ascii=False))
         fh.write(",\n" if i < last else "\n")
     fh.write("]}\n")
+
+
+# ---------- the page's two files (6.249.0) ----------
+# Dashboard crash on open (the athlete's iPhone, Dec 16 to 17, 2026; thread "Fix dashboard crashing on open"): the phone's page
+# process died while it read the whole 1.1 MB file and every tab drew from it at once. On a test page, the same page with
+# only the rows Today shows opened every time. So the page gets two files: `coach` (core) with every row Today shows, the
+# calcs read and a connected project reads (contract.json), and `coach_more` with the rows only Plan and Progress show,
+# which the page reads (and so loads) only when the athlete leaves Today (words.js). coach/dashboard/coach.json stays the one
+# whole file every tool reads; the two are built from it. A new kind goes to core unless it is named here: the safe side
+# (it shows at open; the size check in size_budget.py says when core grows). A kind moves here only when Today never
+# shows it: the page check harness/splittoday.js draws Today with core alone and again with every row and needs the same text.
+MORE = frozenset((
+    "benchmark", "brief", "brief_kpi", "brief_point", "cat_cat", "cat_input", "cat_metric", "cat_step", "checkin_task",
+    "finish_cut", "finish_est", "finish_lever", "fit_group", "habits", "hrz", "kudos", "lab_gate", "lab_marker", "lab_sum",
+    "lift_block", "lift_ex", "lift_hist", "lift_lib", "lift_pace", "lift_phase", "lift_proposal", "lift_routine",
+    "lift_rule", "lift_xlib", "norm", "pbar", "pfocus", "pillar", "plan_check", "pmetric", "progress", "pstreak", "psum",
+    "pwin", "race_kit", "race_note", "result", "streak", "tree_meta", "tree_node", "vo2max", "weight_reported", "zone",
+))
+SPLIT_DIR = os.path.join(ROOT, "coach", "dashboard", "split")  # git ignored: built from coach.json, uploaded, never committed
+
+
+def split(rows):
+    """(core rows, more rows) from decoded rows. Core ends with one `split` row naming the second dataset, which tells the
+    page to read it off Today; a core file without that row (a whole coach.json) is read as it always was."""
+    core = [r for r in rows if r.get("kind") not in MORE and r.get("kind") != "split"]
+    more = [r for r in rows if r.get("kind") in MORE]
+    return core + [{"kind": "split", "more": "coach_more", "kinds": len({r["kind"] for r in more})}], more
+
+
+def write_split(src=None, out_dir=None, root=ROOT):
+    """Write out_dir/coach.json (core) and out_dir/coach_more.json from the whole coach.json. Each file keeps its own
+    words row, so either one decodes alone, whatever day the other was built. Returns {name: bytes}."""
+    out_dir = out_dir or SPLIT_DIR
+    rows = load(src or os.path.join(root, "coach", "dashboard", "coach.json"))["rows"]
+    core, more = split(rows)
+    os.makedirs(out_dir, exist_ok=True)
+    sizes = {}
+    for name, part in (("coach.json", core), ("coach_more.json", more)):
+        path = os.path.join(out_dir, name)
+        with open(path, "w") as fh:
+            dump(part, fh, root=root)
+        sizes[name] = os.path.getsize(path)
+    return sizes
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:2] == ["split"]:
+        # python3 coach/tools/coach_json.py split: the two files the dashboard uploads (RUNBOOK Publish 2)
+        for k, v in write_split().items():
+            print(f"coach/dashboard/split/{k} {v // 1000} KB")
+    else:
+        print(__doc__)

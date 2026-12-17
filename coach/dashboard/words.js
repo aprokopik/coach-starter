@@ -11,6 +11,7 @@
     if (!w) return null; if (Array.isArray(w.list)) return w.list;
     try { const l = JSON.parse(w.list); return Array.isArray(l) ? l : null; } catch (e) { return null; }
   };
+  const CX0 = () => (window.CX = window.CX || {});
   const decode = (rows) => {
     const list = listOf(rows.find((r) => r && r.kind === 'words')); if (!list) return rows;
     const put = (v) => (typeof v === 'string' && v.indexOf(MARK) >= 0 ? v.replace(TOKEN, (m, n) => (list[+n] !== undefined ? list[+n] : m)) : v);
@@ -22,14 +23,28 @@
     }
     return out;
   };
+  // Two files (6.249.0; dashboard crash on open, Dec 16 to 17, 2026): `coach` holds the rows Today shows and ends with a
+  // {kind: 'split'} row; `coach_more` holds the rows only Plan and Progress show (coach_json.py MORE). Reading a dataset
+  // loads it, so coach_more is read only after CX.coachMore() (tabs3.js: leaving Today, or the seven tab layout); until it
+  // lands every reader sees core alone, and the runtime's onData then draws again with both. A coach dataset with no
+  // split row is the whole file, read as before.
+  let want = false;
   try {
-    const raw = dash.data.bind(dash); let seen = null, done = null;
+    const raw = dash.data.bind(dash); let seen = null, seenM = null, done = null;
+    const isSplit = (a) => { const l = a[a.length - 1]; return !!(l && l.kind === 'split'); };
     dash.data = (id) => {
       const d = raw(id);
       if (id !== 'coach' || !d || d.status !== 'ok' || !Array.isArray(d.data)) return d;
-      if (d.data !== seen) { seen = d.data; done = decode(d.data); }
+      const split = isSplit(d.data), m = split && want ? raw('coach_more') : null;
+      const more = m && m.status === 'ok' && Array.isArray(m.data) ? m.data : null;
+      if (d.data !== seen || more !== seenM) {
+        seen = d.data; seenM = more;
+        done = decode(d.data); if (split) done = done.filter((r) => r.kind !== 'split');
+        if (more) done = done.concat(decode(more));
+      }
       return Object.assign({}, d, { data: done });
     };
+    CX0().coachMore = () => { if (want) return; want = true; try { raw('coach_more'); } catch (e) { /* no such dataset: core alone */ } };
   } catch (e) { /* the runtime's dash object is fixed: rows stay as written */ }
   (window.CX = window.CX || {}).words = decode;
 })();

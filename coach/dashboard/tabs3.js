@@ -214,10 +214,12 @@
     // show(): the Check-in page is the group on Today now
     // habits2.js: the Habits card opens its own page in place on Progress, with the one back button (the athlete, Dec 7, 2026)
     habits(v) { if (!on()) { if (CX.renderPlanCard) CX.renderPlanCard(); return; } fin = false; rec = null; A().show('races', true, true); },
-    page(p) { if (!on()) return p; if (p !== 'races' && CX.habits) CX.habits.reset(); if (p === 'checkins') { ciOpen = true; return 'today'; } if (p !== 'races') fin = false; return p; },
+    // the rows only Plan and Progress show load the first time the athlete leaves Today (words.js coachMore, 6.249.0)
+    page(p) { if (p !== 'today' && p !== 'checkins' && CX.coachMore) CX.coachMore(); if (!on()) return p; if (p !== 'races' && CX.habits) CX.habits.reset(); if (p === 'checkins') { ciOpen = true; return 'today'; } if (p !== 'races') fin = false; return p; },
     // render(): draw what else this home holds, then set the bar, the back button and the folds
     after() {
-      if (!on()) { if (document.documentElement.dataset.tabs !== '7' && window.dash && dash.data('coach').status === 'ok') remember(false); return; }
+      // seven tabs (three tabs off): every tab is one tap away, so the rest of the rows load at once (6.249.0)
+      if (!on()) { if (CX.coachMore && window.dash && dash.data('coach').status === 'ok') CX.coachMore(); if (document.documentElement.dataset.tabs !== '7' && window.dash && dash.data('coach').status === 'ok') remember(false); return; }
       if (busy || !CX.ck) return; if (!built) { build(); remember(true); }
       const a = A(), pg = a.state.page;
       busy = true;

@@ -71,6 +71,9 @@
     calcCache = {};
     // window.__holdData = { coach: 1500 } (an init script): that dataset stays loading for the given ms, then arrives and the
     // page redraws, as on the phone where the coach data lands after the first draw (6.214.2, three tabs flash RCA)
+    // a lazy dataset (coach_more, 6.249.0) stays loading until the page first reads it, then lands 40 ms later and the
+    // page redraws, as the live runtime loads a dataset only when it is read ("Reading a source loads it")
+    for (const id in raw) if (raw[id].lazy && files[id]) lazy[id] = files[id], files[id] = result('loading', [], []);
     const held = window.__holdData || {};
     for (const id in held) if (files[id]) { const real = files[id]; files[id] = result('loading', [], []); setTimeout(() => { files[id] = real; calcCache = {}; redraw(); }, held[id]); }
   }
@@ -101,8 +104,10 @@
     return res;
   }
 
+  const lazy = {};
   function get(id, stack) {
     if (calcs[id]) return evalCalc(id, stack);
+    if (lazy[id]) { const real = lazy[id]; delete lazy[id]; H.lazyRead = (H.lazyRead || []).concat(id); setTimeout(() => { files[id] = real; calcCache = {}; redraw(); }, 40); }
     if (files[id]) return files[id];
     return result('missing', [], [], { message: 'Unknown dataset ' + id });
   }
