@@ -361,12 +361,15 @@
         const sg = stageOf(m); const lt = (n) => (sg ? `level ${sg.cur}-${n}` : `level ${n}`);
         out.push({ id: `${m.key}|${t.label}|${first.date}`, key: m.key, label: m.label, back: first.back, lv: i + 1, lvTxt: lt(i + 1), rank: t.label, nextName: now && now.next && now.n === i + 1 ? now.next.label : '', date: first.date, top: now && now.n === i + 1, next: now && now.next && now.n === i + 1 ? `${deltaFmt(m)(Math.max(now.toNext, 0))} to ${lt(now.n + 1)}` : '' });
       }
-      if (bc && bc.goal && bc.goal.target !== null) { // block goal: first day inside the block at or past Target / Strong, still held
+      // block goal: first day inside the block at or past Target / Strong, still held
+      if (bc && bc.goal && bc.goal.target !== null) {
         for (const [lab, e] of [['Target', bc.goal.target], ['Strong', bc.goal.strong]]) { if (e === null) continue; const first = bc.series.find((r) => beyond(r.value, e)); if (first && dayN(first.date) > TN - 7 && beyond(bc.goal.latest, e)) out.push({ id: `${m.key}|goal-${lab}|${first.date}`, key: m.key, label: m.label, goal: `${lab} ${valFmt(m)(e)}`, block: bc.goal.block, date: first.date, top: true }); }
       }
     }
-    for (const [tile, st] of stateOf) { // stage ups (the athlete, Nov 14, 2026): a stage reached in the last 7 days and still in use
-      const au = st.auto; if (st.manual || !au.promoted || dayN(au.promoted) <= TN - 7 || au.cur < 2 || au.graceEnd) continue; if (au.scale && au.scale.first_seen && dayN(au.scale.first_seen) > dayN(au.promoted)) continue; // a scale that arrived after the reading: unlocked quietly, no gold screen (6.124.0)
+    // stage ups (the athlete, Nov 14, 2026): a stage reached in the last 7 days and still in use
+    for (const [tile, st] of stateOf) {
+      // a scale that arrived after the reading: unlocked quietly, no gold screen (6.124.0)
+      const au = st.auto; if (st.manual || !au.promoted || dayN(au.promoted) <= TN - 7 || au.cur < 2 || au.graceEnd) continue; if (au.scale && au.scale.first_seen && dayN(au.scale.first_seen) > dayN(au.promoted)) continue;
       const m = kind('marker').find((x) => x.key === tile); if (!m) continue;
       out.push({ id: `${tile}|stage-${au.cur}|${au.promoted}`, key: tile, label: m.label, stage: au.cur, scale: au.scale.label, date: au.promoted, goal: null });
     }
@@ -406,7 +409,8 @@
     const by = new Map(); for (const u of ups) { if (!by.has(u.key)) by.set(u.key, []); by.get(u.key).push(u); }
     return [...by.values()].map((g) => { const main = g.find((u) => u.stage) || g.find((u) => !u.goal) || g[0]; return { main, goals: g.filter((u) => u.goal && u !== main), ids: g.map((u) => u.id) }; });
   }
-  function lvPath(u) { // the stages (a stage up) or the level before, the new one and the next (a level up), in the Map's language
+  // the stages (a stage up) or the level before, the new one and the next (a level up), in the Map's language
+  function lvPath(u) {
     if (u.path) return u.path();
     const m = kind('marker').find((x) => x.key === u.key); if (!m || (u.goal && !u.stage)) return null; let nodes = [];
     if (u.stage) {
@@ -437,12 +441,14 @@
     const seen = new Set(lvSeen()); const groups = lvGroups(levelUps().filter((u) => !seen.has(u.id) && !lvJumpSeen(u, seen)));
     if (!groups.length) { box.hidden = true; box.replaceChildren(); if (lvOpen) { document.documentElement.classList.remove('td-lvx-on'); lvOpen = null; } return; }
     const g = groups[0]; if (lvOpen && lvOpen.ids.join() === g.ids.join() && !box.hidden) return; // a re-render keeps the screen as it is
-    const u = g.main; const lvSt = (/^level (\d+)-/.exec(u.lvTxt || '') || [])[1]; // the athlete, Nov 15: no "1-4" on this screen; the level alone, the stage in words
+    // the athlete, Nov 15: no "1-4" on this screen; the level alone, the stage in words
+    const u = g.main; const lvSt = (/^level (\d+)-/.exec(u.lvTxt || '') || [])[1];
     const num = u.num ? u.num : u.stage ? String(u.stage) : u.goal ? '✓' : String(u.lv || String(u.lvTxt || '').replace(/^level /, ''));
     const card = el('div', 'td-lvx-card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 't-lvx-h'); card.setAttribute('aria-describedby', 't-lvx-d');
     mark(card, 'coach', null, null, 'level-up');
     const rings = el('div', 'td-lvx-rings' + (num.length > 2 ? ' is-long' : '') + (u.goal && !u.stage ? '' : ' no-cap')); rings.setAttribute('aria-hidden', 'true');
-    rings.append(el('span', 'td-lvx-r r3'), el('span', 'td-lvx-r r2'), el('span', 'td-lvx-r r1'), el('span', 'td-lvx-wave'), el('span', 'td-lvx-wave w2'), el('b', 'td-lvx-num', num), ...(u.goal && !u.stage ? [el('small', 'td-lvx-cap', 'Goal')] : [])); // a level up: the number alone (the athlete, Nov 15: "level" said once, in the heading)
+    // a level up: the number alone (the athlete, Nov 15: "level" said once, in the heading)
+    rings.append(el('span', 'td-lvx-r r3'), el('span', 'td-lvx-r r2'), el('span', 'td-lvx-r r1'), el('span', 'td-lvx-wave'), el('span', 'td-lvx-wave w2'), el('b', 'td-lvx-num', num), ...(u.goal && !u.stage ? [el('small', 'td-lvx-cap', 'Goal')] : []));
     const h = el('h2', 'td-lvx-h', u.head ? u.head : u.stage ? `Stage ${u.stage} unlocked!` : u.goal ? 'Block goal reached!' : u.back ? `Back to ${u.rank}!` : 'Level up!'); h.id = 't-lvx-h';
     const sk = el('div', 'td-lvx-sk'); const ic = el('span', 'td-lvx-ic'); ic.append(icon(u.icon || SKILL_ICON(u.key))); sk.append(ic, el('b', null, u.label));
     const area = u.area || SKILL_AREA[SKILL_ICON(u.key)]; const mean = u.mean || SKILL_MEAN[u.key]; const stW = !u.stage && !u.goal && lvSt ? `Stage ${lvSt}` : ''; const sm = (mean || area || stW) ? el('p', 'td-lvx-mean', [mean, area, stW].filter(Boolean).join(' · ')) : null;
@@ -457,7 +463,8 @@
     const conf = el('div', 'td-lvx-conf'); conf.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 30; i++) { const c = el('i'); c.style.left = `${(i * 37) % 97 + 1}%`; c.style.animationDelay = `${0.5 + ((i * 13) % 10) / 10}s`; c.style.setProperty('--y', `${105 + ((i * 7) % 25)}vh`); c.style.setProperty('--c', ['var(--ck-gold-ring)', 'var(--ck-gold-hi)', 'var(--ck-gold)'][i % 3]); conf.append(c); }
     const prev = lvOpen ? lvOpen.prev : document.activeElement;
-    box.classList.toggle('is-level', !u.stage && !u.goal && !u.habit); box.dataset.hb = u.habit || ''; // the athlete, Nov 15: silver for a level up, gold (and confetti) only for a stage or a goal
+    // the athlete, Nov 15: silver for a level up, gold (and confetti) only for a stage or a goal
+    box.classList.toggle('is-level', !u.stage && !u.goal && !u.habit); box.dataset.hb = u.habit || '';
     box.replaceChildren(conf, card); box.hidden = false; document.documentElement.classList.add('td-lvx-on'); lvOpen = { ids: g.ids, prev };
     const done = () => {
       const s = lvSeen(); for (const id of g.ids) if (!s.includes(id)) s.push(id);
@@ -471,7 +478,8 @@
     };
     btn.addEventListener('click', done);
     box.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(); return; } if (e.key !== 'Tab') return; const f = [...card.querySelectorAll('a[href], button')]; const i = f.indexOf(document.activeElement); if (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } };
-    card.tabIndex = -1; requestAnimationFrame(() => card.focus({ preventScroll: true })); // the screen reader starts at the heading; Tab reaches Open and the button
+    // the screen reader starts at the heading; Tab reaches Open and the button
+    card.tabIndex = -1; requestAnimationFrame(() => card.focus({ preventScroll: true }));
   }
   // Doing the plan (the athlete picked S-A "two lines", Phase 6, Nov 5, 2026; it replaces the Plan streak card): key-session
   // adherence first, then every scheduled session. The counts are the Week card's (weekAdh); every figure is derived from
@@ -524,9 +532,14 @@
   // The plan's day rows; a key session moved from the Readiness card sits on its new day at once (ready.js CX.planDays)
   const fWdLong = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' });
   const dayRows = () => (window.CX.planDays ? window.CX.planDays() : kind('day'));
+  // Skills sits below the first screen on the three tab Today: it draws when This week so far scrolls into view, or 6 s after
+  // the first draw, so the phone's open does not carry it (6.248.0; the athlete, Dec 17, 2026: the page died on open, he picked "Draw less at open")
+  const progSoon = () => { if (state.progSeen || document.documentElement.dataset.tabs === '7' || !alpha('three_tabs')) return renderProgress(); if (progSoon.t) return;
+    const go = () => { if (state.progSeen) return; state.progSeen = true; clearTimeout(progSoon.t); if (progSoon.o) progSoon.o.disconnect(); renderProgress(); };
+    progSoon.t = setTimeout(go, 6000); const s = $('w-totals'); if (window.IntersectionObserver && s) { progSoon.o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) go(); }); progSoon.o.observe(s); } };
   function renderToday() {
     applyScales(); // stages first, so Skills and the ribbon read the stage in use
-    renderKudos(); renderProgress(); renderAdh(); if (window.CX.renderAsk) window.CX.renderAsk();
+    renderKudos(); progSoon(); renderAdh(); if (window.CX.renderAsk) window.CX.renderAsk();
     const t = kind('today')[0];
     $('t-cc').hidden = true; // coachCall shows it again when there is a call to show
     const cst = dsState('coach');
@@ -565,7 +578,8 @@
       { const pb = $('t-presc-b'), bd = $('t-bounds'); if (bd && bd.parentNode !== pb) { pb.append(bd); pb.after($('t-presc-s'), $('t-more')); } }
       const box = $('t-planned'); box.replaceChildren();
       const todays = byRank(dayRows().filter((r) => r.date === TODAY));
-      const mvd = todays.find((r) => r.moved) || null; // a session moved in or out today: the card shows the plan row, not the morning's call
+      // a session moved in or out today: the card shows the plan row, not the morning's call
+      const mvd = todays.find((r) => r.moved) || null;
       // two sessions today (the athlete, Nov 21, 2026: "Shouldn't the lift show up as the primary"): each keeps its own symbol and sizes after
       // the check-in lands too, so the higher ranked one leads instead of both folding into the first session's card
       const two = alpha('day_sessions') && todays.filter((r) => r.type !== 'rest').length > 1;
@@ -585,7 +599,8 @@
           const w = `kind=day&date=${r.date}&order=${r.order}`;
           const h = mark(el('h3', 'ck-session-title', noTime(r.title)), 'coach', null, w, 'title without its time');
           if (!multi) box.append(h);
-          else { // two or more: each session its own symbol and sizes, done whenever (the athlete, Nov 16)
+          // two or more: each session its own symbol and sizes, done whenever (the athlete, Nov 16)
+          else {
             const ic = el('span', 'ck-sport td-sport td-sport-s'); ic.append(sportIcon(glyphOf(r)), el('span', 'ck-vh', String(r.type)));
             const row = el('div', 'td-sess-row'), tx = el('div', 'td-sess-tx'); row.dataset.order = String(r.order);
             const lead = !i && N(r.rank) === 0 && todays.length > 1;
@@ -755,7 +770,8 @@
     // the decision pre-selects its size once per check-in, unless that size is disabled
     const key = `${t.date}|${t.generated_at_utc || ''}`, inp = ['fallback', 'nominal', 'upper'].includes(c) ? document.querySelector(`#t-bounds input[value=${c}]`) : null;
     if (state.ccKey !== key) { state.ccKey = key; if (inp && !inp.disabled) state.bound = c; }
-    box.hidden = !t.swap; // direction G: the green size says what the call says; a swap still needs its words
+    // direction G: the green size says what the call says; a swap still needs its words
+    box.hidden = !t.swap;
   }
   // Session size (Fallback / Plan / Strong day): native radios in a Cockpit segmented control, one state key (state.bound).
   // 6.39.0 (the athlete, Nov 14, 2026, option C with his markup): the coach's size is green (state.rec), the chosen size reads in one line
@@ -1002,7 +1018,8 @@
   // full, right), a tick at 0, the fill in the status colour and a dot at the value. The number is calc night_gauge (the mean
   // of the four SD distances, read here, never recomputed). The word uses the tiles' cut-offs (zText): Typical inside 1 SD,
   // Low or High from 1 (Well from 2), Watch colour only on the low side from 1.5; higher is better for all four.
-  const USUAL = 1; // script-held (CHARTS.md 10): the usual range is average ± 1 SD (calc.js night), drawn as dashed marks
+  // script-held (CHARTS.md 10): the usual range is average ± 1 SD (calc.js night), drawn as dashed marks
+  const USUAL = 1;
   function renderGauge() {
     const g = rowsOk('night_gauge'), r = g && g[0], used = r ? N(r.used) || 0 : 0, v = r ? N(r.value) : null;
     const draw = $('n-g-draw'); draw.replaceChildren();
@@ -1260,7 +1277,8 @@
   const WK_LAB = [['Effort', /^(RPE|effort|HR\b|heart rate)/i], ['Fallback', /\bfallback\b|^not well|^if (it|you)\b.*\b(move|skip)/i], ['Extra', /push contract|free choice|bonus/i],
     ['Food', /maintenance day|\b(carb|eat|fuel)/i], ['When', /^(after|before|optional|log it|on base|replanned)\b|\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) if\b/i]];
   function wkKv(d, label) { const s = el('span', 'wk-kv'); const v = el('span', 'wk-kv-v'); s.append(el('span', 'wk-kv-k', label), v); d.append(s); return v; }
-  function wkLines(d, r, w) { // at the open row: Plan (as steps), Effort, Fallback; the rest goes to More detail (returned)
+  // at the open row: Plan (as steps), Effort, Fallback; the rest goes to More detail (returned)
+  function wkLines(d, r, w) {
     const sent = String(r.detail).replace(/\.\.+/g, '.').match(/[^.;]+(?:\([^)]*\)[^.;]*)*[.;]?/g) || [];
     const by = new Map(); const add = (k, t) => { if (!by.has(k)) by.set(k, []); by.get(k).push(t); };
     const dr = kind('day').find((x) => x.date === r.date && x.title === r.title) || {}; const rpe = dr.target_rpe, hr = N(dr.hr_cap);
@@ -1480,7 +1498,8 @@
   function renderWeek() {
     const wk = state.week;
     set('w-title', weekTitle(wk)); set('w-range', weekRange(wk));
-    $('w-prev').disabled = false; $('w-next').disabled = dayN(wk) >= dayN(monday(TODAY)) + 21; // three weeks ahead (the athlete, Nov 15, 2026: "Tentative plan made up to 3 weeks advance")
+    // three weeks ahead (the athlete, Nov 15, 2026: "Tentative plan made up to 3 weeks advance")
+    $('w-prev').disabled = false; $('w-next').disabled = dayN(wk) >= dayN(monday(TODAY)) + 21;
     const meta = kind('week').find((w) => w.week_start === wk);
     const ww = 'kind=week&week_start=' + wk;
     const wf = $('w-focus'); wf.replaceChildren(); wf.hidden = !meta;
@@ -1514,7 +1533,8 @@
     const kIn = adh.ks, kDone = adh.kDone;
     const wl = (rowsOk('weekly') || []).find((w) => w.week === wk);
     const lw = 'week=' + wk;
-    const wm = items.length ? wk : null; // derived figures name the week's rows; a week with none names only the dataset
+    // derived figures name the week's rows; a week with none names only the dataset
+    const wm = items.length ? wk : null;
     const strPlan = plan.filter((r) => r.type === 'strength').length, strDone = items.filter((r) => (r.done_disc === 'strength') && ['done', 'fallback', 'swapped', 'extra'].includes(r.status)).length;
     // script-held (CHARTS.md 10): the strength denominator is at least 2 a week, max(2, planned strength sessions)
     // one source (alpha three_tabs, 6.198.0): the Lift card, Habits and this tile read the week's lift target; they read 2 of 3 and 2 of 4
@@ -1525,7 +1545,8 @@
       wkTile('Hours done', dv(f1(doneMin / 60), 'done-hours', wm), planMin ? ['of ', dv(f1(planMin / 60), 'plan-hours', wm), ' h'] : 'h', planMin ? '' : 'No plan for this week', planMin ? doneMin / planMin : null, wm, 'accent'),
       kIn.length ? wkTile('Key sessions', dv(String(kDone), 'key-done', wm), ['of ', dv(String(kIn.length), 'key-n', wm)], [dv(String(doneN), 'sessions-done', wm), ' of ', dv(String(plan.length), 'sessions-planned', wm), ' sessions overall'], kDone / kIn.length, wm, 'good')
         : wkTile('Sessions done', dv(String(doneN), 'sessions-done', wm), plan.length ? ['of ', dv(String(plan.length), 'sessions-planned', wm)] : '', doneRows.length > doneN ? ['+', dv(String(doneRows.length - doneN), 'sessions-unplanned', wm), ' not in the plan'] : '', plan.length ? doneN / plan.length : null, wm, 'good'),
-      (() => { // Effort mix (the athlete, Nov 15, 2026, picked "Easy, steady, hard minutes" over a bare effort load number): the week's
+      // Effort mix (the athlete, Nov 15, 2026, picked "Easy, steady, hard minutes" over a bare effort load number): the week's
+      (() => {
         // rated minutes in the words of "How hard was it?", Easy (Very easy, Easy), Steady and Hard (Hard, Very hard); calc weekly
         // holds the sums. Then (the athlete on the options page: "my concern is trying to push to fill this up to have completion";
         // "always a full ring but partitioned by wedge of effort easy/steady/hard using the colors in the bar chart. there should
@@ -1665,7 +1686,8 @@
     const keys = ['bike', 'run', 'swim', 'strength', 'hike', 'other'];
     const hours = state.mode === 'hours';
     const MIX = [['easy', 'Easy', 'seq-1'], ['steady', 'Steady', 'seq-3'], ['hard', 'Hard', 'seq-5'], ['unrated', 'Not rated', 'fg-3']]; // effort mix, Nov 15, 2026
-    const liveMix = weekLiveMix(); // 6.87.1: dashboard ratings count before the morning run copies them (the ring reads the same)
+    // 6.87.1: dashboard ratings count before the morning run copies them (the ring reads the same)
+    const liveMix = weekLiveMix();
     const table = weeks.map((w) => { const o = { week: w }; for (const k of keys) o[k] = by[w] ? N(by[w][k]) || 0 : 0; o.load = by[w] ? N(by[w].load) || 0 : 0; o.rated = by[w] ? by[w].rated : 0; for (const m of ['easy', 'steady', 'hard']) o[m] = by[w] ? (N(by[w][m + '_min']) || 0) / 60 : 0; liveMix(o); o.total = keys.reduce((s, k) => s + o[k], 0); o.unrated = Math.max(0, o.total - o.easy - o.steady - o.hard); o.plan = plannedBy[w] || null; return o; });
     const present = keys.filter((k) => table.some((t) => t[k] > 0));
     const curIn = hours && weeks.includes(cur) && TN - dayN(cur) + 1 < 7 ? { x: cur, days: TN - dayN(cur) + 1, of: 7 } : null;
@@ -2007,7 +2029,8 @@
   // metric_compare/<tile> (saved_at) or this device's cx-scales2 {id, at}, which only bridges until the store answers.
   const STAGE_GRACE = 28; // days; the athlete's pick on the grace card (Nov 14, 2026)
   const STEP_UP = /^Top (20|10|5|1|0\.5)%/;
-  const scalesMemo = new WeakMap(); // Speed (6.76.0): a marker's scales text is read once per row, not on every draw
+  // Speed (6.76.0): a marker's scales text is read once per row, not on every draw
+  const scalesMemo = new WeakMap();
   const scalesOf = (m) => { if (!m || !m.scales) return []; if (scalesMemo.has(m)) return scalesMemo.get(m); let out = []; try { const v = typeof m.scales === 'string' ? JSON.parse(m.scales) : m.scales; out = Array.isArray(v) ? v : []; } catch (e) { out = []; } scalesMemo.set(m, out); return out; };
   const scaleTile = (m) => { const o = kind('marker').find((x) => String(x.pair || '').split(',').map((k) => k.trim()).includes(m.key)); return o ? o.key : m.key; };
   const scaleSort = (sc) => sc.slice().sort((x, y) => (Number(x.stage) || 2) - (Number(y.stage) || 2) || (y.stage_label === 'Your race') - (x.stage_label === 'Your race') || (Number(x.km) || 0) - (Number(y.km) || 0)); // races shortest first
@@ -2031,7 +2054,11 @@
     return seriesFor(m);
   }
   // the automatic stage from history: { cur, unlocked, promoted (date), lastOk (last date the stage was earned), graceEnd, scale }
-  function autoStage(m) {
+  // the same history gives the same stage: kept per coach data arrival (and the fitness rows' end for run and bike), so a redraw does not walk it again (6.248.0)
+  const stMemo = new WeakMap();
+  function autoStage(m) { const rows = rowsOk('coach'); if (!rows) return autoStageRaw(m); let c = stMemo.get(rows); if (!c) stMemo.set(rows, (c = new Map())); const f = m.section === 'calc' && (m.key === 'run' || m.key === 'bike') ? rowsOk('fitness') : null, l = f && f.length ? f[f.length - 1] : null;
+    const k = [m.key, m.better, TN, f ? f.length : -1, l ? l.date + '/' + l.avg28 : ''].join('|'); if (!c.has(k)) c.set(k, autoStageRaw(m)); return c.get(k); }
+  function autoStageRaw(m) {
     const sc = scaleSort(scalesOf(m)); if (sc.length < 2) return null; const rows = tileSeries(m); if (!rows) return null;
     const stages = [...new Set(sc.map(stageNo))].sort((a, b) => a - b); const scaleAt = (st) => sc.find((s) => stageNo(s) === st && !raceRetired(s)) || sc.find((s) => stageNo(s) === st); // a retired race is never the automatic pick
     let i = 0, top = 0, promoted = null, lastOk = null;
@@ -2215,7 +2242,8 @@
       const c = coin(stageNo(s)); if (s.done === false) c.classList.add('is-booked'); // booked, not finished
       l.append(inp, c); if (on) l.append(el('span', 'ft-chiptext', scaleShort(s))); box.append(l); // the chip names the scale only, no level (the athlete)
     }
-    if (shown.more) { // the coins over the cap fold into one +N button; it opens them in place (Your path keeps every scale)
+    // the coins over the cap fold into one +N button; it opens them in place (Your path keeps every scale)
+    if (shown.more) {
       const b = el('button', 'ft-coinopt ft-coinmore', `+${shown.more}`); b.type = 'button'; b.setAttribute('aria-label', `Show ${shown.more} more race ${shown.more === 1 ? 'comparison' : 'comparisons'}`);
       b.addEventListener('click', () => { state.coinsAll[m.key] = true; renderFitness(); ftFocus('#f-race input:not(:disabled)'); }); box.append(b); }
     wrap.append(box); const sp = $('f-sport'); if (sp) sp.after(wrap); else $('c-fit').before(wrap); // directly under the distance switch (the athlete)
@@ -2253,7 +2281,8 @@
     for (const [k, lab] of Object.entries(FT_SPORTS)) { const s = el('span', 'ft-keyi'); const i = el('i', 'ft-sw'); i.setAttribute('aria-hidden', 'true'); i.dataset.sport = sportTok(k); s.append(i, lab); key.append(s); }
     box.replaceChildren(key);
     for (const g of groups) {
-      const co = window.CX.cardOrder && window.CX.cardOrder(g.key); // the athlete's own order of the cards in this group (metrics.js Reorder), else the coach's rank
+      // the athlete's own order of the cards in this group (metrics.js Reorder), else the coach's rank
+      const co = window.CX.cardOrder && window.CX.cardOrder(g.key);
       const at = (k) => (co && co.includes(k.key) ? co.indexOf(k.key) : 1000 + N(k.rank));
       const ks = kpis.filter((k) => k.group === g.key && tiles.has(k.key)).sort((a, b) => (co ? at(a) - at(b) : N(a.rank) - N(b.rank))); if (!ks.length) continue;
       const gw = 'kind=fit_group&key=' + g.key;
@@ -2485,7 +2514,7 @@
   // The basis of a scale band: a chart band token (series-8 research, series-2 race target, chart-threshold coach), the same tokens the chart draws
   const BASIS = { research: { label: 'Research / population', word: 'research', color: () => tokv('series-8'), tone: 'series-8' }, race: { label: 'Race target', word: 'race target', color: () => tokv('series-2'), tone: 'series-2' }, coach: { label: 'Coach estimate', word: 'coach', color: () => tokv('chart-threshold'), tone: 'chart-threshold' } };
   const basisOf = (b) => BASIS[b] || BASIS.coach;
-  function tiersOf(m) { return String(m.tiers || '').split(';').filter(Boolean).map((t) => { const [label, lo, hi, note, basis] = t.split('|'); return { label, lo: lo === '' ? null : +lo, hi: hi === '' ? null : +hi, note, basis: basis || m.basis || 'coach' }; }); }
+  function tiersOf(m) { const TC = tiersOf.c || (tiersOf.c = new Map()), k = String(m.tiers || '') + '\u0001' + (m.basis || ''); const c = TC.get(k); if (c) return c; if (TC.size > 400) TC.clear(); const r = String(m.tiers || '').split(';').filter(Boolean).map((t) => { const [label, lo, hi, note, basis] = t.split('|'); return { label, lo: lo === '' ? null : +lo, hi: hi === '' ? null : +hi, note, basis: basis || m.basis || 'coach' }; }); TC.set(k, r); return r; }
   function basisTag(b) { const t = el('span', 'ft-btag', basisOf(b).label); t.style.color = basisOf(b).color(); /* the tag names a chart band: the band's own token */ return t; }
   const ZOOMS = [['close', 'Close up'], ['near', 'Nearby levels'], ['all', 'All levels']];
   function zoomOf(key) { return state.zoom[key] || 'near'; }
@@ -2534,7 +2563,7 @@
   }
   // steps inside a level are counted, never Roman numerals (the athlete, Nov 15, 2026, option 4: "getting rid of the" numerals;
   // the tile shows the level name and one bar segment per step)
-  function subtiersOf(m) {
+  function subtiersOf(m) { const STC = subtiersOf.c || (subtiersOf.c = new Map()), k = [m.tiers, m.basis, m.split, m.splits, m.better].join('\u0001'); let r = STC.get(k); if (!r) { if (STC.size > 400) STC.clear(); STC.set(k, (r = subtiersRaw(m))); } return r; } function subtiersRaw(m) {
     // 3 steps per level when a row carries no split (the athlete, Nov 15, 2026: exactly 3 on every level; 6.55.5)
     const ts = tiersOf(m); const n0 = Math.max(1, Number(m.split) || 3); const better = Number(m.better) || 1; const out = [];
     const per = String(m.splits || '').split(',').filter((x) => x.trim() !== '').map(Number); // per-band sub-levels: finer near the top (the athlete, Nov 8, 2026)
@@ -2590,7 +2619,8 @@
     return { latest, cur, band, pct: pt.pct, notional: pt.notional, next, reached, dist: next ? Math.abs(next.v - latest) : null };
   }
   function pctFromFront(norm, v) {
-    const raw = typeof norm.breakpoints === 'string' ? JSON.parse(norm.breakpoints) : norm.breakpoints; // the runtime returns nested fields as JSON text (6.98.0: read raw, the percentile came out as 100th)
+    // the runtime returns nested fields as JSON text (6.98.0: read raw, the percentile came out as 100th)
+    const raw = typeof norm.breakpoints === 'string' ? JSON.parse(norm.breakpoints) : norm.breakpoints;
     const bp = [...raw].map((b) => [N(b[0]), N(b[1])]).sort((a, b) => a[0] - b[0]); const better = Number(norm.better) || 1;
     if (better === -1) {
       if (v <= bp[0][0]) return bp[0][1] * (bp[0][0] ? v / bp[0][0] : 1);
@@ -2765,7 +2795,8 @@
     box.before(nb);
   }
   const SWP = (k) => k === 'swim' || k === 'swimspeed_c';
-  function drawMarker(m, box, lg, note, withWhy, ownKey) { // ownKey: markerDetail draws the block key under the chart (Fitness tab, 6.98.0)
+  // ownKey: markerDetail draws the block key under the chart (Fitness tab, 6.98.0)
+  function drawMarker(m, box, lg, note, withWhy, ownKey) {
     const allPts = kind('mpt').filter((p) => p.key === m.key && N(p.value) !== null).sort((a, b) => (a.date < b.date ? -1 : 1));
     const pts = inSpan(allPts);
     if (box.parentNode) box.parentNode.querySelectorAll(':scope > .ft-basis').forEach((x) => x.remove());
@@ -2791,7 +2822,8 @@
       return;
     }
     if (m.key === 'climb' && pts.some((p) => ['g1', 'g2', 'g3'].some((k) => N(p[k]) !== null))) { drawClimbRuns(m, box, lg, pts, allPts); return; }
-    const rows = pts.map((p) => ({ date: p.date, value: N(p.value), raw: N(p.raw), off: N(p.off), extra: p.extra })); // off: a session shown but not scored (durability: hard or uneven days, outdoor rides)
+    // off: a session shown but not scored (durability: hard or uneven days, outdoor rides)
+    const rows = pts.map((p) => ({ date: p.date, value: N(p.value), raw: N(p.raw), off: N(p.off), extra: p.extra }));
     const hasOff = rows.some((r) => r.off !== null);
     const hasRaw = rows.some((r) => r.raw !== null);
     const fmt = SWP(m.key) ? (v) => mss(v / 60) : RT(m.key) ? (v) => rtime(v) : (m.key === 'trailgap' || m.key === 'trailspeed') ? (v) => mss(v) : (v) => f1(v).replace(/\.0$/, '');
@@ -2862,7 +2894,8 @@
     else if (state.page === 'trends') renderTrends();
     else if (state.page === 'lifts') { if (window.CX.renderLifts) window.CX.renderLifts(); }
     else if (window.CX.renderRaces) window.CX.renderRaces(); // season.js
-    if (window.CX.t3) window.CX.t3.after(); // tabs3.js (alpha three_tabs): the cards this home borrows from other pages
+    // tabs3.js (alpha three_tabs): the cards this home borrows from other pages
+    if (window.CX.t3) window.CX.t3.after();
     // the switches are known: [data-sw] shows (index.html cx-tabs; missing can be before the first data, so the 8 s timer covers it)
     if (/^(ok|error)$/.test(ds('coach').status)) document.documentElement.classList.add('sw-known');
     window.CX.rendered = true;

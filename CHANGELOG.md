@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.248.1 (2026-12-17)
+- Dashboard, Feature: chart_crash_guard (Beta, no switch). Draw less at open (the kit maker, Dec 17, 2026: the page still died on open on their iPhone; a test page on their phone showed the code loads in 0.2 s and the weight is the data plus the drawing; they picked "Both, draw less first", 11:17 AM ET). Half of Today's draw was the Skills stages: every draw walked each tile's whole history and re-read each ladder from its text for every reading. Each ladder is now read once, a tile's stage is kept for the same coach data, and on the three tab Today the Skills card, below the first screen, draws when This week so far scrolls into view or 6 s after the first draw. Open draws about 35% shorter in the harness at 6x slower CPU. Test: coach/tests/test_draw_less.py. Next: a small Today data file, the full history only on Plan and Progress.
+
 ## 6.248.0 (2026-12-16)
 - Changes to the original athlete's own coaching only; nothing in the shared engine.
 
