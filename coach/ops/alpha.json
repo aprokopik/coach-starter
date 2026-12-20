@@ -350,6 +350,10 @@
   {
    "id": "ready_page",
    "status": "alpha"
+  },
+  {
+   "id": "lifetime_best",
+   "status": "beta"
   }
  ]
 }

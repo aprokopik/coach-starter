@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.251.0 (2026-12-20)
+- Dashboard, Feature: lifetime_best (Beta, no switch). A run time tile can name a lifetime best from before the watch (the kit maker, Dec 20, 2026: yes to showing a half run before their Garmin history). A benchmarks.json result row with `lifetime: true` is text only: markers.py lifetime_note adds "lifetime <text> (<short>)" to the tile line when it beats the watch era all-time best; it is never charted and gives no level or kudos, and the 5K series leaves such rows out. Data: the reported half row. Tests: coach/tests/test_lifetime_best.py.
+
 ## 6.250.0 (2026-12-19)
 - Tools, Feature: none (a timing tool and a written rule, nothing new on the page). One timing for fitness tests (the kit maker, Dec 19, 2026: yes to writing it down after the end-of-block 5K was first logged on timer time, 24:53 instead of 24:33). Root cause: the moving time choice made at the Nov 26 baseline lived only in that result's note, so the next result was worked out by hand a different way. New coach/tools/test_result.py times any run, ride or swim test from its activity: moving time over the exact test distance, unrounded from the activity file unless activities.csv carries a correction, refusing a distance more than 5% off. benchmarks.json about and the 5K protocol, DASHBOARD.md Zones and benchmarks and a LIBRARY.md evidence map row (agreed statement, Convention) name it. Automatic run bests are unchanged. Tests: coach/tests/test_test_result.py.
 

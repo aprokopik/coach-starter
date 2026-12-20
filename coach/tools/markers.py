@@ -812,6 +812,15 @@ def htime(minutes):
     return mss(sec) if sec < 3600 else f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
 
 
+def lifetime_note(rows, watch_best):
+    """' · lifetime 1:57 (2019, no watch)' for a benchmarks.json result row with `lifetime` true that beats the watch era best
+    (the athlete, Dec 20, 2026: a 2019 half run before his Garmin history). Text only: never charted, never a level or a kudos."""
+    best = min((r for r in rows if r.get("lifetime") and _f(r.get("value"))), key=lambda r: _f(r["value"]), default=None)
+    if not best or _f(best["value"]) >= watch_best:
+        return ""
+    return f" · lifetime {best.get('text') or htime(_f(best['value']))} ({best.get('short') or str(best.get('date', ''))[:4]})"
+
+
 def best_efforts(acts, split="fastestSplit_5000", lo=12, hi=60):
     """Garmin's fastest stretch of one distance inside each run (activity summary fastestSplit_<metres>, seconds), oldest
     first: (date, minutes, run km, avg HR, activity name). Treadmill runs are left out (no GPS distance).
@@ -1516,7 +1525,7 @@ def build(today, rows_so_far):
     wt = [(r["date"], _f(r.get("weight_kg"))) for r in summ if _f(r.get("weight_kg"))]
     efforts5 = best_5k_efforts(acts)
     for order, key, label, unit in ((5, "ftp", "Bike FTP", "W"), (7, "5k", "5K time", "")):
-        rs = sorted(res.get(key, []), key=lambda r: r.get("date"))
+        rs = sorted([r for r in res.get(key, []) if not r.get("lifetime")], key=lambda r: r.get("date"))  # lifetime rows: text only
         nxt = (defs.get(key) or {}).get("next")
         if key == "5k" and efforts5:
             best5 = five_k_series(efforts5, rs, T)
@@ -1545,7 +1554,7 @@ def build(today, rows_so_far):
                 c2, a2 = ser["current"], ser["all_time"]
                 marker("pair", order, dk, {"half": "Half marathon time", "marathon": "Marathon time"}.get(dk, f"{dl} time"), htime((c2 or (None, ser["points"][-1][1]))[1]), "",
                        (f"Best in a run, last {FIVEK_WINDOW} days ({_d(c2[0]).strftime('%b %-d')})" if c2 else f"None in {FIVEK_WINDOW} days; last best {_d(ser['points'][-1][0]).strftime('%b %-d, %Y')}")
-                       + f" · all-time {htime(a2[1])} ({_d(a2[0]).strftime('%b %Y')})", "", "",
+                       + f" · all-time {htime(a2[1])} ({_d(a2[0]).strftime('%b %Y')})" + lifetime_note(res.get(dk, []), a2[1]), "", "",
                        f"Fastest stretch of this distance inside any run, from Garmin (its best-effort split, GPS), as the best of the {FIVEK_WINDOW} days up to each run; "
                        "dots are each run's own. A best effort inside a training run is a floor on race fitness, not a race. Estimated.", "Estimated", "line")
                 out[-1].update(sport_label=dl, seg=seg, better=-1)

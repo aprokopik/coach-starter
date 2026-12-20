@@ -364,6 +364,16 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: push-ups and a low load bench press (about 40% 1RM) gave similar gains in chest and triceps thickness and in bench press strength.
 - Certainty low (small trial, untrained) · Fit moderate · New
 
+### TR-68 Sousa et al. 2024: recovery in resistance training microcycle construction (narrative review)
+- Sousa CA, Zourdos MC, Storey AG, Helms ER. J Hum Kinet 2024;91(Spec Issue):205-223. https://doi.org/10.5114/jhk/186659 (PMC11057610, open access) · narrative review of 24 studies · FT (first 100k characters read)
+- Finding: lower body sessions took about 48 to 72 h to recover, upper body about 24 h or less. Going to failure, higher session volume, multi-joint, eccentric and long-muscle-length work all lengthened recovery (3 x 10 to failure took 24 to 48 h longer than 6 x 5 at the same load). The authors say the evidence is not yet prescriptive: space sessions that load the same muscles, put lower-fatigue or opposite-muscle sessions before priority days, and add volume only if recovery allows. No fixed spacing rule and no full body vs split recommendation.
+- Certainty low (narrative review of small lab studies) · Fit high · New
+
+### TR-69 Morán-Navarro et al. 2017: recovery after lifting to failure or not
+- Morán-Navarro R, Pérez CE, Mora-Rodríguez R, et al. Eur J Appl Physiol 2017;117(12):2387-2399. https://doi.org/10.1007/s00421-017-3725-7 (PubMed 28965198) · randomized crossover, 10 resistance-trained men, bench press and full squat · ABS
+- Finding: 3 x 10 to failure caused a larger drop in jump height and bar velocity than the same volume done as 6 x 5 with 5 reps in reserve, and recovery between 24 and 48 h was faster after the non-failure sessions (3 x 5 and 6 x 5). Failure slowed recovery for up to 24 to 48 h. Measured from 12 h before to 72 h after.
+- Certainty low (n = 10, men) · Fit moderate · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury
