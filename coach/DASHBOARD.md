@@ -282,7 +282,7 @@ The steps are in `coach/ops/RUNBOOK.md` (Publish): `python3 coach/tools/vo2max.p
 ## Zones and benchmarks: `coach/zones.json` and `coach/benchmarks.json` (Fitness tab)
 
 - `zones.json`: `kind: "zone"` rows per set (run, bike, default) with `zone`, `lo`, `hi`, `name`. Provisional (wrist HR, estimated thresholds); recalculate after the FTP and 5K tests, then rebuild.
-- `benchmarks.json`: `kind: "benchmark"` (key, order, name, unit, better, status scheduled or proposed, next, when, protocol, why) and `kind: "result"` (key, date, value as a number, text as shown, note, source Reported or Measured). After a test, add a result row, set the benchmark's `next` to the following test date, rebuild and upload coach.json. The Swim CSS test is a proposal until the athlete agrees.
+- `benchmarks.json`: `kind: "benchmark"` (key, order, name, unit, better, status scheduled or proposed, next, when, protocol, why) and `kind: "result"` (key, date, value as a number, text as shown, note, source Reported or Measured). After a test, add a result row with `value` and `text` from `python3 coach/tools/test_result.py <activity_id> --km <distance>` (moving time over the exact distance, the one timing for every test: the athlete, Nov 26 and Dec 19, 2026; the Dec 19 5K was first logged on timer time, 20 s slow), set the benchmark's `next` to the following test date, rebuild and upload coach.json. Automatic run bests (mile to full) stay Garmin's fastest stretch inside outdoor runs. The Swim CSS test is a proposal until the athlete agrees.
 - Fitness markers are computed on the page (calc `fitness`) from activities and resting HR; their method is in the calc description. Estimated.
 
 ## Markers: `marker`, `mpt`, `kudos`, `goal` and `progress` rows (Fitness, Health, Today)

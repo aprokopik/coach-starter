@@ -1,6 +1,6 @@
 {
  "about": "Which files are the kit's own (replaced by setup/update.py) and which are the athlete's (never touched). Do not edit.",
- "version": "6.249.0",
+ "version": "6.250.0",
  "kit_files": [
   ".github/pull_request_template.md",
   ".github/workflows/backfill-garmin.yml",
@@ -251,6 +251,7 @@
   "coach/tools/swim_speed.py",
   "coach/tools/targets.py",
   "coach/tools/task_watch.py",
+  "coach/tools/test_result.py",
   "coach/tools/trail_effort.py",
   "coach/tools/trips.py",
   "coach/tools/units.py",
