@@ -5,7 +5,7 @@
 // those kinds (calc.js reads plan, day, feel, weight, alpha, hr_anchor and steady_run rows). Loaded after store.js.
 (() => {
   const MARK = String.fromCharCode(167), TOKEN = new RegExp(MARK + '(\\d+)', 'g');
-  const SHARED = new Set(['norm', 'mpt', 'lab_marker', 'marker']);
+  const SHARED = new Set(['norm', 'mpt', 'lab_marker', 'marker', 'marker_scales']);
   // the runtime hands nested fields over as JSON text (DASHBOARD.md), so the list can arrive as a string
   const listOf = (w) => {
     if (!w) return null; if (Array.isArray(w.list)) return w.list;
@@ -28,6 +28,20 @@
   // loads it, so coach_more is read only after CX.coachMore() (tabs3.js: leaving Today, or the seven tab layout); until it
   // lands every reader sees core alone, and the runtime's onData then draws again with both. A coach dataset with no
   // split row is the whole file, read as before.
+  // The reading notes of each marker's scales (source, anchor, population) and the older chart points wait in
+  // coach_more too (6.253.0; the athlete, Dec 22, 2026): a {kind: 'marker_scales', key, notes} row goes back into its marker's
+  // scales (a new row object; the rows as read stay as read). Today's level ups read the ladders, which stay in core.
+  const pj = (v) => { if (v && typeof v === 'object') return v; try { return JSON.parse(v); } catch (e) { return null; } };
+  const join = (core, more) => {
+    const nt = new Map(); for (const r of more) if (r && r.kind === 'marker_scales') nt.set(r.key, r.notes);
+    const put = (r) => {
+      const sc = pj(r.scales), n = pj(nt.get(r.key)); if (!Array.isArray(sc) || !n) return r;
+      return Object.assign({}, r, { scales: JSON.stringify(sc.map((x) => (x && n[x.id] ? Object.assign({}, x, n[x.id]) : x))) });
+    };
+    const out = nt.size ? core.map((r) => (r && r.kind === 'marker' && nt.has(r.key) && r.scales ? put(r) : r)) : core.slice();
+    for (const r of more) if (!(r && r.kind === 'marker_scales')) out.push(r);
+    return out;
+  };
   let want = false;
   try {
     const raw = dash.data.bind(dash); let seen = null, seenM = null, done = null;
@@ -40,7 +54,7 @@
       if (d.data !== seen || more !== seenM) {
         seen = d.data; seenM = more;
         done = decode(d.data); if (split) done = done.filter((r) => r.kind !== 'split');
-        if (more) done = done.concat(decode(more));
+        if (more) done = join(done, decode(more));
       }
       return Object.assign({}, d, { data: done });
     };

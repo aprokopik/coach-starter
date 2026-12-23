@@ -24,7 +24,7 @@ import re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MARK = "§"  # §: never in a built row (dump() checks, and writes plain if one ever is)
 TOKEN = re.compile(MARK + r"(\d+)")
-SHARED = ("norm", "mpt", "lab_marker", "marker")  # read by the page and the tools only
+SHARED = ("norm", "mpt", "lab_marker", "marker", "marker_scales")  # read by the page and the tools only
 KEEP = {"kind", "key", "date"}
 WHOLE_MIN = 24   # a whole field this long or longer, written 2+ times, is kept once
 PHRASE_MIN = 8   # a phrase of a level band sentence this long or longer, written 2+ times, is kept once
@@ -207,12 +207,93 @@ MORE = frozenset((
 SPLIT_DIR = os.path.join(ROOT, "coach", "dashboard", "split")  # git ignored: built from coach.json, uploaded, never committed
 
 
+# Lighter open file (6.253.0; the athlete, Dec 22, 2026, picked the trims after the nightly fixer's warning that `coach at open`
+# was at 91% of its cap and growing about 4 KB a day). Two more things wait for coach_more, by part rather than by kind:
+# - the reading notes inside each marker's `scales` (SCALE_NOTES: the source sentence, the anchor note and the
+#   population line of every comparison scale): core keeps the scales with their ladders, which Today's Skills reads to
+#   find level ups, and coach_more carries one {kind: marker_scales, key, notes} row per marker, which words.js puts
+#   back into the scales once coach_more lands (moving the whole scales changed Today's level ups: splittoday.js);
+# - `mpt` chart points older than MPT_DAYS before the newest point: Today reads the recent ones only.
+# Plan `day` rows stay whole in core: the runtime's calc "Week plan vs done" reads them and never sees coach_more, so an
+# older day there would leave past weeks without their plan (the third trim measured, 23 KB, was dropped for that).
+MPT_DAYS = 365
+SCALE_NOTES = ("rank_src", "anchor", "population")
+
+
+def _mpt_cut(rows):
+    """The first date kept in core for mpt points: MPT_DAYS before the newest point ('' keeps them all)."""
+    import datetime
+    ds = [r.get("date") for r in rows if r.get("kind") == "mpt" and isinstance(r.get("date"), str) and len(r["date"]) >= 10]
+    if not ds:
+        return ""
+    newest = datetime.date.fromisoformat(max(ds)[:10])
+    return (newest - datetime.timedelta(days=MPT_DAYS)).isoformat()
+
+
 def split(rows):
     """(core rows, more rows) from decoded rows. Core ends with one `split` row naming the second dataset, which tells the
     page to read it off Today; a core file without that row (a whole coach.json) is read as it always was."""
-    core = [r for r in rows if r.get("kind") not in MORE and r.get("kind") != "split"]
-    more = [r for r in rows if r.get("kind") in MORE]
+    cut = _mpt_cut(rows)
+    core, more = [], []
+    for r in rows:
+        k = r.get("kind")
+        if k == "split":
+            continue
+        if k in MORE:
+            more.append(r)
+        elif k == "mpt" and cut and str(r.get("date", ""))[:10] < cut:
+            more.append(r)
+        elif k == "marker" and r.get("scales"):
+            kept, notes = _scale_parts(r["scales"])
+            if notes:
+                core.append(dict(r, scales=kept))
+                more.append({"kind": "marker_scales", "key": r.get("key"), "notes": notes})
+            else:
+                core.append(r)
+        else:
+            core.append(r)
     return core + [{"kind": "split", "more": "coach_more", "kinds": len({r["kind"] for r in more})}], more
+
+
+def _scale_parts(scales):
+    """(scales without the reading notes, the notes as JSON text {scale id: {field: text}}); notes '' when none moved."""
+    try:
+        sc = json.loads(scales)
+    except (TypeError, ValueError):
+        return scales, ""
+    if not isinstance(sc, list):
+        return scales, ""
+    notes = {}
+    for x in sc:
+        if isinstance(x, dict) and x.get("id"):
+            n = {f: x.pop(f) for f in SCALE_NOTES if f in x}
+            if n:
+                notes[str(x["id"])] = n
+    if not notes:
+        return scales, ""
+    return (json.dumps(sc, separators=(",", ":"), ensure_ascii=False),
+            json.dumps(notes, separators=(",", ":"), ensure_ascii=False))
+
+
+def _scale_join(scales, notes):
+    try:
+        sc, n = json.loads(scales), json.loads(notes)
+    except (TypeError, ValueError):
+        return scales
+    for x in sc:
+        if isinstance(x, dict) and str(x.get("id")) in n:
+            x.update(n[str(x["id"])])
+    return json.dumps(sc, separators=(",", ":"), ensure_ascii=False)
+
+
+def join(core, more):
+    """The whole rows back from the two parts, as the page sees them once coach_more lands (words.js does the same).
+    Scales come back compact, like a decoded file: the same once parsed."""
+    notes = {r.get("key"): r.get("notes") for r in more if r.get("kind") == "marker_scales"}
+    out = [dict(r, scales=_scale_join(r["scales"], notes[r.get("key")]))
+           if r.get("kind") == "marker" and r.get("key") in notes and r.get("scales") else r
+           for r in core if r.get("kind") != "split"]
+    return out + [r for r in more if r.get("kind") != "marker_scales"]
 
 
 def write_split(src=None, out_dir=None, root=ROOT):
