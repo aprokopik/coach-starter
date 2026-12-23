@@ -374,6 +374,11 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: 3 x 10 to failure caused a larger drop in jump height and bar velocity than the same volume done as 6 x 5 with 5 reps in reserve, and recovery between 24 and 48 h was faster after the non-failure sessions (3 x 5 and 6 x 5). Failure slowed recovery for up to 24 to 48 h. Measured from 12 h before to 72 h after.
 - Certainty low (n = 10, men) · Fit moderate · New
 
+### TR-70 Daniels and Gilbert 1979; Daniels 2022: VDOT and training paces from a race result
+- Daniels J, Gilbert J. Oxygen Power: Performance Tables for Distance Runners. Tempe AZ, self-published, 1979 · Daniels J. Daniels' Running Formula, 4th ed. Champaign IL, Human Kinetics, 2022 · expert method (regression on runners' oxygen cost and race times; coaching book) · BOOK
+- Finding: a race time gives a VDOT (the oxygen cost of race speed over the share of VO2max held for that time). Training paces are set as shares of it: easy 59-74%, marathon 75-84%, threshold 83-88%, interval 95-100%. The equations are widely reused (a training partner Daniels' VDOT calculator).
+- Certainty moderate (expert method, decades of coaching use, not a trial) · Fit high · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

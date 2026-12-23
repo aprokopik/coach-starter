@@ -13,6 +13,15 @@ when it differs. Swim zones are the run zones minus the run to swim anchor gap (
 because wrist HR in the water is unreliable (IR-34): effort leads in the pool. A Peloton ride (Peloton in its title, how or
 says) shows the Peloton power zone for the FTP share, never watts, since Peloton output is not set to the Zwift FTP.
 
+Run speed (the athlete, Dec 22, 2026, after asking "idk what speed to go at" for a 5x5 min run threshold: "Can you make sure that kind
+of coaching is in the more info always"): every run size also gets "Speed 8:20-8:39/mi (6.9-7.2 mph)", read from the newest
+5K result in coach/benchmarks.json through Daniels' VDOT model (TR-70: Daniels and Gilbert 1979 oxygen cost and time to
+exhaustion curves; Daniels' Running Formula pace bands): zone 1-2 easy pace (62-70% of VDOT), zone 3 marathon pace
+(78-82%), zone 4 threshold pace (84-88%), zone 5 interval pace (95-100%); a zone span such as "3-4" runs from the slower
+end of the first to the faster end of the last. Treadmill speed in mph (km/h in metric) is given since most quality runs
+are on the treadmill. Not on trail runs (title or how says trail: climbs make pace meaningless, HR leads) or race and test
+rows (their own plan). The 5K is not adjusted for treadmill incline (Estimated).
+
 annotate(rows) adds min_tgt, plan_tgt, max_tgt (like "Effort 2-3 · Zone 2 (HR 120-135) · Power 92-124 W (56-75% FTP)") to the coach.json
 day rows (build_dashboard.py); the page shows the picked size's line (sizes.js). problems(rows) is the guard key_check.py runs:
 from TARGET_FROM every run, ride, swim, walk, race or test size with minutes needs an effort and a zone, every ride size an
@@ -76,6 +85,56 @@ def ftp(root=ROOT):
     return res[-1][1] if res else None
 
 
+def five_k(root=ROOT):
+    """The newest 5K result in coach/benchmarks.json, in minutes, or None (lifetime rows are text only and left out)."""
+    res = sorted((r.get("date") or "", float(r["value"])) for r in _load("coach/benchmarks.json", root).get("rows", [])
+                 if r.get("kind") == "result" and r.get("key") == "5k" and r.get("value") and not r.get("lifetime"))
+    return res[-1][1] if res else None
+
+
+# share of VDOT for each run zone (Daniels' Running Formula: E 59-74%, M 75-84%, T 83-88%, I 95-100% of VO2max; narrowed to
+# the middle of each band so the line is a usable target, TR-70)
+PACE_SHARE = {1: (0.62, 0.70), 2: (0.62, 0.70), 3: (0.78, 0.82), 4: (0.84, 0.88), 5: (0.95, 1.00)}
+TRAIL = re.compile(r"\btrail", re.I)
+MILE = 1609.344
+
+
+def vdot(minutes):
+    """Daniels and Gilbert (1979): VO2 cost of the race speed over the share of VO2max held for that time."""
+    import math
+    v = 5000 / minutes
+    cost = -4.60 + 0.182258 * v + 0.000104 * v * v
+    share = 0.8 + 0.1894393 * math.exp(-0.012778 * minutes) + 0.2989558 * math.exp(-0.1932605 * minutes)
+    return cost / share
+
+
+def _speed(share, vd):
+    """Metres per minute that cost `share` of VDOT (inverse of the oxygen cost curve)."""
+    a, b, c = 0.000104, 0.182258, -4.60 - share * vd
+    return (-b + (b * b - 4 * a * c) ** 0.5) / (2 * a)
+
+
+def _mmss(sec):
+    sec = int(round(sec))
+    return f"{sec // 60}:{sec % 60:02d}"
+
+
+def speed_text(zone, five_min, metric=False):
+    """"8:20-8:39/mi (6.9-7.2 mph)" for a run zone span (a, b) from a 5K time, or "" when either is missing."""
+    if not zone or not five_min:
+        return ""
+    vd = vdot(five_min)
+    slow, fast = _speed(PACE_SHARE[zone[0]][0], vd), _speed(PACE_SHARE[zone[1]][1], vd)
+    dist, lab, sp = (1000, "/km", "km/h") if metric else (MILE, "/mi", "mph")
+    pace = f"{_mmss(dist / fast * 60)}-{_mmss(dist / slow * 60)}{lab}"
+    return f"{pace} ({slow * 60 / dist:.1f}-{fast * 60 / dist:.1f} {sp})"
+
+
+def _metric(root):
+    u = _load("coach/athlete/profile.json", root).get("units")
+    return str(u or "").lower().startswith("metric")
+
+
 def _num(v):
     try:
         return float(v)
@@ -97,7 +156,7 @@ def _field(r, pre, name):
     return v if v not in (None, "") else r.get(name)
 
 
-def resolve(r, size, zs, ftp_w):
+def resolve(r, size, zs, ftp_w, five_min=None, metric=False):
     """The targets of one size of a day row: {sport, zone, lo, hi, pct, w, peloton, text} or None for a size with no minutes.
     Missing pieces stay None so the guard can name them."""
     z = next(s for s in SIZES if s[0] == size)
@@ -124,6 +183,8 @@ def resolve(r, size, zs, ftp_w):
                 out["peloton"] = any(PELOTON.search(str(r.get(f) or "")) for f in ("title", "how", SAY[size]))
                 if ftp_w and not out["peloton"]:
                     out["w"] = (round(ftp_w * a / 100), round(ftp_w * b / 100))
+    if sp == "run" and r.get("type") == "run" and out["zone"] and not any(TRAIL.search(str(r.get(f) or "")) for f in ("title", "how")):
+        out["speed"] = speed_text(out["zone"], five_min, metric)
     out["text"] = text(out)
     return out
 
@@ -153,6 +214,8 @@ def text(t):
             bits.append("Power " + (f"{wa} W" if wa == wb else f"{wa}-{wb} W") + f" ({pct})")
         else:
             bits.append(f"Power {pct}")
+    if t.get("speed"):
+        bits.append(f"Speed {t['speed']}")
     return " · ".join(bits)
 
 
@@ -170,12 +233,12 @@ def _in_scope(r):
 
 def annotate(rows, root=ROOT):
     """Add min_tgt, plan_tgt and max_tgt to each cardio day row from TARGET_FROM (coach.json; the page reads them)."""
-    zs, f = zones(root), ftp(root)
+    zs, f, k, m = zones(root), ftp(root), five_k(root), _metric(root)
     for r in rows:
         if not _in_scope(r):
             continue
         for size, *_ in SIZES:
-            t = resolve(r, size, zs, f)
+            t = resolve(r, size, zs, f, k, m)
             if t and t["text"]:
                 r[TGT[size]] = t["text"]
     return rows
