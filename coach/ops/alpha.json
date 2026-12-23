@@ -189,15 +189,15 @@
   },
   {
    "id": "lift_other",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "rest_timer",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "lift_pace",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "obsidian_look",
@@ -249,7 +249,7 @@
   },
   {
    "id": "strength_chart",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "finish_line",
@@ -321,7 +321,7 @@
   },
   {
    "id": "lift_goal_boxes",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "daily_addon",
@@ -345,7 +345,7 @@
   },
   {
    "id": "micro_challenge",
-   "status": "alpha"
+   "status": "beta"
   },
   {
    "id": "ready_page",
