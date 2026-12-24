@@ -115,6 +115,9 @@
       const bits = [hm(f.min), f.yd ? comma(f.yd) + ' yd' : f.mi ? f.mi.toFixed(1) + ' mi' : null, f.w ? Math.round(f.w) + ' W' : null, f.hr ? 'HR ' + Math.round(f.hr) : null].filter(Boolean);
       sum.append(mark(el('span', null, bits.join(' · ')), 'activities', null, 'activity_id=' + (ids[0] || ''), 'duration, distance, power, avg HR'));
       for (const [s, k, v] of checks(r, wv, f)) line(chk, s, k, v);
+      // rep lines (the athlete, Dec 23, 2026: "Raw (grade adj) • heart rate"): `rep` rows from intervals.py rep_rows, flagged against the Target
+      const reps = a.kind('rep').filter((x) => x.date === r.date && Number(x.order) === Number(r.order)).sort((x, y) => x.n - y.n);
+      if (reps.length) { line(chk, 'ok', 'Reps', 'raw (grade adj) • HR'); for (const x of reps) line(chk, x.flag ? 'warn' : 'ok', 'Rep ' + x.n, x.line + (x.flag ? ' · ' + x.flag : '')); }
       kv(det, 'Moving', f.mov ? hm(f.mov) : null); kv(det, 'Distance', f.yd ? comma(f.yd) + ' yd' : f.mi ? f.mi.toFixed(2) + ' mi' : null);
       kv(det, 'Pace', f.pace); kv(det, 'Speed', f.speed); kv(det, 'Heart rate', f.hr ? `${Math.round(f.hr)} avg${f.mx ? ', ' + Math.round(f.mx) + ' max' : ''}` : null);
       kv(det, 'Power', f.w ? `${Math.round(f.w)} W avg${f.np ? ', ' + Math.round(f.np) + ' W normalized' : ''}` : null); kv(det, 'Climb', f.ft ? comma(f.ft) + ' ft' : null);

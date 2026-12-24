@@ -215,6 +215,70 @@ def fmt(p, metric=False):
     return f"{p['part']}: {mmss(p['secs'])}, {pace}, {hr}{climb}"
 
 
+# Rep lines on Today's done card (the athlete, Dec 23, 2026: "Will you post this kind of table in the read out after? Think it can be
+# simplified", then the format "#:## ( #:## )• ### / Raw (grade adj) • heart rate"). build_dashboard.py adds one `rep` row per
+# rep of each run done on a tempo, threshold or interval day: line "7:30 (7:33) • 154", flag fast, slow or hot against the
+# row's Target (pace band from the newest 5K by HR zone, targets.py; hot = peak HR over the row's hr_cap).
+REP_DAYS = ("quality", "hard", "test", "steady")
+FAST_SLACK_S, SLOW_SLACK_S = 5, 10
+
+
+def _band(row, root):
+    """(fast, slow) seconds per mile of the row's run Target, or None."""
+    import targets
+    z = targets.ZONE.match(str(row.get("hr_zone") or ""))
+    k = targets.five_k(root)
+    if not z or not k:
+        return None
+    a, b = int(z.group(1)), int(z.group(2) or z.group(1))
+    vd = targets.vdot(k)
+    return MILE / targets._speed(targets.PACE_SHARE[b][1], vd) * 60, MILE / targets._speed(targets.PACE_SHARE[a][0], vd) * 60
+
+
+def rep_rows(root=ROOT, since=None):
+    """coach.json `rep` rows for runs with reps on tempo, threshold or interval days from `since` (ISO date)."""
+    import json
+    try:
+        with open(os.path.join(root, "coach", "week.json")) as fh:
+            week = [r for r in json.load(fh).get("rows", []) if r.get("kind") == "day"]
+        with open(os.path.join(root, "data", "activities.csv")) as fh:
+            acts = list(csv.DictReader(fh))
+        with open(os.path.join(root, "coach", "athlete", "profile.json")) as fh:
+            metric = str(json.load(fh).get("units") or "").lower().startswith("metric")
+    except (OSError, ValueError):
+        return []
+    out = []
+    for a in acts:
+        day, aid = (a.get("local_start") or "")[:10], a.get("activity_id")
+        if not day or (since and day < since) or "run" not in (a.get("type") or ""):
+            continue
+        if not os.path.exists(os.path.join(root, "data", "work_tracks", f"{aid}.csv.gz")):
+            continue
+        plan = next((r for r in week if r.get("date") == day and r.get("type") == "run" and r.get("intensity") in REP_DAYS), None)
+        if not plan:
+            continue
+        parts = [p for p in read(load(aid, root), lap_starts(aid, root)) if p["part"].startswith("Rep")]
+        band, cap = _band(plan, root), plan.get("hr_cap")
+        k, lab = (1000 / MILE, "") if metric else (1, "")
+        for n, p in enumerate(parts, 1):
+            g = gap(p)
+            raw = _mmss(p["pace_s_mi"] * k) if p["pace_s_mi"] else "—"
+            line = f"{raw} ({_mmss(g * k)})" if g else raw
+            if p.get("hr_avg"):
+                line += f" • {p['hr_avg']}"
+            pace = g or p["pace_s_mi"]
+            flag = ""
+            if band and pace and pace < band[0] - FAST_SLACK_S:
+                flag = "fast"
+            elif band and pace and pace > band[1] + SLOW_SLACK_S:
+                flag = "slow"
+            if cap and p.get("hr_max") and p["hr_max"] > float(cap):
+                flag = (flag + " hot").strip()
+            out.append({"kind": "rep", "date": day, "order": plan.get("order", 1), "activity_id": aid, "n": n, "line": line,
+                        "flag": flag, "hr_max": p.get("hr_max")})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("aid")

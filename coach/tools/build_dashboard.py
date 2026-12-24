@@ -129,6 +129,11 @@ for r in read_csv("coach/session_notes.csv"):
         rows.append({"kind": "session_note", "date": text(r.get("date")), "order": num(r.get("order")),
                      "say": text(r.get("say")), "more": text(r.get("more"))})
 
+# Rep lines on the done card (the athlete, Dec 23, 2026: "Raw (grade adj) • heart rate"): coach/tools/intervals.py rep_rows reads
+# each run's work track (data/work_tracks, 6.254.0) on tempo, threshold and interval days of the last 14 days.
+import intervals  # noqa: E402
+rows.extend(intervals.rep_rows(since=_sn_from))
+
 for r in read_csv("coach/feel_sessions.csv"):
     if not text(r.get("date")):
         continue
