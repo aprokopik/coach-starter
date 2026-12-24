@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.257.0 (2026-12-24)
+- Tools, Feature: none (a fix to what the Run pace tile counts, no new look). The tile leaves out vest runs and hard runs ( the kit maker, Dec 23, 2026: "I think some of my weighted runs are bringing down my run pace metric by heartrate", then picked "Skip vest runs and hard runs"). steady_run.values gives no steady miles to a run with a `vest_lb` row in coach/activity_fixes.csv (Dec 7, 20 lb; Dec 12, 12 lb) and to a run on a hard day (week.json run row of intensity quality or hard, a race or test row, races.json, benchmark results), so the page and brief.fitness_series both skip them. Run pace at 154 moves from about 10:53 to about 10:51. Evidence row in LIBRARY.md. Tests: coach/tests/test_steady_run.py LeftOutTests.
+
 ## 6.256.0 (2026-12-24)
 - Dashboard, Feature: rep_lines (Beta, no switch). Each rep on the done card (the kit maker, Dec 23, 2026: "Will you post this kind of table in the read out after? Think it can be simplified", then the format "#:## ( #:## )• ### / Raw (grade adj) • heart rate"). A run on a tempo, threshold or interval day with a work track (6.254.0) gets one coach.json `rep` row per rep from intervals.py `rep_rows` (built by build_dashboard.py, last 14 days): line "7:30 (7:33) • 154", flag fast or slow against the row's pace band (newest 5K by HR zone, slack 5 s fast, 10 s slow) and hot when the rep's peak HR passes the row's hr_cap. donecard.js lists them under the checks, a Reps legend line first, a flagged rep in the warn style. Tests: coach/tests/test_intervals.py RepRows.
 

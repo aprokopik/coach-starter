@@ -12,6 +12,12 @@ keeps the whole-run rule (calc.js falls back to runs averaging within hr_anchor.
 build_dashboard.py writes one coach.json row {kind: steady_run, runs: "id:pace:hr:laps;..."}; calc.js 'fitness' and its twin
 brief.fitness_series read it.
 
+Left out (6.257.0; the athlete, Dec 23, 2026, picked "Skip vest runs and hard runs"): the tile is easy pace, so a run counts only
+when it was an easy run without load. A run with a `vest_lb` row in coach/activity_fixes.csv (load carried, Reported) slows the
+pace for its heart rate (Dec 7: 12:17/mi at 154 in a 20 lb vest); a run on a hard day (week.json run row of intensity quality
+or hard, a race or test row, a race in races.json, a benchmark result) reads fast for its heart rate, since heart rate lags
+in short reps and the laps mix reps with jogs (Dec 23 threshold 5x5: 9:25/mi at 154). Both show as runs with no steady miles.
+
 Usage:
     python3 coach/tools/steady_run.py        # print each run's steady miles
 """
@@ -61,9 +67,57 @@ def steady(lap_list, anchor):
     return round(t / 60 / (m / 1609.344), 3), round(h / t, 1), n
 
 
+HARD_INTENSITY = ("quality", "hard")
+HARD_TYPES = ("race", "test")
+
+
+def _rows(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        j = json.load(fh)
+    return j.get("rows", []) if isinstance(j, dict) else j
+
+
+def vest_ids(root="."):
+    """Activity ids with load carried (coach/activity_fixes.csv field vest_lb above 0)."""
+    import csv
+    p = os.path.join(root, "coach", "activity_fixes.csv")
+    if not os.path.exists(p):
+        return set()
+    with open(p, newline="", encoding="utf-8") as fh:
+        out = set()
+        for r in csv.DictReader(fh):
+            if r.get("field") == "vest_lb":
+                try:
+                    if float(r.get("corrected") or 0) > 0:
+                        out.add(str(r.get("activity_id")))
+                except ValueError:
+                    pass
+        return out
+
+
+def hard_days(root="."):
+    """Dates of hard running: a week.json run row of intensity quality or hard, a race or test row, a race, a benchmark."""
+    days = set()
+    for r in _rows(os.path.join(root, "coach", "week.json")):
+        d, t = r.get("date"), (r.get("type") or "").lower()
+        if d and (t in HARD_TYPES or (t == "run" and (r.get("intensity") or "").lower() in HARD_INTENSITY)):
+            days.add(d)
+    for r in _rows(os.path.join(root, "coach", "races.json")):
+        if r.get("date"):
+            days.add(r["date"])
+    for r in _rows(os.path.join(root, "coach", "benchmarks.json")):
+        if r.get("kind") == "result" and r.get("date"):
+            days.add(r["date"])
+    return days
+
+
 def values(acts, anchor, root="."):
-    """{activity_id: (pace, hr, laps) or None} for outdoor runs with a lap file; runs without one are absent (fallback)."""
+    """{activity_id: (pace, hr, laps) or None} for outdoor runs with a lap file; runs without one are absent (fallback).
+    Vest runs and runs on hard days are None (counted as no steady miles)."""
     out = {}
+    skip = None  # read only once a run has a lap file, so callers without lap files open nothing else
     for a in acts:
         t = (a.get("type") or "").lower()
         if "run" not in t or "treadmill" in t or "virtual" in t:
@@ -71,7 +125,13 @@ def values(acts, anchor, root="."):
         ls = laps(a.get("activity_id"), root)
         if ls is None:
             continue
-        out[str(a.get("activity_id"))] = steady(ls, anchor)
+        aid = str(a.get("activity_id"))
+        if skip is None:
+            skip = (vest_ids(root), hard_days(root))
+        if aid in skip[0] or (a.get("local_start") or "")[:10] in skip[1]:
+            out[aid] = None
+            continue
+        out[aid] = steady(ls, anchor)
     return out
 
 
