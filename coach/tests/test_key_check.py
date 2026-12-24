@@ -442,3 +442,28 @@ class TestLiftSpacing(unittest.TestCase):
             self.assertEqual(key_check._routine_parts("quick", root), {"upper"})
             rows = [self.lift("2026-12-14", routine="quick"), self.lift("2026-12-15", routine="legday"), self.lift("2026-12-18")]
             self.assertEqual(key_check.spacing_problems(rows, self.LEGS, root), [])
+
+
+class TestLiftDay(unittest.TestCase):
+    """One day type per lift day (the athlete, Dec 23, 2026: "Fix" after the Dec 23 lift mixed Day A and Day B lifts)."""
+    DAYS = {"heavy": {"W", "Wb", "1a", "3a", "4a"}, "moderate": {"Wc", "1c", "1d", "3b", "4a"}}
+
+    def lift(self, date, **kw):
+        return {"kind": "day", "date": date, "title": "Lift", "type": "strength", **kw}
+
+    def test_dec23_mix_fails(self):
+        probs = key_check.lift_day_problems([self.lift("2026-12-24", lift_day="heavy", lifts="Wb;1d;3a;3b;4a")], self.DAYS)
+        self.assertEqual(len(probs), 1)
+        self.assertIn("1d;3b not in the heavy day", probs[0])
+
+    def test_one_day_type_passes(self):
+        rows = [self.lift("2026-12-25", lift_day="moderate", lifts="Wc;1c;1d;3b", lifts_busy="Wc;1c"), self.lift("2026-12-30", lift_day="heavy")]
+        self.assertEqual(key_check.lift_day_problems(rows, self.DAYS), [])
+
+    def test_missing_lift_day_fails(self):
+        self.assertIn("name lift_day", key_check.lift_day_problems([self.lift("2026-12-30")], self.DAYS)[0])
+
+    def test_before_the_rule_and_own_routines_pass(self):
+        rows = [self.lift("2026-12-23", lifts="Wb;1d"), self.lift("2026-12-30", routine="hotel")]
+        self.assertEqual(key_check.lift_day_problems(rows, self.DAYS), [])
+        self.assertEqual(key_check.lift_day_problems([self.lift("2026-12-30")], {}), [])

@@ -210,6 +210,41 @@ def legs_problems(week_rows, legs):
     return out
 
 
+# One day type per lift day (the athlete, Dec 23, 2026: "Fix", after the Dec 23 lift listed Day A and Day B lifts at once and the
+# Lifts tab, which opens one day type, hid T-bar row and face pulls). From LIFT_DAY_FROM, a strength row on the main
+# routine (no `routine`) names `lift_day`, a key of the routine's days, and every slot in `lifts` and `lifts_busy` is one of
+# that day's slots. The page opens the named day type (lifts.js dayOf).
+LIFT_DAY_FROM = date(2026, 12, 24)
+
+
+def lift_days(root=ROOT):
+    """{day key: set of slots} from coach/strength.json lift_routine days; {} when the routine has no day types."""
+    try:
+        rows = _load_at(root, "coach/strength.json")
+    except FileNotFoundError:
+        return {}
+    rt = next((r for r in rows if r.get("kind") == "lift_routine"), {})
+    return {x["key"]: set(x.get("ex") or []) for x in rt.get("days") or [] if x.get("key")}
+
+
+def lift_day_problems(week_rows, days):
+    if not days:
+        return []
+    out = []
+    for r in week_rows:
+        if r.get("kind") != "day" or r.get("type") != "strength" or r.get("routine") or not r.get("date") or d(r["date"]) < LIFT_DAY_FROM:
+            continue
+        where, k = f"{r['date']} {r.get('title', 'lift')}", r.get("lift_day")
+        if k not in days:
+            out.append(f"{where}: name lift_day, one of {', '.join(sorted(days))} (the Lifts tab opens one day type)")
+            continue
+        for f in ("lifts", "lifts_busy"):
+            bad = [x for x in (y.strip() for y in str(r.get(f) or "").split(";")) if x and x not in days[k]]
+            if bad:
+                out.append(f"{where}: {f} {';'.join(bad)} not in the {k} day; the Lifts tab would hide them")
+    return out
+
+
 HARD_INTENSITY = ("hard", "quality", "test", "race")
 # Every day row's intensity is one of these (6.193.2): the dashboard's Effort mix ring (app.js PLAN_EFFORT, RULES.md 4
 # "Planned effort mix") counts the plan by them, and an unknown word counted easy and read "estimated" for a whole week.
@@ -554,6 +589,7 @@ def main():
     probs += extra_problems(_load("coach/week.json"))
     probs += intensity_problems(_load("coach/week.json"))
     probs += swim_problems(_load("coach/week.json"), swim_floor())
+    probs += lift_day_problems(_load("coach/week.json"), lift_days())
     import targets  # 6.234.0: every cardio size has a heart rate zone, every ride size an FTP target (the athlete, Dec 10, 2026)
     probs += targets.problems(_load("coach/week.json"))
     if os.path.exists(os.path.join(ROOT, "coach/block_briefs.json")):

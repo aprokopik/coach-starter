@@ -201,7 +201,7 @@ MORE = frozenset((
     "benchmark", "brief", "brief_kpi", "brief_point", "cat_cat", "cat_input", "cat_metric", "cat_step", "checkin_task",
     "finish_cut", "finish_est", "finish_lever", "fit_group", "habits", "hrz", "kudos", "lab_gate", "lab_marker", "lab_sum",
     "lift_block", "lift_ex", "lift_hist", "lift_lib", "lift_pace", "lift_phase", "lift_proposal", "lift_routine",
-    "lift_rule", "lift_xlib", "norm", "pbar", "pfocus", "pillar", "plan_check", "pmetric", "progress", "pstreak", "psum",
+    "lift_rule", "lift_station", "lift_xlib", "norm", "pbar", "pfocus", "pillar", "plan_check", "pmetric", "progress", "pstreak", "psum",
     "pwin", "race_kit", "race_note", "result", "streak", "tree_meta", "tree_node", "vo2max", "weight_reported", "zone",
 ))
 SPLIT_DIR = os.path.join(ROOT, "coach", "dashboard", "split")  # git ignored: built from coach.json, uploaded, never committed

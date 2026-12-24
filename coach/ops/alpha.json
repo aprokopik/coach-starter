@@ -354,6 +354,10 @@
   {
    "id": "lifetime_best",
    "status": "beta"
+  },
+  {
+   "id": "regroup_cut",
+   "status": "alpha"
   }
  ]
 }

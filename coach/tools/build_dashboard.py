@@ -205,6 +205,8 @@ import lifts  # noqa: E402
 for r in read_json("coach/lift_history.json", {"rows": []}).get("rows", []):
     rows.append({k: v for k, v in r.items() if k != "recent"})
 rows.extend(lifts.proposal_rows())
+# one station per superset when the Lifts page regroups a cut-down day (regroup.js; profile.json lift_stations, Dec 23, 2026)
+rows.extend({"kind": "lift_station", "id": i, "station": st} for i, st in sorted(lifts.stations().items()))
 import lift_pace  # noqa: E402  (learned minutes a set, the athlete Dec 7, 2026: option A)
 rows.append(lift_pace.row("."))
 import lift_extras  # noqa: E402  (the day's ready add-on, the athlete Dec 10, 2026: "one on the ready each day")

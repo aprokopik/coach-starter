@@ -107,6 +107,8 @@
     const D = arr(ph.days); if (!D.length) return null; const at = (k) => Math.max(0, D.findIndex((x) => x.key === k));
     const own = logs.get(d); if (own && own.day && D.some((x) => x.key === own.day)) return { i: at(own.day), D };
     if (dayPick[d] && D.some((x) => x.key === dayPick[d])) return { i: at(dayPick[d]), D };
+    // the plan row's day type (week.json `lift_day`; Dec 23, 2026: rows that mixed Day A and Day B lifts lost the other day's)
+    const A = typeof window !== 'undefined' && window.CX && window.CX.app, pr = A && A.kind('day').find((x) => x.date === d && x.type === 'strength' && D.some((y) => y.key === x.lift_day)); if (pr) return { i: at(pr.lift_day), D };
     const prev = [...logs.values()].filter((x) => x && x.day && x.date < d && (!x.routine || x.routine === rid) && D.some((y) => y.key === x.day)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     return { i: prev ? (at(prev.day) + 1) % D.length : 0, D };
   };
@@ -146,6 +148,8 @@
       lib: [...r.filter((x) => x.kind === 'lift_lib').reduce((a, x) => a.set(x.id, x), new Map()).values()].filter((x) => !x.hidden && x.lifts).sort((a, b) => (N(a.order) ?? 99) - (N(b.order) ?? 99)) });
   }
   const hasLoad = (e) => e.load === 'lb' || e.load === 'lb_added';
+  // {exercise id: station} from coach.json lift_station rows (profile.json lift_stations): one station per superset when a cut day regroups
+  const stationMap = () => { const A = window.CX.app; return A ? Object.fromEntries(A.kind('lift_station').map((x) => [x.id, x.station])) : {}; };
   // kg for a metric person (6.108.0): loads stay lb in the data, converted only here
   const alpha = (id) => !!(window.CX.app && window.CX.app.kind('alpha').some((b) => b.id === id));
   // Minutes a set (alpha lift_pace; the athlete, Dec 7, 2026, option A "Learn your pace"): the median of the last 8 watch-timed lifts,
@@ -381,13 +385,18 @@
     { let w = saved && saved.skip_why; if (typeof w === 'string') { try { w = JSON.parse(w); } catch (x) { w = null; } } skipWhy = w && typeof w === 'object' ? { ...w } : {}; }
     const cl = CL();
     const gate = (e) => { if (mode !== 'upper' || !e.legs) return null; const al = ph.allow && ph.allow[e.ex]; return al ? { off: false, t: al } : { off: true, t: ph.legs_note || 'Not in this phase' }; };
-    for (const b of m.blocks) {
+    // a cut-down day regroups (alpha regroup_cut, regroup.js): lone lifts pair into supersets, blocks number 1, 2, 3 again
+    const RG = alpha('regroup_cut') && window.CX.liftRegroup, shownX = (x) => inDay(x) && !(gate(x) && gate(x).off);
+    const view = RG ? RG(m.blocks, m.ex, shownX, stationMap()) : m.blocks.map((b) => ({ ...b, ex: m.ex.filter((x) => x.block === b.block && inDay(x)) }));
+    if (RG) for (const x of m.ex) if (inDay(x) && !shownX(x)) { const v = view.find((b) => b.block === x.block); if (v) v.ex.push(x); } // a dimmed lift stays in its block
+    for (const b of view) {
       const bw = `kind=lift_block&routine=${b.routine}&block=${b.block}`;
-      const bex = m.ex.filter((x) => x.block === b.block && inDay(x)); if (!bex.length) continue;
+      const bex = b.ex; if (!bex.length) continue;
       const bshow = bex.filter((x) => !gate(x) || !gate(x).off), bcode = new Set(bshow.map((x) => x.ex));
       const blk = el('div', 'lx-block' + (cl ? ' lx-cl' : '')); const bh = el('div', 'lx-bh'); const blab = labelTxt(b.label, bshow.length), bnt = noteTxt(b.note, (c) => bcode.has(c)); // marks: a reshaped text names its row, not a field
       if (b.typed) bh.append(el('h3', 'ck-eyebrow', 'Other'), el('span', 'lx-bnote', 'Typed by you'));
-      else bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === b.label ? 'label' : null, bw, blab === b.label ? null : 'label, matched to the lifts shown'), mk('span', 'lx-bnote', bnt, 'coach', bnt === b.note ? 'note' : null, bw, bnt === b.note ? null : 'note, clauses about lifts not shown dropped'));
+      else { const o = m.blocks.find((x) => x.block === b.block) || b, rw = b.regrouped ? ', regrouped for a cut day' : ''; // marks: the routine's own text, or say why it changed
+        bh.append(mk('h3', 'ck-eyebrow', blab, 'coach', blab === o.label ? 'label' : null, bw, blab === o.label ? null : 'label, matched to the lifts shown' + rw), mk('span', 'lx-bnote', bnt, 'coach', bnt === o.note ? 'note' : null, bw, bnt === o.note ? null : 'note, clauses about lifts not shown dropped' + rw)); }
       blk.append(bh); blk.dataset.rest = b.note || ''; // the rest timer reads the note with its codes (resttimer.js)
       // A block whose exercises are all Done folds to one line (the athlete, Nov 2); tapping it shows the slim lines again.
       const bs = el('button', 'lx-bsum'); bs.type = 'button'; bs.dataset.label = b.label; bs.setAttribute('aria-expanded', 'false');
