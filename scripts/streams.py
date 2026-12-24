@@ -259,3 +259,87 @@ def pull_run(g, call, summary: dict) -> str:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(ride_to_bytes(rows))
     return "ok"
+
+
+# Every run keeps a pace and heart rate track (the athlete, Dec 23, 2026, after a 5x5 min run threshold the laps blended with the
+# jogs: "Analyse by pace and time, you should see 5 min intervals at pace", then "Actually analyze the raw data"). Laps only
+# hold what the lap button split, so reps, jogs and drift are lost; this keeps the raw shape of every run, road, treadmill and
+# Zwift alike, so coach/tools/intervals.py can find the reps by pace and give each its own pace and HR.
+#   data/work_tracks/<activityId>.csv.gz   t_s, dist_m, hr, cad, elev_m   (timer seconds about every 5 s; no location)
+# Elevation (the athlete, Dec 23, 2026: "those last two also had more elivation i think, add elv. gaiin to the reps").
+
+WORK_TRACKS = ROOT / "data" / "work_tracks"
+WORK_FIELDS = ["t_s", "dist_m", "hr", "cad", "elev_m"]
+WORK_MIN_S = 15 * 60  # warm-up jogs and strides under 15 min carry no workout
+
+
+def is_work_run(summary: dict) -> bool:
+    """Any run (road, trail, treadmill, Zwift) of 15 min or more."""
+    t = str(((summary or {}).get("activityType") or {}).get("typeKey") or "").lower()
+    if "run" not in t:
+        return False
+    dur = summary.get("duration") or summary.get("elapsedDuration")
+    return isinstance(dur, (int, float)) and dur >= WORK_MIN_S
+
+
+def work_path_for(aid) -> Path:
+    return WORK_TRACKS / f"{aid}.csv.gz"
+
+
+def compact_work(details: dict) -> list[dict]:
+    """Garmin details -> rows of WORK_FIELDS on timer time, about one every STEP_S; no location kept."""
+    desc = {d.get("key"): d.get("metricsIndex") for d in (details or {}).get("metricDescriptors") or []}
+    pick = lambda cands: next((desc[c] for c in cands if c in desc), None)
+    it, idist, ihr, icad, iel = pick(RIDE_T_KEYS), pick(KEYS["dist"]), pick(KEYS["hr"]), pick(KEYS["cad"]), pick(KEYS["elev"])
+    if it is None or idist is None:
+        return []
+    rows = []
+    for smp in (details.get("activityDetailMetrics") or []):
+        m = smp.get("metrics") or []
+        get = lambda i: m[i] if i is not None and i < len(m) else None
+        t, dist = get(it), get(idist)
+        if t is None or dist is None:
+            continue
+        rows.append({"t_s": t, "dist_m": dist, "hr": get(ihr), "cad": get(icad), "elev_m": get(iel)})
+    rows.sort(key=lambda r: r["t_s"])
+    out, last_t = [], None
+    for r in rows:
+        if last_t is None or r["t_s"] - last_t >= STEP_S - 0.5:
+            out.append(r)
+            last_t = r["t_s"]
+    if rows and out[-1] is not rows[-1]:
+        out.append(rows[-1])
+    return out
+
+
+def work_to_bytes(rows: list[dict]) -> bytes:
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(WORK_FIELDS)
+    for r in rows:
+        w.writerow([_fmt(r["t_s"], 0), _fmt(r["dist_m"], 1), _fmt(r["hr"], 0), _fmt(r["cad"], 0), _fmt(r.get("elev_m"), 1)])
+    raw = io.BytesIO()
+    with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as gz:
+        gz.write(buf.getvalue().encode())
+    return raw.getvalue()
+
+
+def pull_work(g, call, summary: dict) -> str:
+    """Fetch and store the pace and HR track for one run of 15 min or more when not stored yet. Returns a status word."""
+    aid = summary.get("activityId")
+    if aid is None or not is_work_run(summary):
+        return "skipped"
+    p = work_path_for(aid)
+    if p.exists():
+        return "kept"
+    dur = summary.get("elapsedDuration") or summary.get("duration") or 3600
+    points = int(min(20000, max(500, dur / STEP_S + 50)))
+    state, value, err = call(g, "get_activity_details", str(aid), points, 0)
+    if state != "ok":
+        return state if err is None else f"{state}: {err}"
+    rows = compact_work(value)
+    if len(rows) < 10:
+        return "empty"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(work_to_bytes(rows))
+    return "ok"

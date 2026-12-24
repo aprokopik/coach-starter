@@ -379,6 +379,11 @@ Empty in a new coach. The monthly research scan fills it: each rule this coach a
 - Finding: a race time gives a VDOT (the oxygen cost of race speed over the share of VO2max held for that time). Training paces are set as shares of it: easy 59-74%, marathon 75-84%, threshold 83-88%, interval 95-100%. The equations are widely reused (a training partner Daniels' VDOT calculator).
 - Certainty moderate (expert method, decades of coaching use, not a trial) · Fit high · New
 
+### TR-71 Minetti et al. 2002: energy cost of running on uphill and downhill slopes
+- Minetti AE, Moia C, Roi GS, Susta D, Ferretti G. J Appl Physiol 2002;93(3):1039-1046. https://doi.org/10.1152/japplphysiol.01177.2001 · lab study, 10 mountain runners, treadmill slopes -45% to +45% · ABS
+- Finding: the energy cost of running rises steadily with uphill grade and falls with gentle downhill grades to a minimum near -10 to -20%, so a gentle downhill helps less than the same uphill costs.
+- Certainty moderate (lab measured, small n) · Fit moderate (the factors are a simplification) · New
+
 ## IR: Injury, load, recovery and sleep
 
 ### IR-01 Soligard et al. 2016: IOC consensus on load and injury

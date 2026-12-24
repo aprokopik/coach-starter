@@ -7,6 +7,7 @@ Layout written (relative to repo root):
   data/daily/YYYY-MM-DD.json        exact Garmin responses per method for that date
   data/activities/<activityId>.json exact activity summary, splits, HR zones, weather
   data/streams/<activityId>.csv.gz  hilly runs and hikes only: a compact 5 s stream (scripts/streams.py)
+  data/work_tracks/<activityId>.csv.gz  every run of 15 min or more: time, distance, HR, cadence every 5 s, no location
   data/ride_tracks/<activityId>.csv.gz  outdoor rides of 20 km or more: time and distance every 5 s (scripts/streams.py)
   data/run_tracks/<activityId>.csv.gz   outdoor runs Garmin filed with no best splits: the same time and distance track
   data/summary.csv                  one row per date of key metrics (derived, labeled); weight
@@ -484,6 +485,9 @@ def main() -> int:
         rn = streams.pull_run(g, call, a)  # an outdoor run Garmin filed with no best splits: a track so the run time tile still counts it
         if rn != "skipped":
             status["activities"][str(aid)]["run_track"] = rn
+        wk = streams.pull_work(g, call, a)  # every run of 15 min or more: pace and HR every 5 s for rep by rep reads (intervals.py)
+        if wk != "skipped":
+            status["activities"][str(aid)]["work_track"] = wk
         act_rows.append(activity_row(a))
 
     upsert_csv(DATA / "summary.csv", SUMMARY_FIELDS, "date", summary_rows)
