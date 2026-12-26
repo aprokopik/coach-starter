@@ -2,6 +2,9 @@
 
 One version number for this coach, MAJOR.MINOR.PATCH, held in `VERSION`. MAJOR: a contract changes (`coach/engine/RULES.md`, `coach/engine/schemas.json`, a coach.json row shape, a store collection the morning run reads). MINOR: a new feature. PATCH: a fix. `setup/update.py` brings a coach made from an older kit up to the latest one.
 
+## 6.258.0 (2026-12-26)
+- Tools, Feature: none (the coach's averages change; nothing new on the page). Outlier weigh-ins sit out the averages (the kit maker, Dec 26, 2026: "You mean to pull out obvious outliers?", then "Do it"). Observed: the Christmas morning Hume reading (156.3 lb at 4:53 AM, 3.2 lb over the week around it) counted in every mean, so on Dec 26 the 14 day lean mean read 129.5 instead of 129.1 and the 21 day weight slope +0.37 lb a week instead of 0.01 (flat). Root cause: the rule to leave odd readings out was written in notes, never in the calculation. Fix: morning_facts.py `outlier_days` marks a weigh-in more than 2 lb from the median of the weigh-ins within 3 days either side (2 or more needed); section_weight (4 and 7 day means, slope) and section_body_comp (14 day lean and body fat means, deficit baseline change) leave it out and list it in `outliers_skipped`; `latest` still reports it. On the whole history it skips Oct 16, Nov 26 and Dec 25, 2026. LIBRARY.md evidence map row. Tests: coach/tests/test_morning_facts.py WeighInOutliers (real Dec 18 to 25 readings).
+
 ## 6.257.1 (2026-12-24)
 - Tools fix, Feature: none (words only). The Run pace tile's More info said "within 20 bpm of 150" after the easy heart rate moved to 154 (the kit maker, Dec 24, 2026: "Fix"): markers.relabel now also rewrites "bpm of 150" and "bpm of 130" to the athlete's own anchors. Tests: coach/tests/test_hr_anchor.py test_words_follow_the_anchor.
 

@@ -1018,11 +1018,34 @@ def section_morning_food(today, data, prof):
             "provenance": "Calculated from week.json; food amounts Estimated (research LIBRARY NU-13, meal_guide timing)"}
 
 
+OUTLIER_LB = 2.0         # the athlete, Dec 26, 2026 ("Do it"): a weigh-in this far from its neighbours sits out the means
+OUTLIER_SIDE_DAYS = 3    # neighbours = weigh-ins within this many days either side
+OUTLIER_MIN_NEIGHBOURS = 2
+
+
+def outlier_days(pts):
+    """Days whose weigh-in is more than OUTLIER_LB from the median of the other weigh-ins within OUTLIER_SIDE_DAYS
+    either side (at least OUTLIER_MIN_NEIGHBOURS of them). pts = [(date, lb)]. The reading stays in the data and on
+    the chart; it only leaves the means and the slope (a holiday, travel or race-day water swing, Dec 25, 2026)."""
+    out = set()
+    for dd, w in pts:
+        if w is None:
+            continue
+        nb = [v for d2, v in pts if v is not None and d2 != dd and abs((d2 - dd).days) <= OUTLIER_SIDE_DAYS]
+        if len(nb) >= OUTLIER_MIN_NEIGHBOURS and abs(w - statistics.median(nb)) > OUTLIER_LB:
+            out.add(dd)
+    return out
+
+
 def section_weight(today, data, prof, th):
     pts = [(d(row["date"]), num(row.get("weight_lb"))) for row in data["summary"] if num(row.get("weight_lb")) is not None and d(row["date"]) <= today]
     if not pts:
         return {"latest": None}
     latest_d, latest = pts[-1]
+    skipped = outlier_days(pts)
+    raw_pts, pts = pts, [(dd, w) for dd, w in pts if dd not in skipped]
+    if not pts:
+        pts = raw_pts
 
     def rolling(days):
         xs = [w for dd, w in pts if latest_d - timedelta(days=days - 1) <= dd <= latest_d]
@@ -1072,10 +1095,11 @@ def section_weight(today, data, prof, th):
         "latest": {"date": iso(latest_d), "lb": latest, "days_ago": (today - latest_d).days},
         "rolling_4d": {"lb": r4, "n": n4}, "rolling_7d": {"lb": r7, "n": n7},
         "slope_lb_per_week_21d": slope, "slope_n": len(recent),
+        "outliers_skipped": [iso(dd) for dd in sorted(skipped) if latest_d - timedelta(days=27) <= dd],
         "plan_path_today": plan_mid,
         "target": {"lo": prof.get("weight", {}).get("target_lo"), "hi": prof.get("weight", {}).get("target_hi"), "by": prof.get("weight", {}).get("target_by")},
         "fuel_mode_today": {"mode": tm, "reason": tr}, "fuel_mode_tomorrow": {"mode": nm, "reason": nr},
-        "rule": "one weigh-in never changes intake; act when the 4-day and 7-day means agree for about a week",
+        "rule": "one weigh-in never changes intake; act when the 4-day and 7-day means agree for about a week; a weigh-in more than 2 lb from its neighbours (3 days either side) sits out the means and slope",
         "provenance": "Measured (scale); means and slope Calculated; plan path Estimated",
     }
 
@@ -1150,9 +1174,10 @@ def section_body_comp(today, data):
             by_day[dd] = dict(x, lean_lb=round(w * (1 - f / 100), 1))
             lean_calc = True
     days = sorted(by_day)
+    skipped = outlier_days([(dd, num(by_day[dd].get("weight_lb"))) for dd in days])
 
     def mean(field, lo, hi):
-        xs = [num(by_day[dd].get(field)) for dd in days if lo <= dd <= hi]
+        xs = [num(by_day[dd].get(field)) for dd in days if lo <= dd <= hi and dd not in skipped]
         xs = [v for v in xs if v is not None]
         return {"mean": r(statistics.fmean(xs), 1) if xs else None, "n": len(xs)}
 
@@ -1176,11 +1201,12 @@ def section_body_comp(today, data):
         "latest": {"date": iso(days[-1]), "days_ago": (today - days[-1]).days, "weight_lb": num(last.get("weight_lb")),
                    "body_fat_pct": num(last.get("body_fat_pct")), "lean_lb": num(last.get("lean_lb")), "source": last.get("source") or None},
         "weigh_ins_28d": len([dd for dd in days if dd >= prev[0]]),
+        "outliers_skipped": [iso(dd) for dd in sorted(skipped) if dd >= prev[0]],
         "lean_lb_14d": lean, "lean_lb_prev_14d": lean_p, "lean_change_14d": change(lean, lean_p),
         "body_fat_pct_14d": fat, "body_fat_pct_prev_14d": fat_p, "body_fat_change_14d": change(fat, fat_p),
         "deficit_baseline": baseline,
         "hume_lean": hume_lean_check(today, data, baseline),
-        "rule": "trend only: never comment on one reading; compare 14-day means (4+ weigh-ins each); water shifts after races, long sessions, salt and alcohol move BIA numbers for days",
+        "rule": "trend only: never comment on one reading; compare 14-day means (4+ weigh-ins each), leaving out a day whose weight is more than 2 lb from its neighbours (outliers_skipped); water shifts after races, long sessions, salt and alcohol move BIA numbers for days",
         "lean_source": "Calculated: weight x (1 - body fat %); Hume does not write lean mass to Apple Health" if lean_calc else "Measured",
         "provenance": "Measured (Hume BIA scale via Apple Health): weight and body fat; lean mass Calculated as weight x (1 - body fat) because Hume does not send it (body_comp.csv lean_basis); means and changes Calculated. Body fat from BIA can be 3 to 5 points off a lab scan for one person; the trend is what counts",
     }
