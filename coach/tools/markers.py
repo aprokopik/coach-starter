@@ -2493,7 +2493,7 @@ def relabel(rows, anc):
         return rows
     w = anc["window"]
     subs = [("(150 − RHR)", f"({anc['run']} − RHR)"), ("135 to 175 bpm", f"{w['run'][0]} to {w['run'][1]} bpm"),
-            ("125 to 180 bpm", f"{w['climb'][0]} to {w['climb'][1]} bpm"), ("150 bpm", f"{anc['run']} bpm"), ("130 bpm", f"{anc['bike']} bpm"),
+            ("125 to 180 bpm", f"{w['climb'][0]} to {w['climb'][1]} bpm"), ("bpm of 150", f"bpm of {anc['run']}"), ("bpm of 130", f"bpm of {anc['bike']}"), ("150 bpm", f"{anc['run']} bpm"), ("130 bpm", f"{anc['bike']} bpm"),
             ("at 150 and 130", f"at {anc['run']} and {anc['bike']}"), ("at 150", f"at {anc['run']}"), ("at 130", f"at {anc['bike']}")]
 
     def fix(v):
